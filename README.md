@@ -10,7 +10,7 @@ Mimari: [docs/architecture.md](docs/architecture.md) · Protokol: [docs/protocol
 | 1 | .NET sunucu, LibreHardwareMonitor sensörleri, WebSocket yayını | ✅ |
 | 2 | ES5 web istemcisi (eski iPad), JSON düzen, canlı senkron | ✅ |
 | 3 | Eşleştirme, medya, ses/Discord, kısayollar, AI kota | ✅ |
-| 4 | Lian Li fan + RGB (HID, OpenRGB) | — |
+| 4 | Fan kontrolü (anakart + ekran kartı), RGB (OpenRGB) | ✅ (Lian Li doğrudan USB yok, bkz. mimari) |
 | 5 | Sürükle-bırak tasarımcı + ayarlar | — |
 | 6 | Android APK + `adb reverse` | — |
 
@@ -34,7 +34,8 @@ Kaldırma: görev, güvenlik duvarı kuralı ve program silinir; PawnIO ve ayarl
 
 ## Çalıştırma (geliştirme)
 
-Gereken: .NET 10 SDK.
+Gereken: .NET 10 SDK. RGB için bir kez: `.\installer\get-openrgb.ps1` (OpenRGB'yi `tools\openrgb`'ye indirir,
+özeti doğrular; sunucu onu kendisi başlatır).
 
 En kolayı: proje klasöründeki **`baslat.bat`** dosyasına çift tıkla (yönetici için sağ tık →
 Yönetici olarak çalıştır). Terminalden, hangi klasörde olursan ol:

@@ -47,6 +47,19 @@
   // Çift dokunuşla yakınlaştırmayı engelle (eski iOS user-scalable=no'yu yok sayabilir).
   util.on(document, 'gesturestart', function (e) { e.preventDefault(); }, false);
 
+  // Alt bildirim: komut gönderilemedi / reddedildi gibi durumları kullanıcıya söyler.
+  var toastEl = null;
+  var toastTimer = null;
+  PC.toast = function (text, kind) {
+    if (!toastEl) { toastEl = util.el('div', 'toast', app); }
+    util.setText(toastEl, text);
+    toastEl.className = 'toast is-on' + (kind ? ' toast-' + kind : '');
+    if (toastTimer) { clearTimeout(toastTimer); }
+    toastTimer = setTimeout(function () { toastEl.className = 'toast'; }, 3200);
+  };
+
+  util.report('info', 'Panel açıldı: ' + window.innerWidth + 'x' + window.innerHeight + ', ' + window.location.href);
+
   var url = socketUrl();
   if (!url) {
     setStatus('offline', 'Sunucu adresi yok');
@@ -84,6 +97,14 @@
       default:
         store.setState(msg.topic, msg.data);
         break;
+    }
+  });
+
+  conn.on('commandFailed', function (info) {
+    var error = info.result && info.result.error;
+    PC.toast(error && error.message ? error.message : 'Komut başarısız', 'error');
+    if (error && error.code !== 'offline') {
+      util.report('error', 'Komut reddedildi: ' + info.action + ' → ' + error.code + ' ' + error.message);
     }
   });
 

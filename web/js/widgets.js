@@ -204,9 +204,9 @@ PC.widgets = (function () {
   };
 
   /** Tek seri: temizler ve çizer. */
-  Sparkline.prototype.draw = function (values, color, fixedMin, fixedMax) {
+  Sparkline.prototype.draw = function (values, color, fixedMin, fixedMax, minSpan) {
     this.clear();
-    this.series(values, color, fixedMin, fixedMax);
+    this.series(values, color, fixedMin, fixedMax, minSpan);
   };
 
   Sparkline.prototype.clear = function () {
@@ -216,7 +216,11 @@ PC.widgets = (function () {
   };
 
   /** Temizlemeden bir seri ekler (aynı grafikte birden fazla çizgi için). */
-  Sparkline.prototype.series = function (values, color, fixedMin, fixedMax) {
+  /**
+   * @param minSpan Otomatik ölçekte en küçük aralık: 30↔31 °C gibi küçük oynamalar tüm yüksekliğe yayılıp
+   *                testere dişi gibi görünmesin.
+   */
+  Sparkline.prototype.series = function (values, color, fixedMin, fixedMax, minSpan) {
     var g = this.context;
     if (!g || !this.width) { return; }
 
@@ -236,9 +240,13 @@ PC.widgets = (function () {
     }
     if (points.length < 4) { return; }
 
-    if (fixedMin !== null) { min = fixedMin; }
-    if (fixedMax !== null) { max = fixedMax; }
-    if (max - min < 1e-6) {
+    if (fixedMin !== null && fixedMin !== undefined) { min = fixedMin; }
+    if (fixedMax !== null && fixedMax !== undefined) { max = fixedMax; }
+    if (minSpan && max - min < minSpan) {
+      var mid = (max + min) / 2;
+      min = mid - minSpan / 2;
+      max = mid + minSpan / 2;
+    } else if (max - min < 1e-6) {
       max = min + 1;
     } else if (fixedMax === null) {
       // Otomatik ölçekte üstte boşluk: çizgi kartın tepesine yapışmasın.
@@ -359,13 +367,12 @@ PC.widgets = (function () {
         lastTone = tone;
       }
 
-      // Sıcaklık kartı: vurgu rengi (nokta, rakam, çubuk, grafik) sıcaklıkla turuncudan kırmızıya.
+      // Sıcaklık kartı: vurgu rengi (nokta, rakam, çubuk, grafik) sıcaklıkla turuncudan kırmızıya;
+      // soğuyunca temel renge geri döner.
       var heat = props.color ? null : format.heat(v, sensor);
-      if (heat) {
-        color = heat;
-        parts.dot.style.backgroundColor = heat;
-        if (fill) { fill.style.backgroundColor = heat; }
-      }
+      color = heat || format.color(sensor, props);
+      parts.dot.style.backgroundColor = color;
+      if (fill) { fill.style.backgroundColor = color; }
       num.style.color = heat || '';
 
       if (fill) {
@@ -382,7 +389,8 @@ PC.widgets = (function () {
       var values = cleanHistory(store, index, sensor);
       var percent = format.isPercentScale(sensor);
       var max = typeof props.max === 'number' ? props.max : (percent ? 100 : null);
-      spark.draw(values, color, percent || typeof props.max === 'number' ? 0 : null, max);
+      var minSpan = sensor && sensor.type === 'Temperature' ? 10 : 0;
+      spark.draw(values, color, percent || typeof props.max === 'number' ? 0 : null, max, minSpan);
     }
 
     util.toggleClass(root, 'tone-ok', true);

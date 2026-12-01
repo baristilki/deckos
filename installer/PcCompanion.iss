@@ -6,6 +6,8 @@
 ;   - PawnIO sürücüsü (CPU sıcaklığı, saat, güç için) — kurulu değilse resmi GitHub sürümünden
 ;     indirilir, SHA-256 doğrulanır, sessiz kurulur. Lisansı yeniden dağıtımı açıkça izin
 ;     vermediği için pakete gömülmez.
+;   - OpenRGB (RGB kontrolü, GPL-2.0, değiştirilmeden) → {app}\openrgb; sunucu onu arka planda,
+;     yalnız 127.0.0.1'e açık olarak başlatır. Lisans ve kaynak bilgisi aynı klasörde.
 ;   - Güvenlik duvarı izni (yalnız Özel/Etki alanı ağları)
 ;   - Oturum açılınca yönetici olarak, UAC sorusu olmadan otomatik başlatma (zamanlanmış görev)
 
@@ -81,6 +83,7 @@ Filename: "{app}\Panel.url"; Description: "Paneli tarayıcıda aç"; Flags: post
 [UninstallRun]
 Filename: "{sys}\schtasks.exe"; Parameters: "/End /TN ""{#TaskName}"""; Flags: runhidden waituntilterminated; RunOnceId: "EndTask"
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM {#ExeName}"; Flags: runhidden waituntilterminated; RunOnceId: "KillServer"
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM OpenRGB.exe"; Flags: runhidden waituntilterminated; RunOnceId: "KillOpenRgb"
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""{#TaskName}"" /F"; Flags: runhidden waituntilterminated; RunOnceId: "DeleteTask"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#AppName}"""; Flags: runhidden waituntilterminated; RunOnceId: "DeleteFirewall"
 ; PawnIO kaldırılmaz: başka programlar (LibreHardwareMonitor, FanControl...) da kullanıyor olabilir.
@@ -138,5 +141,7 @@ var
 begin
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/End /TN "{#TaskName}"', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#ExeName}', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  // Sunucunun başlattığı OpenRGB de dosyalarını kilitler.
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM OpenRGB.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Result := '';
 end;

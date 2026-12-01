@@ -81,6 +81,14 @@ Değeri `null` olan alanlar gönderilmez (ör. `ok:true` olan `result` mesajınd
 | `discord.toggleMute` `discord.toggleDeafen` | — |
 | `discord.reset` | `{"muted":false,"deafened":false}` (takip edilen durumu eşitler, tuş göndermez) |
 | `shortcut.run` | `{"id":"steam"}` — yalnız settings.json'da tanımlı kısayollar |
+| `fan.set` | `{"id":"/lpc/nct6687dr/0/control/11","percent":60}` — alt sınırın altına inmez |
+| `fan.auto` | `{"id":"..."}` — BIOS'a bırakır; bırakılamıyorsa PcCompanion sıcaklık eğrisi |
+| `fan.preset` | `{"name":"auto"/"quiet"/"balanced"/"performance"/"max"}` — pompa hariç |
+| `fan.allAuto` | — |
+| `rgb.color` | `{"hex":"#2f6bff"}` |
+| `rgb.brightness` | `{"value":0-100}` |
+| `rgb.effect` | `{"name":"static"/"breathing"/"rainbow"}` — cihazda yoksa sabit renk |
+| `rgb.power` | `{"on":true/false}` (yoksa tersine çevir) · `rgb.on` · `rgb.off` |
 | `server.info` | — |
 
 ## Diğer topic'ler (retained)
@@ -90,6 +98,8 @@ Değeri `null` olan alanlar gönderilmez (ör. `ok:true` olan `result` mesajınd
 | `media` | `{active, app, title, artist, album, status:"playing"/"paused"/"stopped", canPlayPause, canNext, canPrevious, canSeek, position, duration, positionAt, cover}` — `position` `positionAt` (ms) anındadır; `cover` = `/api/media/cover?v=özet` |
 | `audio` | `{volume, muted, output, micAvailable, micMuted, input}` |
 | `discord` | `{muted, deafened, mode:"hotkey"}` |
+| `fans` | `{controllable, reason, failsafe, cpuTemperature, gpuTemperature, fans:[{id, name, rpm, percent, mode:"auto"/"curve"/"manual"/"failsafe", target, min, isPump, group:"board"/"gpu"}]}` |
+| `rgb` | `{connected, reason, on, color:"#rrggbb", brightness, effect, devices:[{index, name, type, leds, effects}]}` |
 | `shortcuts` | `[{id, name, icon, type}]` (hedef yollar gönderilmez) |
 | `ai` | `{claude:{active, blockStart, resetsAt, tokens, outputTokens, messages, percent, weekTokens, weekMessages, lastActivity, model}, codex:{plan, primary:{usedPercent, windowMinutes, resetsAt}, secondary, observedAt}, updatedAt}` |
 

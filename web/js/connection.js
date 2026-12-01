@@ -81,8 +81,15 @@ PC.Connection = (function () {
     }
 
     this.ws = ws;
+    if (!this.offlineSince) { this.offlineSince = util.now(); }
     ws.onopen = function () {
       if (self.ws !== ws) { return; }
+      // Uzun süre bağlanamadıysa, sonunda bağlanınca bunu da raporla (teşhis için).
+      if (self.offlineSince && util.now() - self.offlineSince > 15000) {
+        util.report('info', 'Bağlantı yeniden kuruldu (' + Math.round((util.now() - self.offlineSince) / 1000) + ' sn sonra)');
+      }
+      self.offlineSince = 0;
+      self.offlineReported = false;
       self.retry = 0;
       self.lastMessageAt = util.now();
       self.setState('open');
@@ -95,9 +102,10 @@ PC.Connection = (function () {
       self.lastMessageAt = util.now();
       self.handleMessage(e.data);
     };
-    ws.onclose = function () {
+    ws.onclose = function (e) {
       if (self.ws !== ws) { return; }
       self.ws = null;
+      self.lastClose = 'kod ' + (e && e.code) + (e && e.reason ? ' ' + e.reason : '');
       self.failPending('disconnected');
       self.scheduleReconnect();
     };
@@ -116,6 +124,12 @@ PC.Connection = (function () {
   Connection.prototype.scheduleReconnect = function () {
     var self = this;
     this.setState('offline');
+    if (!this.offlineSince) { this.offlineSince = util.now(); }
+    // 15 sn'den uzun bağlanamazsa bir kez sunucuya bildir (HTTP çalışıyorsa log'a düşer).
+    if (!this.offlineReported && util.now() - this.offlineSince > 15000) {
+      this.offlineReported = true;
+      util.report('error', 'WebSocket bağlanamıyor: ' + this.url + ' (son kapanış: ' + (this.lastClose || 'yok') + ', deneme ' + this.retry + ')');
+    }
     var delay = Math.min(MAX_RETRY_MS, 500 * Math.pow(2, this.retry));
     this.retry++;
     this.retryTimer = setTimeout(function () { self.connect(); }, delay);
@@ -165,11 +179,14 @@ PC.Connection = (function () {
     var done = callback || function () {};
 
     if (!this.send({ type: 'cmd', id: id, action: action, args: args || {} })) {
-      done({ ok: false, error: { code: 'offline', message: 'Bağlantı yok' } });
+      var offline = { ok: false, error: { code: 'offline', message: 'PC\'ye bağlı değil — komut gönderilemedi' } };
+      this.emit('commandFailed', { action: action, result: offline });
+      done(offline);
       return;
     }
 
     this.pending[id] = {
+      action: action,
       callback: done,
       timer: setTimeout(function () {
         self.resolve(id, { ok: false, error: { code: 'timeout', message: 'Cevap gelmedi' } });
@@ -184,6 +201,8 @@ PC.Connection = (function () {
     clearTimeout(entry.timer);
     if (!result.ok && result.error && result.error.code === 'unauthorized') {
       this.emit('unauthorized', result);
+    } else if (!result.ok) {
+      this.emit('commandFailed', { action: entry.action, result: result });
     }
     entry.callback(result);
   };

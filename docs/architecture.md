@@ -75,6 +75,31 @@ Faz 1 yalnızca okuma yapar (sensör verisi). Faz 3'te exe başlatma ve klavye m
 geleceği için LAN'daki herkesin komut gönderebilmesi kabul edilemez. Faz 3'ten önce:
 eşleştirme kodu + cihaz başına token, `cmd` mesajlarında zorunlu kimlik doğrulama.
 
+## Fan kontrolü (Faz 4)
+
+Anakart fan başlıkları LibreHardwareMonitor üzerinden (bu PC'de MSI + Nuvoton NCT6687D-R) kontrol edilir.
+Ekran kartı fanları da (NVIDIA/AMD, LHM üzerinden): alt sınır %30, GPU 85 °C'de %100, "Oto" sürücüye geri bırakır
+(NVIDIA'da sorunsuz çalışıyor). Hazır ayarlar (Sessiz/Dengeli...) ekran kartına ve pompaya dokunmaz.
+Lian Li hub'ı "anakart senkronu"ndaysa onun fanları da bağlı olduğu başlığı izler.
+Lian Li hub'ına doğrudan USB ile yazılmaz: bu PC'deki fanlar 4× ekranlı UNI FAN SL V3 (L-Connect logu
+`Slv3.log`), hub `187C:100C` ("Hub Controller") talimattaki UNI HUB'dan (`0CF2`) farklı, protokolü belgelenmemiş
+(ekranlara video akışı da var) ve L-Connect 3 onu yönetiyor.
+
+Güvenlik: başlık başına alt sınır (pompa %60, CPU %25, kasa %20), CPU 85 °C'de yönetilen fanlar %100,
+kapanışta BIOS'a bırakma. NCT6687D'de LHM'nin BIOS'a bırakma komutu etkisiz (fan son değerde takılır);
+bu 8 sn içinde ölçülür ve o çipte "Oto" = PcCompanion'ın sıcaklık eğrisi olur, kapanışta %70'te bırakılır.
+Denetleyici değeri kademeli uygular (≈%2/sn) ve yazılım değerini geri çekebildiği için her saniye yeniden yazılır.
+
+## RGB (Faz 4)
+
+OpenRGB 1.1 (GPL-2.0, değiştirilmeden) ayrı program olarak çalışır; PcCompanion onunla yalnızca SDK protokolüyle
+(OpenRGB.NET, `127.0.0.1:6742`) konuşur. Sunucu, OpenRGB çalışmıyorsa onu arka planda başlatır
+(`--server --server-host 127.0.0.1 --noautoconnect --localconfig`) ve kapanırken kapatır. Yönetici olarak
+başlatıldığı için SMBus cihazlarını (RAM) da görür. Bu PC'de: Kingston Fury DDR5, EVGA RTX 3080 Ti FTW3,
+Logitech G502 X Plus, G512. MSI Mystic Light'ın ARGB başlıklarında LED tanımlı değil (gizlenir); Lian Li SL V3
+OpenRGB'de yok, L-Connect'te kalır. Geliştirme: `installer\get-openrgb.ps1` → `tools\openrgb` (git dışı);
+kurulum paketi `{app}\openrgb`'ye lisans ve kaynak bilgisiyle koyar.
+
 ## Yönetici yetkisi
 
 LibreHardwareMonitor'ın CPU sıcaklığı, voltaj ve fan gibi sensörleri çoğu sistemde

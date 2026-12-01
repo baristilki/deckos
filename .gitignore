@@ -493,3 +493,9 @@ android/**/build/
 android/.gradle/
 *.apk
 config/devices.json
+tools/*
+!tools/rgb-conflicts/
+config/state.json
+
+tools/rgb-conflicts/backup.json
+tools/rgb-conflicts/*.log

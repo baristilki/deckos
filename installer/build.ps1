@@ -21,8 +21,17 @@ dotnet publish (Join-Path $root 'src\PcCompanion.Server') -c Release -r win-x64 
     -p:PcCompanionWindowless=true -p:DebugType=none -o $publish --nologo
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish başarısız' }
 
-Write-Host '2/3 Web istemcisi kopyalanıyor...'
+Write-Host '2/3 Web istemcisi ve OpenRGB kopyalanıyor...'
 Copy-Item (Join-Path $root 'web') (Join-Path $publish 'web') -Recurse
+
+# OpenRGB (RGB kontrolü): tools\openrgb'deki taşınabilir sürüm, lisans ve kaynak bilgisiyle birlikte.
+$openRgb = Join-Path $root 'tools\openrgb'
+if (Test-Path $openRgb) {
+    Copy-Item $openRgb (Join-Path $publish 'openrgb') -Recurse
+    Copy-Item (Join-Path $PSScriptRoot 'third-party\OpenRGB-*.txt') (Join-Path $publish 'openrgb')
+} else {
+    Write-Warning 'tools\openrgb yok: kurulum RGB kontrolü olmadan hazırlanacak (README: OpenRGB indirme).'
+}
 # Kurulu sürümde gereksiz: IIS dosyası ve geliştirme ayarları.
 'web.config', 'appsettings.Development.json', 'PcCompanion.Server.staticwebassets.endpoints.json' |
     ForEach-Object { Join-Path $publish $_ } | Where-Object { Test-Path $_ } | Remove-Item

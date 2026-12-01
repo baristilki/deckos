@@ -531,4 +531,228 @@
       }
     };
   });
+
+  // ---------------------------------------------------------------- kaydırıcı (genel)
+
+  /**
+   * Dokunma + fare ile sürüklenen 0–100 kaydırıcı.
+   * opts: onInput(value) sürüklerken, onChange(value) bırakınca.
+   * Döndürür: { set(value), isBusy() } — isBusy: sürükleniyor ya da yeni bırakıldı (sunucu değeri gelene kadar).
+   */
+  function slider(track, opts) {
+    var dragging = false;
+    var holdUntil = 0;
+
+    function valueAt(x) { return Math.round(ratioAt(track, x) * 100); }
+
+    function start(x) {
+      dragging = true;
+      util.toggleClass(track, 'is-dragging', true);
+      opts.onInput(valueAt(x));
+    }
+
+    function move(x) { if (dragging) { opts.onInput(valueAt(x)); } }
+
+    function end(x) {
+      if (!dragging) { return; }
+      dragging = false;
+      holdUntil = util.now() + 2500; // fan komutu ≈1 sn'de uygulanır; o sürede eski değer kaydırıcıyı çekmesin
+      util.toggleClass(track, 'is-dragging', false);
+      opts.onChange(valueAt(x));
+    }
+
+    util.on(track, 'touchstart', function (e) { start(touchX(e)); }, true);
+    util.on(track, 'touchmove', function (e) {
+      if (!dragging) { return; }
+      if (e.cancelable) { e.preventDefault(); }
+      move(touchX(e));
+    }, false);
+    util.on(track, 'touchend', function (e) {
+      if (e.cancelable) { e.preventDefault(); }
+      end(touchX(e));
+    }, false);
+
+    function onMouseMove(e) { move(e.clientX); }
+    function onMouseUp(e) {
+      end(e.clientX);
+      util.off(document, 'mousemove', onMouseMove);
+      util.off(document, 'mouseup', onMouseUp);
+    }
+    util.on(track, 'mousedown', function (e) {
+      start(e.clientX);
+      util.on(document, 'mousemove', onMouseMove);
+      util.on(document, 'mouseup', onMouseUp);
+    });
+
+    return {
+      isBusy: function () { return dragging || util.now() < holdUntil; },
+      release: function () {
+        util.off(document, 'mousemove', onMouseMove);
+        util.off(document, 'mouseup', onMouseUp);
+      }
+    };
+  }
+
+  // ---------------------------------------------------------------- fanlar
+
+  var FAN_PRESETS = [
+    ['auto', 'Oto'],
+    ['quiet', 'Sessiz'],
+    ['balanced', 'Dengeli'],
+    ['performance', 'Performans'],
+    ['max', 'Maks']
+  ];
+
+  /*
+   * Anakart fan başlıkları: hazır ayarlar, fan başına devir + kaydırıcı + "Oto".
+   * Kaydırıcının başındaki gölgeli bölge o fanın alt sınırı (pompa %60, CPU %25, kasa %20).
+   */
+  register('fans', function (ctx) {
+    var store = ctx.store;
+    var conn = ctx.conn;
+    var root = h.card(ctx, 'w-fans');
+    var parts = h.header(root, '#22d3ee');
+    util.setText(parts.label, ctx.props.label || 'Fanlar');
+    var sub = el('span', 'w-sub', parts.head);
+
+    var alert = el('div', 'w-fans-alert', root);
+    var presets = el('div', 'w-fans-presets', root);
+    var list = el('div', 'w-fans-list', root);
+    var empty = el('div', 'w-note', root);
+    var rowsById = {};
+    var last = null;
+
+    function command(action, args) {
+      conn.command(action, args || {}, function (result) {
+        if (!result.ok && result.error && result.error.code !== 'unauthorized' && window.console) {
+          console.warn('[pc] ' + action + ': ' + result.error.message);
+        }
+      });
+    }
+
+    // Kontrol edilemiyorsa dokunuşu sessizce yutma: nedenini söyle.
+    function blocked() {
+      if (last && !last.controllable) {
+        if (PC.toast) { PC.toast('Fanlar kontrol edilemiyor: ' + (last.reason || 'bilinmeyen neden'), 'error'); }
+        return true;
+      }
+      return false;
+    }
+
+    for (var i = 0; i < FAN_PRESETS.length; i++) {
+      (function (preset) {
+        var chip = el('div', 'w-chip', presets, preset[1]);
+        util.onTap(chip, function () {
+          if (!blocked()) { command('fan.preset', { name: preset[0] }); }
+        });
+      })(FAN_PRESETS[i]);
+    }
+
+    function shortName(name) {
+      return name.replace(/^System Fan\s*#?/, 'Kasa ').replace(/^CPU Fan$/, 'CPU').replace(/^Pump Fan$/, 'Pompa')
+        .replace(/^Chipset Fan$/, 'Yonga seti').replace(/^EZ-Connect Fan$/, 'EZ-Connect')
+        .replace(/^GPU Fan\s*/, 'Fan ');
+    }
+
+    var groupHeads = {};
+    var GROUP_NAMES = { board: 'Anakart', gpu: 'Ekran kartı' };
+
+    function buildRow(fan) {
+      // Grup başlığı, o grubun ilk satırından hemen önce (sunucu anakartı önce, ekran kartını sonra gönderir).
+      if (!groupHeads[fan.group]) {
+        groupHeads[fan.group] = el('div', 'w-fans-group', list, GROUP_NAMES[fan.group] || fan.group);
+      }
+      var row = el('div', 'w-fan', list);
+      var head = el('div', 'w-fan-head', row);
+      var name = el('span', 'w-fan-name', head, shortName(fan.name));
+      var rpm = el('span', 'w-fan-rpm', head);
+      var mode = el('span', 'w-fan-mode', head);
+      var line = el('div', 'w-fan-line', row);
+      var track = el('div', 'w-fan-track', line);
+      var floor = el('div', 'w-fan-floor', track);
+      var fill = el('div', 'w-fan-fill', track);
+      var knob = el('div', 'w-fan-knob', track);
+      var auto = el('div', 'w-chip w-chip-small', line, 'Oto');
+      var r = { row: row, name: name, rpm: rpm, mode: mode, track: track, floor: floor, fill: fill, knob: knob, auto: auto, fan: fan };
+
+      r.slider = slider(track, {
+        onInput: function (v) { showPercent(r, Math.max(v, r.fan.min), true); },
+        onChange: function (v) {
+          if (!blocked()) { command('fan.set', { id: r.fan.id, percent: Math.max(v, r.fan.min) }); }
+        }
+      });
+      util.onTap(auto, function () {
+        if (!blocked()) { command('fan.auto', { id: r.fan.id }); }
+      });
+      return r;
+    }
+
+    function showPercent(r, value, preview) {
+      var v = Math.max(0, Math.min(100, value || 0));
+      r.fill.style.width = v + '%';
+      r.knob.style.left = v + '%';
+      if (preview) { util.setText(r.mode, '%' + Math.round(v)); }
+    }
+
+    function apply(data) {
+      last = data;
+      if (!data) { return; }
+
+      var temps = [];
+      if (data.cpuTemperature !== null && data.cpuTemperature !== undefined) { temps.push('CPU ' + Math.round(data.cpuTemperature) + ' °C'); }
+      if (data.gpuTemperature !== null && data.gpuTemperature !== undefined) { temps.push('GPU ' + Math.round(data.gpuTemperature) + ' °C'); }
+      util.setText(sub, temps.join(' · '));
+      util.toggleClass(root, 'is-readonly', !data.controllable);
+      util.toggleClass(alert, 'is-on', !!data.failsafe || !data.controllable);
+      util.toggleClass(alert, 'is-danger', !!data.failsafe);
+      util.setText(alert, data.failsafe
+        ? 'Aşırı ısı koruması: fanlar %100'
+        : (!data.controllable ? 'Yalnız izleme: ' + (data.reason || 'kontrol kapalı') : ''));
+
+      var seen = {};
+      for (var i = 0; i < data.fans.length; i++) {
+        var fan = data.fans[i];
+        seen[fan.id] = true;
+        var r = rowsById[fan.id] || (rowsById[fan.id] = buildRow(fan));
+        r.fan = fan;
+        r.row.style.display = '';
+        util.setText(r.rpm, fan.rpm !== null && fan.rpm !== undefined ? fan.rpm + ' RPM' : '—');
+        r.floor.style.width = fan.min + '%';
+        // "curve": BIOS'a geri bırakılamayan kartta PcCompanion'ın sıcaklık eğrisi — kullanıcı için yine "Oto".
+        var isAuto = fan.mode === 'auto' || fan.mode === 'curve';
+        util.toggleClass(r.row, 'is-auto', isAuto);
+        util.toggleClass(r.row, 'is-failsafe', fan.mode === 'failsafe');
+        util.toggleClass(r.auto, 'is-active', isAuto);
+        if (!r.slider.isBusy()) {
+          showPercent(r, fan.mode === 'manual' && fan.target !== null ? fan.target : fan.percent, false);
+          util.setText(r.mode, fan.mode === 'auto' ? 'Oto · %' + Math.round(fan.percent || 0)
+            : fan.mode === 'curve' ? 'Oto (eğri) · %' + Math.round(fan.percent || 0)
+            : fan.mode === 'failsafe' ? 'Koruma %100' : '%' + Math.round(fan.target));
+        }
+      }
+      for (var id in rowsById) {
+        if (rowsById.hasOwnProperty(id) && !seen[id]) { rowsById[id].row.style.display = 'none'; }
+      }
+      util.setText(empty, data.fans.length ? '' : 'Dönen fan bulunamadı');
+    }
+
+    var off = store.on('state:fans', apply);
+    if (store.states.hasOwnProperty('fans')) { apply(store.states.fans); }
+
+    return {
+      topics: ['fans'],
+      resize: h.noop,
+      setVisible: h.noop,
+      destroy: function () {
+        off();
+        for (var id in rowsById) {
+          if (rowsById.hasOwnProperty(id)) { rowsById[id].slider.release(); }
+        }
+      }
+    };
+  });
+
+  // Işıklar kartı (widgets-rgb.js) da kullanır.
+  h.slider = slider;
+  h.touchX = touchX;
 })();

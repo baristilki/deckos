@@ -5,7 +5,9 @@ using LibreHardwareMonitor.Hardware;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using PcCompanion.Core.Hardware;
 using PcCompanion.Core.Messaging;
+using PcCompanion.Hardware.Fans;
 
 namespace PcCompanion.Hardware.Sensors;
 
@@ -17,8 +19,14 @@ namespace PcCompanion.Hardware.Sensors;
 public sealed class SensorService(
     IEventBus bus,
     IOptions<SensorOptions> options,
-    ILogger<SensorService> logger) : BackgroundService
+    FanService fans,
+    ILogger<SensorService> logger) : BackgroundService, IHardwareReady
 {
+    private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <inheritdoc />
+    public Task WhenReady => _ready.Task;
+
     private const int NetworkRefreshTicks = 30;
 
     private readonly List<ISensor> _sensors = [];
@@ -48,6 +56,7 @@ public sealed class SensorService(
         try
         {
             _driver = new SensorDriver("PawnIO", CheckPawnIo());
+            fans.SetDriverInstalled(_driver.Installed);
             if (!_driver.Installed)
             {
                 logger.LogWarning(
@@ -58,9 +67,19 @@ public sealed class SensorService(
 
             // Open() birkaç saniye sürebilir; host açılışını bekletmemek için thread pool'da.
             var sw = Stopwatch.StartNew();
-            await Task.Run(computer.Open, stoppingToken);
-            logger.LogInformation("LibreHardwareMonitor açıldı: {Count} donanım, {Ms} ms",
-                computer.Hardware.Count, sw.ElapsedMilliseconds);
+            try
+            {
+                await Task.Run(computer.Open, stoppingToken);
+            }
+            finally
+            {
+                // Hata olsa da bekleyenler takılı kalmasın.
+                _ready.TrySetResult();
+            }
+
+            logger.LogInformation("LibreHardwareMonitor açıldı: {Count} donanım, {Ms} ms ({Names})",
+                computer.Hardware.Count, sw.ElapsedMilliseconds,
+                string.Join(", ", computer.Hardware.Where(h => h.HardwareType != HardwareType.Network).Select(h => h.Name)));
 
             var interval = TimeSpan.FromMilliseconds(Math.Max(250, opt.IntervalMs));
             using var timer = new PeriodicTimer(interval);
@@ -76,6 +95,8 @@ public sealed class SensorService(
         }
         finally
         {
+            // Elle ayarlanmış fanlar sunucu kapalıyken düşük devirde kalmasın.
+            fans.RestoreAll(_sensors);
             computer.Close();
         }
     }
@@ -122,6 +143,9 @@ public sealed class SensorService(
             }
 
             bus.PublishState(SensorTopics.Values, new SensorValues(_rev, values));
+
+            // Fan komutları LHM ile aynı iş parçacığında uygulanır.
+            fans.OnTick(_sensors);
         }
         catch (Exception ex)
         {

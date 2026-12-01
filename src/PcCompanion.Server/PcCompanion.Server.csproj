@@ -18,6 +18,7 @@
     <ProjectReference Include="..\PcCompanion.Audio\PcCompanion.Audio.csproj" />
     <ProjectReference Include="..\PcCompanion.Shortcuts\PcCompanion.Shortcuts.csproj" />
     <ProjectReference Include="..\PcCompanion.AiQuota\PcCompanion.AiQuota.csproj" />
+    <ProjectReference Include="..\PcCompanion.Lighting\PcCompanion.Lighting.csproj" />
   </ItemGroup>
 
 </Project>

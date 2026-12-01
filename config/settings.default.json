@@ -43,6 +43,37 @@
     { "id": "lock", "name": "Kilitle", "icon": "lock", "type": "app", "target": "rundll32.exe", "args": "user32.dll,LockWorkStation" }
   ],
 
+  "fans": {
+    // Anakart fan başlıklarının kontrolü (yönetici + PawnIO gerekir).
+    "enabled": true,
+    // CPU bu sıcaklığa ulaşınca elle ayarlı fanlar %100'e çıkar; soğuyunca (release) eski ayara döner.
+    "failsafeTemperature": 85,
+    "failsafeRelease": 75,
+    // En düşük izin verilen yüzdeler.
+    "minPercent": 20,
+    "cpuMinPercent": 25,
+    "pumpMinPercent": 60,
+    // Ekran kartı fanları: en düşük yüzde ve GPU aşırı ısı koruması.
+    "gpuMinPercent": 30,
+    "gpuFailsafeTemperature": 85,
+    "gpuFailsafeRelease": 75,
+    // BIOS'a geri bırakılamayan fanların (MSI NCT6687D) sunucu kapanırken bırakılacağı yüzde.
+    "shutdownPercent": 70,
+    // Dönmeyen (boş) başlıkları da göster.
+    "showIdleHeaders": false
+  },
+
+  "rgb": {
+    // Tüm RGB cihazları (anakart, ekran kartı, klavye, fare...) OpenRGB üzerinden.
+    "enabled": true,
+    // OpenRGB çalışmıyorsa sunucu onu arka planda başlatır (yalnız bu PC'ye açık: 127.0.0.1).
+    "autoStart": true,
+    // Boşsa kurulum klasörü, tools\openrgb ve Program Files\OpenRGB aranır.
+    "openRgbPath": null,
+    // Dokunulmayacak cihazlar (adında geçen yeterli), ör. ["G502", "G512"] — Logitech G HUB'da kalsın.
+    "excludeDevices": []
+  },
+
   "ai": {
     "claudeDir": "%USERPROFILE%\\.claude",
     "codexDir": "%USERPROFILE%\\.codex",

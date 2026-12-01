@@ -7,9 +7,11 @@ using PcCompanion.Core.Settings;
 using PcCompanion.AiQuota;
 using PcCompanion.Audio;
 using PcCompanion.Hardware;
+using PcCompanion.Lighting;
 using PcCompanion.Media;
 using PcCompanion.Shortcuts;
 using PcCompanion.Server.Config;
+using PcCompanion.Server.Diagnostics;
 using PcCompanion.Weather;
 using PcCompanion.Server;
 using PcCompanion.Server.Hub;
@@ -45,6 +47,7 @@ builder.Services.AddSingleton<ICommandHandler, ServerCommandHandler>();
 // Ayarlar ilk sırada: sonra başlayan modüller settings.json'u okunmuş bulur.
 builder.Services.AddSingleton<SettingsService>();
 builder.Services.AddSingleton<ISettingsStore>(sp => sp.GetRequiredService<SettingsService>());
+builder.Services.AddSingleton<IStateStore, StateStore>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SettingsService>());
 builder.Services.AddSingleton<LayoutService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<LayoutService>());
@@ -59,6 +62,7 @@ builder.Services.AddMediaModule();
 builder.Services.AddAudioModule();
 builder.Services.AddShortcutsModule();
 builder.Services.AddAiQuotaModule();
+builder.Services.AddLightingModule();
 
 var app = builder.Build();
 
@@ -92,6 +96,7 @@ app.MapGet("/api/topics/{topic}", (string topic, IEventBus bus) =>
         : Results.NotFound());
 
 app.MapMediaEndpoints();
+app.MapClientLog();
 
 app.Map("/ws", (HttpContext context, WebSocketHub hub) => hub.HandleAsync(context));
 

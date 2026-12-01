@@ -108,6 +108,38 @@ PC.util = (function () {
     try { window.localStorage.removeItem(key); } catch (e) { /* yok say */ }
   }
 
+  /** Sunucunun HTTP kökü: ?server=IP:PORT verilmişse o, değilse sayfanın geldiği adres. */
+  function httpBase() {
+    var server = queryParam('server');
+    if (server) { return /^https?:\/\//.test(server) ? server : 'http://' + server.replace(/^wss?:\/\//, '').replace(/\/ws$/, ''); }
+    return window.location.protocol + '//' + window.location.host;
+  }
+
+  /**
+   * Sunucu loguna kayıt (POST /api/client-log). Tabletin ekranı görülemediği için teşhisin yolu bu;
+   * WebSocket kurulamasa da çalışsın diye düz XMLHttpRequest. Hata verirse sessizce yok sayılır.
+   */
+  function report(level, message) {
+    try {
+      if (window.location.protocol === 'file:' && !queryParam('server')) { return; }
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', httpBase() + '/api/client-log', true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.send(JSON.stringify({ level: level, message: String(message).slice(0, 1500), ua: navigator.userAgent }));
+    } catch (e) { /* yok say */ }
+  }
+
+  // Yakalanmamış her JS hatası sunucuya (aynı hatayı tekrar tekrar göndermeden).
+  var reportedErrors = {};
+  window.onerror = function (message, source, line, column) {
+    var key = message + '@' + line;
+    if (!reportedErrors[key]) {
+      reportedErrors[key] = true;
+      report('error', 'JS hatası: ' + message + ' (' + String(source || '').replace(/^.*\//, '') + ':' + line + ':' + (column || 0) + ')');
+    }
+    return false;
+  };
+
   function queryParam(name) {
     var match = new RegExp('[?&]' + name + '=([^&#]*)').exec(window.location.search);
     return match ? decodeURIComponent(match[1].replace(/\+/g, ' ')) : null;
@@ -180,6 +212,8 @@ PC.util = (function () {
     storageSet: storageSet,
     storageRemove: storageRemove,
     queryParam: queryParam,
+    httpBase: httpBase,
+    report: report,
     onTap: onTap,
     supportsPassive: supportsPassive
   };

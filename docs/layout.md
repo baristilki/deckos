@@ -36,6 +36,8 @@ Dikey ekranda (`cols > rows` iken) ızgara otomatik döner: `(x, y, w, h) → (y
 | `button` | `label`, `icon` (arayüz ikonu ya da metin/emoji), `color`, `action`, `args`, `shortcut` (settings.json kısayol id'si — etiket/ikon oradan gelir), `state`: `{ "topic", "path", "equals" }`, `activeLabel`, `activeIcon`, `activeColor` |
 | `media` | `volume` (`false` = ses kaydırıcısını gizle). Kapak, başlık, ilerleme (dokunarak sarma), önceki/oynat/sonraki, ses. En az 3×2 önerilir |
 | `ai` | `provider`: `"claude"` veya `"codex"`. 3×2 ve üstü önerilir |
+| `fans` | `label`. Anakart ve ekran kartı fanları: hazır ayarlar (Oto/Sessiz/Dengeli/Performans/Maks — pompa ve ekran kartı hariç), fan başına devir + kaydırıcı + "Oto". 3×4 önerilir |
+| `rgb` | `label`. Tüm RGB cihazları (OpenRGB): aç/kapat, 10 hazır renk + ton kaydırıcısı, parlaklık, efekt (Sabit/Nefes/Gökkuşağı). 3×4 önerilir |
 
 Arayüz ikonları: `play`, `pause`, `next`, `prev`, `mic`, `mic-off`, `headphones`, `headphones-off`,
 `volume`, `volume-off`, `activity`, `desktop`, `scissors`, `folder`, `calculator`, `gamepad`,
