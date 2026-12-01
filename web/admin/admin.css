@@ -1,0 +1,887 @@
+/* PC ayar ekranı. Panelin app.css'i üstüne gelir (widget önizlemeleri aynı görünsün diye).
+   Yalnız masaüstü tarayıcı hedeflenir: modern CSS serbest. */
+
+:root {
+  --bg: #07090d;
+  --panel: #0e121a;
+  --panel-2: #141a24;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --text: #eef2f8;
+  --muted: #8790a3;
+  --accent: #4f8cff;
+  --accent-2: #a78bfa;
+  --ok: #3ecf8e;
+  --err: #ff5c6c;
+  --radius: 10px;
+}
+
+html.admin,
+body.admin {
+  height: 100%;
+  overflow: hidden;
+}
+
+body.admin {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
+.admin button,
+.admin input,
+.admin select,
+.admin textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---------------------------------------------------------------- üst çubuk */
+
+.ad-top {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 56px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(10, 13, 19, 0.85);
+  flex: none;
+}
+
+.ad-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.ad-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 4px 14px rgba(79, 140, 255, 0.35);
+}
+
+.ad-nav {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.ad-nav button {
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ad-nav button.is-active {
+  background: rgba(79, 140, 255, 0.16);
+  color: #fff;
+}
+
+.ad-top-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.ad-conn {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ad-conn.is-ok::before,
+.ad-conn.is-off::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  vertical-align: 1px;
+}
+
+.ad-conn.is-off::before {
+  background: var(--err);
+}
+
+.ad-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- görünümler */
+
+.ad-view {
+  display: none;
+  flex: 1;
+  min-height: 0;
+}
+
+.ad-view.is-active {
+  display: flex;
+}
+
+#view-designer {
+  gap: 0;
+}
+
+.ad-scroll {
+  flex-direction: column;
+  overflow: auto;
+  padding: 24px 32px 60px;
+}
+
+.ad-scroll.is-active {
+  display: block;
+}
+
+/* ---------------------------------------------------------------- yan paneller */
+
+.ad-side,
+.ad-inspector {
+  flex: none;
+  overflow-y: auto;
+  background: var(--panel);
+}
+
+.ad-side {
+  width: 240px;
+  border-right: 1px solid var(--line);
+}
+
+.ad-inspector {
+  width: 320px;
+  border-left: 1px solid var(--line);
+}
+
+.ad-box {
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ad-box h3 {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ad-pages {
+  list-style: none;
+  margin-bottom: 10px;
+}
+
+.ad-pages li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  padding: 6px 6px 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.ad-pages li:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.ad-pages li.is-active {
+  border-color: rgba(79, 140, 255, 0.4);
+  background: rgba(79, 140, 255, 0.1);
+}
+
+.ad-pages .ad-page-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ad-pages .ad-page-count {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.ad-icon-btn {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.ad-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.ad-palette {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.ad-palette button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ad-palette button:hover {
+  border-color: rgba(79, 140, 255, 0.5);
+}
+
+.ad-palette b {
+  font-weight: 600;
+}
+
+.ad-palette small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* ---------------------------------------------------------------- form öğeleri */
+
+.ad-row {
+  display: flex;
+  gap: 8px;
+}
+
+.ad-row > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.ad-field {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.ad-field > span,
+.ad-row label,
+.ad-label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ad-field small,
+.ad-help {
+  display: block;
+  margin-top: 4px;
+  color: #6b7386;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.admin input[type="text"],
+.admin input[type="number"],
+.admin select,
+.admin textarea {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  background: #0a0d13;
+  outline: none;
+}
+
+.admin input:focus,
+.admin select:focus,
+.admin textarea:focus {
+  border-color: rgba(79, 140, 255, 0.7);
+}
+
+.admin textarea {
+  min-height: 140px;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 12px;
+  resize: vertical;
+}
+
+.admin input[type="color"] {
+  width: 38px;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  background: #0a0d13;
+  cursor: pointer;
+}
+
+.ad-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  cursor: pointer;
+}
+
+.ad-btn {
+  padding: 7px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ad-btn:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.ad-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ad-btn-primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+.ad-btn-primary:hover {
+  background: #6a9dff;
+}
+
+.ad-btn-ghost {
+  background: transparent;
+}
+
+.ad-btn-danger {
+  border-color: rgba(255, 92, 108, 0.4);
+  background: transparent;
+  color: var(--err);
+}
+
+.ad-wide {
+  width: 100%;
+}
+
+.ad-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ad-seg button {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ad-seg button.is-active {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.ad-muted {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ---------------------------------------------------------------- sahne */
+
+.ad-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ad-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ad-hint {
+  overflow: hidden;
+  color: #5f6779;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.ad-btn,
+.ad-seg button,
+.ad-dirty {
+  white-space: nowrap;
+}
+
+@media (max-width: 1200px) {
+  .ad-hint { display: none; }
+  .ad-side { width: 210px; }
+  .ad-inspector { width: 290px; }
+}
+
+.ad-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.ad-dirty {
+  color: #f5c542;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ad-stage-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 24px;
+}
+
+.ad-canvas {
+  position: absolute;
+  border-radius: 14px;
+  background-color: #07090d;
+  /* Izgara çizgileri: hücre boyutu JS'te --cw / --ch ile verilir. */
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: var(--cw) var(--ch);
+  box-shadow: 0 0 0 1px var(--line-2), 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.ad-canvas .w-frame {
+  transition: none;
+}
+
+/* Önizleme widget'ı tıklanmasın; üstteki tutamaç katmanı fareyi alır. */
+.ad-canvas .w-frame > *:not(.ad-hit) {
+  pointer-events: none;
+}
+
+.ad-hit {
+  position: absolute;
+  inset: 0.3em;
+  border: 1px dashed transparent;
+  border-radius: 1em;
+  cursor: grab;
+  z-index: 5;
+}
+
+.ad-hit:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.w-frame.is-selected .ad-hit {
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 4px rgba(79, 140, 255, 0.18);
+}
+
+.w-frame.is-dragging {
+  opacity: 0.85;
+  z-index: 10;
+}
+
+.w-frame.is-dragging .ad-hit {
+  cursor: grabbing;
+}
+
+.w-frame.is-invalid .ad-hit {
+  border: 2px solid var(--err);
+  box-shadow: 0 0 0 4px rgba(255, 92, 108, 0.2);
+}
+
+.ad-handle {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  background: var(--accent);
+  cursor: nwse-resize;
+  opacity: 0;
+}
+
+.w-frame.is-selected .ad-handle,
+.ad-hit:hover .ad-handle {
+  opacity: 1;
+}
+
+.ad-size-tag {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0;
+}
+
+.w-frame.is-selected .ad-size-tag,
+.w-frame.is-dragging .ad-size-tag {
+  opacity: 1;
+}
+
+.ad-empty-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- denetçi */
+
+.ad-insp-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ad-insp-head h3 {
+  flex: 1;
+  font-size: 15px;
+}
+
+.ad-type-tag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(79, 140, 255, 0.15);
+  color: #9cbcff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ad-insp-body {
+  padding: 16px;
+}
+
+.ad-section-title {
+  margin: 18px 0 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ad-section-title:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ad-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.ad-sizes button {
+  padding: 4px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ad-sizes button.is-active {
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.ad-sizes button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.ad-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ad-swatch {
+  width: 22px;
+  height: 22px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.ad-swatch.is-active {
+  border-color: #fff;
+}
+
+/* İkon seçici */
+.ad-icon-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.ad-icon-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: #0a0d13;
+  font-size: 24px;
+}
+
+.ad-icon-preview .ui-svg,
+.ad-icon-preview img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.ad-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  max-height: 210px;
+  margin-bottom: 8px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0a0d13;
+}
+
+.ad-icon-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #c9d0dc;
+  cursor: pointer;
+}
+
+.ad-icon-cell:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.ad-icon-cell.is-active {
+  border-color: var(--accent);
+  background: rgba(79, 140, 255, 0.15);
+}
+
+.ad-icon-cell .ui-svg,
+.ad-icon-cell img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.ad-icon-cell .ad-icon-del {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--err);
+  color: #fff;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.ad-icon-cell:hover .ad-icon-del {
+  display: block;
+}
+
+.ad-icon-sep {
+  grid-column: 1 / -1;
+  margin: 4px 0 2px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ad-insp-empty {
+  padding: 40px 24px;
+  color: var(--muted);
+  line-height: 1.6;
+  text-align: center;
+}
+
+.ad-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+/* ---------------------------------------------------------------- ayarlar */
+
+.ad-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 980px;
+  margin-bottom: 18px;
+}
+
+.ad-page-head h2 {
+  font-size: 22px;
+}
+
+.ad-page-head > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ad-settings {
+  max-width: 980px;
+}
+
+.ad-card {
+  margin-bottom: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.ad-card h3 {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.ad-card > p {
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.ad-grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 4px 18px;
+}
+
+.ad-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ad-table th {
+  padding: 6px 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.ad-table td {
+  padding: 4px 6px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.ad-table td input,
+.ad-table td select {
+  padding: 5px 7px;
+}
+
+.ad-device-row td {
+  padding: 12px 6px;
+}
+
+/* ---------------------------------------------------------------- bildirim */
+
+.ad-toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  z-index: 100;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #1b2230;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 10px);
+  transition: opacity 0.18s, transform 0.18s;
+}
+
+.ad-toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.ad-toast.is-ok {
+  border-left: 3px solid var(--ok);
+}
+
+.ad-toast.is-err {
+  border-left: 3px solid var(--err);
+}

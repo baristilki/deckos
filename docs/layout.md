@@ -1,5 +1,9 @@
 # Düzen dosyası (`config/layout.json`)
 
+> Kolay yol: PC'de **http://localhost:8770/admin/** — sürükle-bırak tasarımcı. Widget ekle, taşı,
+> boyutlandır, buton ikonu/eylemi seç, resim yükle, "Kaydet". Bu sayfa yalnızca PC'nin kendisinden açılır.
+> Kaydedince önceki sürüm `layout.json.bak` olarak saklanır (dosyadaki `//` yorumlar kaydedilmez).
+
 Sunucu bu dosyayı `layout` topic'i ile tüm istemcilere gönderir. Dosyayı kaydettiğin anda
 tabletler güncellenir; sayfayı yenilemek gerekmez. Dosya yoksa ilk açılışta
 `config/layout.default.json` kopyalanır. JSON içinde `//` yorum ve sondaki virgül kabul edilir.
@@ -33,7 +37,7 @@ Dikey ekranda (`cols > rows` iken) ızgara otomatik döner: `(x, y, w, h) → (y
 | `pair` | `label`, `color`, `items`: `[{ "label", "icon", "color", "sensor" }]` — iki değer yan yana, ortak ölçekli tek grafik (ör. indirme/yükleme) |
 | `list` | `label`, `color`, `items`: `[{ "label", "sensor", "warn", "crit" }]` |
 | `clock` | `label` (boşsa hava durumu konumu), `seconds` (`false` = saniyeyi gizle), `weather` (`false` = hava durumunu gösterme) |
-| `button` | `label`, `icon` (arayüz ikonu ya da metin/emoji), `color`, `action`, `args`, `shortcut` (settings.json kısayol id'si — etiket/ikon oradan gelir), `state`: `{ "topic", "path", "equals" }`, `activeLabel`, `activeIcon`, `activeColor` |
+| `button` | `label`, `icon` (arayüz ikonu, yüklenmiş resim `"/icons/<ad>.png"` ya da metin/emoji), `iconSize` (`s` / `m` / `l` / `xl`), `showLabel` (`false` = yalnız ikon), `color`, `action`, `args`, `shortcut` (settings.json kısayol id'si — etiket/ikon oradan gelir), `state`: `{ "topic", "path", "equals" }`, `activeLabel`, `activeIcon`, `activeColor` |
 | `media` | `volume` (`false` = ses kaydırıcısını gizle). Kapak, başlık, ilerleme (dokunarak sarma), önceki/oynat/sonraki, ses. En az 3×2 önerilir |
 | `ai` | `provider`: `"claude"` veya `"codex"`. 3×2 ve üstü önerilir |
 | `fans` | `label`. Anakart ve ekran kartı fanları: hazır ayarlar (Oto/Sessiz/Dengeli/Performans/Maks — pompa ve ekran kartı hariç), fan başına devir + kaydırıcı + "Oto". 3×4 önerilir |
@@ -41,7 +45,14 @@ Dikey ekranda (`cols > rows` iken) ızgara otomatik döner: `(x, y, w, h) → (y
 
 Arayüz ikonları: `play`, `pause`, `next`, `prev`, `mic`, `mic-off`, `headphones`, `headphones-off`,
 `volume`, `volume-off`, `activity`, `desktop`, `scissors`, `folder`, `calculator`, `gamepad`,
-`play-circle`, `lock`, `keyboard`, `link`, `music`, `sparkle`, `terminal`, `shield`, `power`.
+`play-circle`, `lock`, `keyboard`, `link`, `music`, `sparkle`, `terminal`, `shield`, `power`, `ram`, `gpu`,
+`mouse`, `board`, `layers`, `home`, `settings`, `globe`, `mail`, `chat`, `camera`, `video`, `image`, `code`,
+`bolt`, `sun`, `moon`, `star`, `heart`, `bell`, `refresh`, `download`, `upload`, `trash`, `wifi`, `phone`,
+`cpu`, `fan`, `thermometer`, `plus`, `check`, `x`, `record`, `stop`, `shuffle`, `clipboard`.
+
+Resim ikonlar: ayar ekranından yüklenir (PNG/JPG/GIF/SVG, en fazla 512 KB), `config/icons/` altında
+içerik özetiyle adlandırılır ve `/icons/<ad>` adresinden herkese açık sunulur.
+
 | `label` | `text`, `size` (`s` / `m` / `l`), `align` (`left` / `center` / `right`), `color` |
 
 - 2 hücre ve üstü `sensor` kartlarında son 60 saniyenin grafiği çizilir; 1×1'de doluluk çubuğu.

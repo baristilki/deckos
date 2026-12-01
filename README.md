@@ -11,7 +11,7 @@ Mimari: [docs/architecture.md](docs/architecture.md) · Protokol: [docs/protocol
 | 2 | ES5 web istemcisi (eski iPad), JSON düzen, canlı senkron | ✅ |
 | 3 | Eşleştirme, medya, ses/Discord, kısayollar, AI kota | ✅ |
 | 4 | Fan kontrolü (anakart + ekran kartı), RGB (OpenRGB) | ✅ (Lian Li doğrudan USB yok, bkz. mimari) |
-| 5 | Sürükle-bırak tasarımcı + ayarlar | — |
+| 5 | Sürükle-bırak tasarımcı + ayarlar (`/admin/`) | ✅ |
 | 6 | Android APK + `adb reverse` | — |
 
 ## Kurulum paketi (son kullanıcı)
@@ -50,10 +50,12 @@ iPad'de Safari → Paylaş → **Ana Ekrana Ekle** ile tam ekran uygulama gibi a
 
 **Tablet eşleştirme:** Butonlar (medya, kısayollar, ses) ilk kullanımda eşleştirme ister.
 Tablette "Kod iste" → PC'deki sunucu penceresinde (veya PC'de açık panelde) görünen 6 haneli kodu
-girin. Bir kez yapılır. Cihazı iptal etmek: `config/devices.json`'dan kaydını silin.
+girin. Bir kez yapılır. Cihazı iptal etmek: ayar ekranı → Cihazlar.
 
-Ekran düzeni: `config/layout.json` (kaydedince tabletler anında güncellenir).
-Genel ayarlar (hava durumu konumu vb.): `config/settings.json` (kaydedince hemen uygulanır).
+**Ayar ekranı (PC'de): http://localhost:8770/admin/** — sürükle-bırak düzen tasarımcısı (widget ekle,
+taşı, boyutlandır; buton ikonu, resim yükleme, ikon boyutu, eylem), ayarlar ve kısayollar, eşleştirilmiş
+cihazlar. Yalnızca bu PC'den açılır. Kaydedince tabletler anında güncellenir.
+Elle düzenlemek istersen: `config/layout.json`, `config/settings.json`.
 
 CPU sıcaklığı, voltaj ve fan sensörleri için terminali **yönetici olarak** açıp çalıştırın.
 

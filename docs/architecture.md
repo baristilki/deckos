@@ -15,7 +15,7 @@ WebSocket ile bağlanan istemciler (eski iPad Safari, modern tarayıcı, Android
 | Ses / Discord (Faz 3) | NAudio CoreAudio + Discord RPC / global hotkey | |
 | Web istemcisi (Faz 2) | Saf HTML + CSS + **ES5** JS | iOS 9.3.5 Safari: `var`, `function`, `XMLHttpRequest`, `WebSocket`. Bundler yok. |
 | Android (Faz 6) | Kotlin WebView sarmalayıcı | `adb reverse` ile USB üzerinden `localhost`. |
-| PC ayar arayüzü (Faz 5) | Sunucunun servis ettiği `/admin` web sayfası + tepsi simgesi | Öneri; Faz 5 öncesi onaylanacak. |
+| PC ayar arayüzü (Faz 5) | Sunucunun servis ettiği `/admin/` web sayfası (`web/admin/`) + `/api/admin/*` | Yalnız loopback; `X-PcCompanion: admin` başlığı, Host ve Origin kontrolü (CSRF / DNS rebinding). Önizlemeler panelin gerçek widget kodu. |
 
 ## Klasör yapısı
 

@@ -69,6 +69,35 @@ public sealed class DeviceRegistry
         return null;
     }
 
+    /// <summary>Ayar ekranı için: token özeti hariç cihaz listesi.</summary>
+    public IReadOnlyList<DeviceInfo> List()
+    {
+        lock (_lock)
+        {
+            _devices = Load();
+            return _devices
+                .Select(d => new DeviceInfo(d.Id, d.Name, d.LastRemote, d.CreatedAt, d.LastSeen))
+                .ToList();
+        }
+    }
+
+    /// <summary>Cihazın eşleştirmesini kaldırır; bir sonraki bağlanışında yeniden eşleştirme ister.</summary>
+    public bool Remove(string id)
+    {
+        lock (_lock)
+        {
+            _devices = Load();
+            var removed = _devices.RemoveAll(d => d.Id == id) > 0;
+            if (removed)
+            {
+                Save();
+                _logger.LogInformation("Cihaz eşleştirmesi kaldırıldı: {Id}", id);
+            }
+
+            return removed;
+        }
+    }
+
     private List<DeviceRecord> Load()
     {
         try
@@ -104,6 +133,9 @@ public sealed class DeviceRegistry
 
     private static string Base64Url(byte[] bytes) =>
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    public sealed record DeviceInfo(
+        string Id, string Name, string LastRemote, DateTimeOffset CreatedAt, DateTimeOffset LastSeen);
 
     private sealed record DeviceRecord(
         string Id,

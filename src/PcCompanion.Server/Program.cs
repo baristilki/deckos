@@ -14,6 +14,7 @@ using PcCompanion.Server.Config;
 using PcCompanion.Server.Diagnostics;
 using PcCompanion.Weather;
 using PcCompanion.Server;
+using PcCompanion.Server.Admin;
 using PcCompanion.Server.Hub;
 using PcCompanion.Server.Layout;
 using PcCompanion.Server.Logging;
@@ -97,6 +98,7 @@ app.MapGet("/api/topics/{topic}", (string topic, IEventBus bus) =>
 
 app.MapMediaEndpoints();
 app.MapClientLog();
+app.MapAdmin();
 
 app.Map("/ws", (HttpContext context, WebSocketHub hub) => hub.HandleAsync(context));
 

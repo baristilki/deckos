@@ -499,3 +499,6 @@ config/state.json
 
 tools/rgb-conflicts/backup.json
 tools/rgb-conflicts/*.log
+config/icons/
+config/*.bak
+config/*.tmp

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="tr" class="admin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PcCompanion · Ayarlar</title>
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin">
+  <header class="ad-top">
+    <div class="ad-brand"><span class="ad-mark"></span>PcCompanion</div>
+    <nav class="ad-nav" id="nav">
+      <button data-view="designer" class="is-active">Tasarımcı</button>
+      <button data-view="settings">Ayarlar</button>
+      <button data-view="devices">Cihazlar</button>
+    </nav>
+    <div class="ad-top-right">
+      <span id="conn" class="ad-conn">Bağlanıyor…</span>
+      <a class="ad-link" href="/" target="_blank" rel="noopener">Paneli aç ↗</a>
+    </div>
+  </header>
+
+  <!-- ============================================================ Tasarımcı -->
+  <main id="view-designer" class="ad-view is-active">
+    <aside class="ad-side">
+      <section class="ad-box">
+        <h3>Sayfalar</h3>
+        <ul id="page-list" class="ad-pages"></ul>
+        <button id="page-add" class="ad-btn ad-btn-ghost ad-wide">+ Sayfa ekle</button>
+      </section>
+      <section class="ad-box">
+        <h3>Widget ekle</h3>
+        <div id="palette" class="ad-palette"></div>
+      </section>
+      <section class="ad-box">
+        <h3>Izgara</h3>
+        <div class="ad-row">
+          <label>Sütun <input id="grid-cols" type="number" min="1" max="12"></label>
+          <label>Satır <input id="grid-rows" type="number" min="1" max="12"></label>
+        </div>
+        <label class="ad-check"><input id="auto-rotate" type="checkbox"> Dikey ekranda döndür</label>
+      </section>
+    </aside>
+
+    <section class="ad-stage">
+      <div class="ad-toolbar">
+        <div class="ad-seg" id="device-seg">
+          <button data-ratio="1.3333" class="is-active">iPad</button>
+          <button data-ratio="2.1">Telefon</button>
+          <button data-ratio="1.6">Geniş</button>
+        </div>
+        <span class="ad-hint">Sürükle: taşı · Sağ alt köşe: boyutlandır · Del: sil · Ctrl+D: çoğalt</span>
+        <div class="ad-toolbar-right">
+          <span id="dirty" class="ad-dirty"></span>
+          <button id="revert" class="ad-btn ad-btn-ghost">Geri al</button>
+          <button id="save" class="ad-btn ad-btn-primary">Kaydet</button>
+        </div>
+      </div>
+      <div id="stage-area" class="ad-stage-area">
+        <div id="canvas" class="ad-canvas"></div>
+      </div>
+    </section>
+
+    <aside class="ad-inspector" id="inspector"></aside>
+  </main>
+
+  <!-- ============================================================ Ayarlar -->
+  <main id="view-settings" class="ad-view ad-scroll">
+    <div class="ad-page-head">
+      <h2>Ayarlar</h2>
+      <div>
+        <span id="settings-dirty" class="ad-dirty"></span>
+        <button id="settings-save" class="ad-btn ad-btn-primary">Kaydet</button>
+      </div>
+    </div>
+    <div id="settings-form" class="ad-settings"></div>
+  </main>
+
+  <!-- ============================================================ Cihazlar -->
+  <main id="view-devices" class="ad-view ad-scroll">
+    <div class="ad-page-head"><h2>Eşleştirilmiş cihazlar</h2></div>
+    <p class="ad-muted">Eşleştirmesi kaldırılan cihaz, bir sonraki bağlanışında yeniden 6 haneli kod ister.
+      Bu bilgisayar ve USB'deki Android her zaman yetkilidir.</p>
+    <div id="device-list"></div>
+  </main>
+
+  <div id="toast" class="ad-toast"></div>
+  <input id="icon-file" type="file" accept="image/png,image/jpeg,image/gif,image/svg+xml" hidden>
+
+  <script src="../js/util.js"></script>
+  <script src="../js/connection.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/format.js"></script>
+  <script src="../js/icons.js"></script>
+  <script src="../js/widgets.js"></script>
+  <script src="../js/widgets-control.js"></script>
+  <script src="../js/widgets-rgb.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

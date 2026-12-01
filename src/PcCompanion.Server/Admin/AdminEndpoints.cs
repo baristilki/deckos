@@ -1,0 +1,299 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using PcCompanion.Server.Config;
+using PcCompanion.Server.Layout;
+using PcCompanion.Server.Security;
+
+namespace PcCompanion.Server.Admin;
+
+/// <summary>
+/// PC ayar ekranı (/admin) için HTTP API: düzen, ayarlar, ikonlar, eşleştirilmiş cihazlar.
+/// Yalnızca bu PC'den (loopback) erişilir. Tarayıcıdaki kötü niyetli bir sitenin isteklerine karşı:
+/// "X-PcCompanion: admin" başlığı zorunlu (CORS ön kontrolüne takılır, sunucu izin vermez),
+/// Host localhost olmalı (DNS rebinding), Origin varsa aynı sunucu olmalı.
+/// Not: USB'deki Android (adb reverse) da loopback'ten gelir; fiziksel olarak takılı cihaz güvenilir sayılır.
+/// </summary>
+public static partial class AdminEndpoints
+{
+    public const string HeaderName = "X-PcCompanion";
+    private const int MaxJsonBytes = 1024 * 1024;
+    private const int MaxIconBytes = 512 * 1024;
+
+    private static readonly JsonSerializerOptions WriteOptions = new()
+    {
+        WriteIndented = true,
+        // Türkçe karakterler dosyada okunur kalsın (ı yerine ı).
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    private static readonly Dictionary<string, string> IconTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["image/png"] = ".png",
+        ["image/jpeg"] = ".jpg",
+        ["image/svg+xml"] = ".svg",
+        ["image/gif"] = ".gif",
+    };
+
+    public static IEndpointRouteBuilder MapAdmin(this IEndpointRouteBuilder app)
+    {
+        // Yüklenen ikonlar herkese açık: tabletler butonlarda gösterir. Adı içerik özeti, değişmez.
+        app.MapGet("/icons/{name}", (string name, AppPaths paths, HttpContext context) =>
+        {
+            if (!IconName().IsMatch(name))
+            {
+                return Results.NotFound();
+            }
+
+            var path = Path.Combine(IconDir(paths), name);
+            if (!File.Exists(path))
+            {
+                return Results.NotFound();
+            }
+
+            var headers = context.Response.Headers;
+            headers.CacheControl = "public, max-age=31536000, immutable";
+            headers.XContentTypeOptions = "nosniff";
+            // SVG doğrudan açılırsa içindeki betik çalışmasın.
+            headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+            return Results.File(path, ContentTypeOf(name));
+        });
+
+        var admin = app.MapGroup("/api/admin").AddEndpointFilter(LocalOnly);
+
+        admin.MapGet("/layout", (AppPaths paths) => ReadJsonFile(Path.Combine(paths.ConfigDir, "layout.json")));
+
+        admin.MapPut("/layout", async (HttpContext context, AppPaths paths, ILoggerFactory loggers) =>
+        {
+            var node = await ReadBodyAsync(context);
+            if (node is not JsonObject)
+            {
+                return Problem("Düzen bir JSON nesnesi olmalı");
+            }
+
+            using (var doc = JsonDocument.Parse(node.ToJsonString()))
+            {
+                if (LayoutService.Validate(doc.RootElement) is { } problem)
+                {
+                    return Problem(problem);
+                }
+            }
+
+            WriteJsonFile(Path.Combine(paths.ConfigDir, "layout.json"), node);
+            loggers.CreateLogger("Admin").LogInformation("Düzen ayar ekranından kaydedildi");
+            return Results.Json(new { ok = true });
+        });
+
+        admin.MapGet("/settings", (AppPaths paths) => ReadJsonFile(Path.Combine(paths.ConfigDir, "settings.json")));
+
+        admin.MapPut("/settings", async (HttpContext context, AppPaths paths, ILoggerFactory loggers) =>
+        {
+            var node = await ReadBodyAsync(context);
+            if (node is not JsonObject)
+            {
+                return Problem("Ayarlar bir JSON nesnesi olmalı");
+            }
+
+            WriteJsonFile(Path.Combine(paths.ConfigDir, "settings.json"), node);
+            loggers.CreateLogger("Admin").LogInformation("Ayarlar ayar ekranından kaydedildi");
+            return Results.Json(new { ok = true });
+        });
+
+        admin.MapGet("/icons", (AppPaths paths) =>
+        {
+            var dir = IconDir(paths);
+            var list = Directory.Exists(dir)
+                ? new DirectoryInfo(dir).EnumerateFiles()
+                    .Where(f => IconName().IsMatch(f.Name))
+                    .OrderByDescending(f => f.CreationTimeUtc)
+                    .Select(f => new { name = f.Name, url = "/icons/" + f.Name, size = f.Length })
+                    .ToList<object>()
+                : [];
+            return Results.Json(list);
+        });
+
+        admin.MapPost("/icons", async (HttpContext context, AppPaths paths, ILoggerFactory loggers) =>
+        {
+            var type = (context.Request.ContentType ?? "").Split(';')[0].Trim();
+            if (!IconTypes.TryGetValue(type, out var extension))
+            {
+                return Problem("Desteklenen biçimler: PNG, JPG, GIF, SVG");
+            }
+
+            var bytes = await ReadBytesAsync(context, MaxIconBytes);
+            if (bytes is null)
+            {
+                return Problem($"İkon en fazla {MaxIconBytes / 1024} KB olabilir");
+            }
+
+            if (bytes.Length == 0)
+            {
+                return Problem("Dosya boş");
+            }
+
+            if (extension == ".svg" && UnsafeSvg(Encoding.UTF8.GetString(bytes)))
+            {
+                return Problem("SVG betik veya dış bağlantı içeremez");
+            }
+
+            var name = Convert.ToHexString(SHA256.HashData(bytes))[..16].ToLowerInvariant() + extension;
+            var dir = IconDir(paths);
+            Directory.CreateDirectory(dir);
+            var path = Path.Combine(dir, name);
+            if (!File.Exists(path))
+            {
+                await File.WriteAllBytesAsync(path, bytes);
+                loggers.CreateLogger("Admin").LogInformation("İkon yüklendi: {Name} ({Size} bayt)", name, bytes.Length);
+            }
+
+            return Results.Json(new { name, url = "/icons/" + name, size = bytes.Length });
+        });
+
+        admin.MapDelete("/icons/{name}", (string name, AppPaths paths) =>
+        {
+            if (!IconName().IsMatch(name))
+            {
+                return Results.NotFound();
+            }
+
+            var path = Path.Combine(IconDir(paths), name);
+            if (!File.Exists(path))
+            {
+                return Results.NotFound();
+            }
+
+            File.Delete(path);
+            return Results.Json(new { ok = true });
+        });
+
+        admin.MapGet("/devices", (DeviceRegistry devices) => Results.Json(devices.List()));
+
+        admin.MapDelete("/devices/{id}", (string id, DeviceRegistry devices) =>
+            devices.Remove(id) ? Results.Json(new { ok = true }) : Results.NotFound());
+
+        return app;
+    }
+
+    private static async ValueTask<object?> LocalOnly(EndpointFilterInvocationContext ctx, EndpointFilterDelegate next)
+    {
+        var http = ctx.HttpContext;
+        var remote = http.Connection.RemoteIpAddress;
+        var local = remote is not null
+                    && IPAddress.IsLoopback(remote.IsIPv4MappedToIPv6 ? remote.MapToIPv4() : remote);
+        var host = http.Request.Host.Host;
+        var hostOk = host is "localhost" or "127.0.0.1" or "[::1]" or "::1";
+        var origin = http.Request.Headers.Origin.ToString();
+        var originOk = string.IsNullOrEmpty(origin)
+                       || string.Equals(origin, $"{http.Request.Scheme}://{http.Request.Host}", StringComparison.OrdinalIgnoreCase);
+        var headerOk = http.Request.Headers[HeaderName] == "admin";
+
+        if (!local || !hostOk)
+        {
+            return Results.Json(new { error = "Ayar ekranı yalnızca bu bilgisayardan açılabilir (http://localhost:8770/admin/)." },
+                statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        if (!originOk || !headerOk)
+        {
+            return Results.Json(new { error = "Geçersiz istek kaynağı" }, statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        http.Response.Headers.CacheControl = "no-store";
+        return await next(ctx);
+    }
+
+    private static IResult ReadJsonFile(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return Results.NotFound();
+        }
+
+        try
+        {
+            var node = JsonNode.Parse(File.ReadAllText(path), documentOptions: JsonFileWatcher.ParseOptions);
+            return Results.Text(node?.ToJsonString(WriteOptions) ?? "null", "application/json", Encoding.UTF8);
+        }
+        catch (JsonException ex)
+        {
+            return Problem($"{Path.GetFileName(path)} bozuk (satır {ex.LineNumber + 1}): {ex.Message}");
+        }
+    }
+
+    /// <summary>Önceki sürümü .bak olarak saklar, sonra atomik yazar (izleyici yarım dosya görmez).</summary>
+    private static void WriteJsonFile(string path, JsonNode node)
+    {
+        if (File.Exists(path))
+        {
+            File.Copy(path, path + ".bak", overwrite: true);
+        }
+
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, node.ToJsonString(WriteOptions) + Environment.NewLine, new UTF8Encoding(false));
+        File.Move(temp, path, overwrite: true);
+    }
+
+    private static async Task<JsonNode?> ReadBodyAsync(HttpContext context)
+    {
+        var bytes = await ReadBytesAsync(context, MaxJsonBytes);
+        if (bytes is null || bytes.Length == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonNode.Parse(bytes, documentOptions: JsonFileWatcher.ParseOptions);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Gövdeyi sınırla okur; sınır aşılırsa null.</summary>
+    private static async Task<byte[]?> ReadBytesAsync(HttpContext context, int max)
+    {
+        using var buffer = new MemoryStream();
+        var chunk = new byte[16 * 1024];
+        int n;
+        while ((n = await context.Request.Body.ReadAsync(chunk)) > 0)
+        {
+            if (buffer.Length + n > max)
+            {
+                return null;
+            }
+
+            buffer.Write(chunk, 0, n);
+        }
+
+        return buffer.ToArray();
+    }
+
+    private static bool UnsafeSvg(string text) =>
+        UnsafeSvgPattern().IsMatch(text);
+
+    private static IResult Problem(string message) =>
+        Results.Json(new { error = message }, statusCode: StatusCodes.Status400BadRequest);
+
+    private static string IconDir(AppPaths paths) => Path.Combine(paths.ConfigDir, "icons");
+
+    private static string ContentTypeOf(string name) => Path.GetExtension(name).ToLowerInvariant() switch
+    {
+        ".png" => "image/png",
+        ".jpg" => "image/jpeg",
+        ".gif" => "image/gif",
+        _ => "image/svg+xml",
+    };
+
+    [GeneratedRegex(@"^[a-f0-9]{16}\.(png|jpg|gif|svg)$")]
+    private static partial Regex IconName();
+
+    [GeneratedRegex(@"<script|<foreignObject|\son\w+\s*=|javascript:|(href|src)\s*=\s*[""']?\s*(https?:|//)",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex UnsafeSvgPattern();
+}

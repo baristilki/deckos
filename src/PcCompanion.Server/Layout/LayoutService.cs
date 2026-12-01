@@ -49,7 +49,7 @@ public sealed class LayoutService : IHostedService, IDisposable
     }
 
     /// <summary>İstemcinin çökmeden çizebilmesi için gereken asgari yapı. Hata yoksa null.</summary>
-    private static string? Validate(JsonElement root)
+    public static string? Validate(JsonElement root)
     {
         if (root.ValueKind != JsonValueKind.Object)
         {
@@ -94,6 +94,11 @@ public sealed class LayoutService : IHostedService, IDisposable
                 if (x + w > cols || y + h > rows)
                 {
                     return $"widget '{id}' ızgaranın ({cols}x{rows}) dışına taşıyor";
+                }
+
+                if (widget.TryGetProperty("props", out var props) && props.ValueKind is not (JsonValueKind.Object or JsonValueKind.Null))
+                {
+                    return $"widget '{id}': 'props' bir nesne olmalı";
                 }
             }
         }

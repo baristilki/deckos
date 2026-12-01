@@ -677,8 +677,21 @@ PC.widgets = (function () {
 
   // ---------------------------------------------------------------- button
 
-  /** İkon adı arayüz setindeyse SVG, değilse metin/emoji olarak yazar. */
+  /**
+   * İkon adı arayüz setindeyse SVG; "/icons/..." ise yüklenmiş resim (PC ayar ekranından);
+   * değilse metin/emoji olarak yazar.
+   */
   function setIcon(node, name) {
+    if (name && name.indexOf('/icons/') === 0) {
+      if (node.getAttribute('data-icon') !== name) {
+        node.innerHTML = '';
+        var img = el('img', 'w-icon-img', node);
+        img.src = util.httpBase() + name;
+        img.alt = '';
+        node.setAttribute('data-icon', name);
+      }
+      return;
+    }
     var svgText = name ? PC.icons.ui(name) : null;
     if (svgText) {
       if (node.getAttribute('data-icon') !== name) {
@@ -695,7 +708,8 @@ PC.widgets = (function () {
    * props: label, icon (arayüz ikon adı ya da metin/emoji), color, action, args,
    *        shortcut: "id" → settings.json'daki kısayolu çalıştırır (etiket/ikon oradan gelir),
    *        state: { topic, path, equals? } → durum true ise "aktif" görünüm (ör. mikrofon kapalı),
-   *        activeLabel, activeIcon, activeColor
+   *        activeLabel, activeIcon, activeColor,
+   *        iconSize: "s" | "m" | "l" | "xl" (varsayılan m), showLabel: false → yalnız ikon
    */
   register('button', function (ctx) {
     var props = ctx.props;
@@ -704,7 +718,7 @@ PC.widgets = (function () {
     var activeColor = props.activeColor || color;
     var action = props.action || (props.shortcut ? 'shortcut.run' : null);
     var args = props.shortcut ? { id: props.shortcut } : (props.args || {});
-    var root = card(ctx, 'w-button');
+    var root = card(ctx, 'w-button w-icon-' + (props.iconSize || 'm') + (props.showLabel === false ? ' no-label' : ''));
     var icon = el('div', 'w-icon', root);
     var label = el('div', 'w-label', root);
     var flashTimer = null;
