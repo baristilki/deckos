@@ -5,7 +5,7 @@ public sealed class WeatherOptions
 {
     public bool Enabled { get; set; } = true;
 
-    /// <summary>İlçe veya şehir adı, ör. "Beylikdüzü". Koordinat verilmişse yalnızca görünen ad.</summary>
+    /// <summary>İlçe veya şehir adı, ör. "Kadıköy". Koordinat verilmişse yalnızca görünen ad.</summary>
     public string Location { get; set; } = "İstanbul";
 
     /// <summary>İsteğe bağlı: ad aramak yerine doğrudan koordinat.</summary>

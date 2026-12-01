@@ -138,7 +138,7 @@ Her tick. `v[i]`, katalogdaki `sensors[i]` değeridir; okunamayan değer `null`.
 
 Open-Meteo'dan, varsayılan 15 dakikada bir. Konum: `config/settings.json` → `weather`.
 ```json
-{"location":"Beylikdüzü","region":"İstanbul","temperature":6.2,"feelsLike":-0.4,"humidity":78,"wind":33.5,
+{"location":"Kadıköy","region":"İstanbul","temperature":6.2,"feelsLike":-0.4,"humidity":78,"wind":33.5,
  "code":61,"isDay":true,"condition":"Hafif yağmur","icon":"rain","min":5,"max":6.6,"updatedAt":1796031725933}
 ```
 Alınamazsa son veri `"error"` alanıyla yayında kalır; hiç veri yoksa yalnızca `location` ve `error` gelir.

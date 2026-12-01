@@ -1105,7 +1105,7 @@
       title: 'Hava durumu', desc: 'Saat widget\'ında gösterilir (Open-Meteo, anahtar gerekmez). Kaydedince hemen güncellenir.',
       fields: {
         enabled: ['Hava durumu açık'],
-        location: ['Konum', 'İlçe veya şehir, ör. Beylikdüzü'],
+        location: ['Konum', 'İlçe veya şehir, ör. Kadıköy'],
         latitude: ['Enlem', 'İsteğe bağlı; boylamla birlikte', 'number-null'],
         longitude: ['Boylam', 'İsteğe bağlı; enlemle birlikte', 'number-null'],
         refreshMinutes: ['Yenileme (dakika)', 'En az 5']

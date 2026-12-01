@@ -64,7 +64,7 @@ içerik özetiyle adlandırılır ve `/icons/<ad>` adresinden herkese açık sun
   yeşil çubuk), sonra 65 °C amber → 75 °C turuncu → 85 °C kızıl → 92 °C+ kırmızı.
   Alt şeritteki sıcaklıkların altında ince bir ısı çubuğu çıkar.
 - `clock` hava durumunu sunucudan alır (Open-Meteo). Konum: `config/settings.json` →
-  `weather.location` (ör. `"Beylikdüzü"`); kaydedince hemen güncellenir. 2×2'de ikon, derece,
+  `weather.location` (ör. `"Kadıköy"`); kaydedince hemen güncellenir. 2×2'de ikon, derece,
   durum, en yüksek/düşük ve hissedilen; 2×1'de sağ üstte ikon + derece.
 - `button` bir komut gönderir (`{"type":"cmd","action":...}`); başarıda yeşil, hatada kırmızı yanıp söner.
   `state` verilirse o topic'teki değere göre "aktif" görünür (Faz 3: mikrofon kapalı vb.).

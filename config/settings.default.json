@@ -5,7 +5,7 @@
 
   "weather": {
     "enabled": true,
-    // İlçe veya şehir adı (ör. "Beylikdüzü", "Kadıköy", "Ankara").
+    // İlçe veya şehir adı (ör. "Kadıköy", "Bornova", "Ankara").
     "location": "İstanbul",
     // İsteğe bağlı: ad yerine koordinat (ikisi birden verilmeli).
     "latitude": null,
