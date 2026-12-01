@@ -1,0 +1,176 @@
+{
+  // Tablet düzeni. Bu dosya varsayılandır; sunucu ilk açılışta layout.json olarak kopyalar.
+  // layout.json'u düzenleyip kaydettiğinde tüm tabletler anında güncellenir.
+  // Biçim: docs/layout.md
+  "version": 1,
+  "grid": { "cols": 6, "rows": 4 },
+  "pages": [
+    {
+      "id": "system",
+      "name": "Sistem",
+      "widgets": [
+        {
+          "id": "cpu", "type": "sensor", "x": 0, "y": 0, "w": 3, "h": 2,
+          "props": {
+            "label": "CPU",
+            "model": true,
+            "sensor": { "hw": ["Cpu"], "type": "Load", "name": ["CPU Total"] },
+            "stats": [
+              { "label": "Isı", "sensor": { "hw": ["Cpu"], "type": "Temperature", "name": ["CPU Package", "Core (Tctl/Tdie)", "Core Max", "Core Average"] } },
+              { "label": "Saat", "sensor": { "hw": ["Cpu"], "type": "Clock", "name": ["Cores (Average)", "Core #1"] } },
+              { "label": "Güç", "sensor": { "hw": ["Cpu"], "type": "Power", "name": ["Package", "CPU Package"] } },
+              { "label": "Maks Yük", "sensor": { "hw": ["Cpu"], "type": "Load", "name": ["CPU Core Max"] } }
+            ]
+          }
+        },
+        {
+          "id": "gpu", "type": "sensor", "x": 3, "y": 0, "w": 3, "h": 2,
+          "props": {
+            "label": "GPU",
+            "model": true,
+            "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "Load", "name": ["GPU Core", "D3D 3D"] },
+            "stats": [
+              { "label": "Isı", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "Temperature", "name": ["GPU Core", "GPU Hot Spot"] } },
+              { "label": "Saat", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "Clock", "name": ["GPU Core"] } },
+              { "label": "Güç", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "Power", "name": ["GPU Package", "GPU Power", "GPU Core"] } },
+              {
+                "label": "VRAM",
+                "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "SmallData", "name": ["GPU Memory Used", "D3D Dedicated Memory Used"] },
+                "total": [{ "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "SmallData", "name": ["GPU Memory Total"] }]
+              }
+            ]
+          }
+        },
+        {
+          "id": "ram", "type": "sensor", "x": 0, "y": 2, "w": 2, "h": 2,
+          "props": {
+            "label": "RAM",
+            "sensor": { "hwName": ["Total Memory"], "type": "Load", "name": ["Memory"] },
+            "stats": [
+              {
+                "label": "Kullanılan",
+                "sensor": { "hwName": ["Total Memory"], "type": "Data", "name": ["Memory Used"] },
+                "total": [
+                  { "hwName": ["Total Memory"], "type": "Data", "name": ["Memory Used"] },
+                  { "hwName": ["Total Memory"], "type": "Data", "name": ["Memory Available"] }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "network", "type": "pair", "x": 2, "y": 2, "w": 2, "h": 2,
+          "props": {
+            "label": "Ağ",
+            "items": [
+              { "label": "İndirme", "icon": "↓", "color": "#2dd4bf", "sensor": { "hw": ["Network"], "type": "Throughput", "name": ["Download Speed"] } },
+              { "label": "Yükleme", "icon": "↑", "color": "#a78bfa", "sensor": { "hw": ["Network"], "type": "Throughput", "name": ["Upload Speed"] } }
+            ]
+          }
+        },
+        { "id": "clock", "type": "clock", "x": 4, "y": 2, "w": 2, "h": 2 }
+      ]
+    },
+    {
+      "id": "control",
+      "name": "Kontrol",
+      "widgets": [
+        { "id": "media", "type": "media", "x": 0, "y": 0, "w": 4, "h": 2 },
+        {
+          "id": "mic", "type": "button", "x": 4, "y": 0, "w": 1, "h": 1,
+          "props": {
+            "label": "Mikrofon", "icon": "mic", "color": "#4f8cff",
+            "action": "audio.toggleMic",
+            "state": { "topic": "audio", "path": "micMuted" },
+            "activeLabel": "Mikrofon kapalı", "activeIcon": "mic-off", "activeColor": "#ff5c6c"
+          }
+        },
+        {
+          "id": "speaker", "type": "button", "x": 5, "y": 0, "w": 1, "h": 1,
+          "props": {
+            "label": "Hoparlör", "icon": "volume", "color": "#4f8cff",
+            "action": "audio.toggleMute",
+            "state": { "topic": "audio", "path": "muted" },
+            "activeLabel": "Ses kapalı", "activeIcon": "volume-off", "activeColor": "#ff5c6c"
+          }
+        },
+        {
+          "id": "discord-mute", "type": "button", "x": 4, "y": 1, "w": 1, "h": 1,
+          "props": {
+            "label": "Discord Sessiz", "icon": "mic", "color": "#5865f2",
+            "action": "discord.toggleMute",
+            "state": { "topic": "discord", "path": "muted" },
+            "activeLabel": "Discord sessizde", "activeIcon": "mic-off", "activeColor": "#ff5c6c"
+          }
+        },
+        {
+          "id": "discord-deafen", "type": "button", "x": 5, "y": 1, "w": 1, "h": 1,
+          "props": {
+            "label": "Discord Sağır", "icon": "headphones", "color": "#5865f2",
+            "action": "discord.toggleDeafen",
+            "state": { "topic": "discord", "path": "deafened" },
+            "activeLabel": "Discord sağır", "activeIcon": "headphones-off", "activeColor": "#ff5c6c"
+          }
+        },
+        { "id": "sc-task-manager", "type": "button", "x": 0, "y": 2, "w": 1, "h": 1, "props": { "shortcut": "task-manager", "color": "#3ecf8e" } },
+        { "id": "sc-desktop", "type": "button", "x": 1, "y": 2, "w": 1, "h": 1, "props": { "shortcut": "desktop", "color": "#a78bfa" } },
+        { "id": "sc-snip", "type": "button", "x": 2, "y": 2, "w": 1, "h": 1, "props": { "shortcut": "snip", "color": "#2dd4bf" } },
+        { "id": "sc-explorer", "type": "button", "x": 3, "y": 2, "w": 1, "h": 1, "props": { "shortcut": "explorer", "color": "#f5c542" } },
+        { "id": "sc-calculator", "type": "button", "x": 4, "y": 2, "w": 1, "h": 1, "props": { "shortcut": "calculator", "color": "#60a5fa" } },
+        { "id": "sc-lock", "type": "button", "x": 5, "y": 2, "w": 1, "h": 1, "props": { "shortcut": "lock", "color": "#ff8a4c" } },
+        { "id": "sc-steam", "type": "button", "x": 0, "y": 3, "w": 2, "h": 1, "props": { "shortcut": "steam", "color": "#66c0f4" } },
+        { "id": "sc-youtube", "type": "button", "x": 2, "y": 3, "w": 2, "h": 1, "props": { "shortcut": "youtube", "color": "#ff4e45" } },
+        { "id": "clock-small", "type": "clock", "x": 4, "y": 3, "w": 2, "h": 1 }
+      ]
+    },
+    {
+      "id": "ai",
+      "name": "AI",
+      "widgets": [
+        { "id": "ai-claude", "type": "ai", "x": 0, "y": 0, "w": 3, "h": 4, "props": { "provider": "claude" } },
+        { "id": "ai-codex", "type": "ai", "x": 3, "y": 0, "w": 3, "h": 4, "props": { "provider": "codex" } }
+      ]
+    },
+    {
+      "id": "details",
+      "name": "Detay",
+      "widgets": [
+        {
+          "id": "gpu-details", "type": "list", "x": 0, "y": 0, "w": 3, "h": 4,
+          "props": {
+            "label": "GPU",
+            "items": [
+              { "label": "Çekirdek", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "Temperature", "name": ["GPU Core"] } },
+              { "label": "Hot Spot", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "Temperature", "name": ["GPU Hot Spot"] } },
+              { "label": "Bellek Bağlantı", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "Temperature", "name": ["GPU Memory Junction"] } },
+              { "label": "Çekirdek Saat", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "Clock", "name": ["GPU Core"] } },
+              { "label": "Bellek Saat", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "Clock", "name": ["GPU Memory"] } },
+              { "label": "Fan 1", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "Fan", "name": ["GPU Fan 1", "GPU Fan"] } },
+              { "label": "Fan 2", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "Fan", "name": ["GPU Fan 2"] } },
+              { "label": "Güç", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "Power", "name": ["GPU Package", "GPU Power"] } },
+              { "label": "VRAM Kullanılan", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "SmallData", "name": ["GPU Memory Used"] } },
+              { "label": "VRAM Toplam", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "SmallData", "name": ["GPU Memory Total"] } }
+            ]
+          }
+        },
+        {
+          "id": "cpu-details", "type": "list", "x": 3, "y": 0, "w": 3, "h": 4,
+          "props": {
+            "label": "CPU · RAM",
+            "items": [
+              { "label": "Sıcaklık", "sensor": { "hw": ["Cpu"], "type": "Temperature", "name": ["CPU Package", "Core (Tctl/Tdie)", "Core Max"] } },
+              { "label": "Toplam Yük", "sensor": { "hw": ["Cpu"], "type": "Load", "name": ["CPU Total"] } },
+              { "label": "En Yüklü Çekirdek", "sensor": { "hw": ["Cpu"], "type": "Load", "name": ["CPU Core Max"] } },
+              { "label": "Ortalama Saat", "sensor": { "hw": ["Cpu"], "type": "Clock", "name": ["Cores (Average)"] } },
+              { "label": "Efektif Saat", "sensor": { "hw": ["Cpu"], "type": "Clock", "name": ["Cores (Average Effective)"] } },
+              { "label": "Paket Gücü", "sensor": { "hw": ["Cpu"], "type": "Power", "name": ["Package", "CPU Package"] } },
+              { "label": "RAM Kullanılan", "sensor": { "hwName": ["Total Memory"], "type": "Data", "name": ["Memory Used"] } },
+              { "label": "RAM Boş", "sensor": { "hwName": ["Total Memory"], "type": "Data", "name": ["Memory Available"] } },
+              { "label": "Sanal Bellek", "sensor": { "hwName": ["Virtual Memory"], "type": "Load", "name": ["Memory"] } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  // Genel ayarlar. Sunucu ilk açılışta bu dosyayı settings.json olarak kopyalar;
+  // settings.json'u kaydettiğinde değişiklik hemen uygulanır.
+  // Faz 5'teki PC ayar ekranı bu dosyayı düzenleyecek.
+
+  "weather": {
+    "enabled": true,
+    // İlçe veya şehir adı (ör. "Beylikdüzü", "Kadıköy", "Ankara").
+    "location": "İstanbul",
+    // İsteğe bağlı: ad yerine koordinat (ikisi birden verilmeli).
+    "latitude": null,
+    "longitude": null,
+    // Yenileme aralığı, dakika (en az 5).
+    "refreshMinutes": 15
+  },
+
+  "security": {
+    // Komutlar (medya, program başlatma, tuş gönderme) için cihaz eşleştirmesi şart.
+    // PC'nin kendisi (localhost) ve USB'deki Android (adb reverse) her zaman yetkili.
+    "requirePairing": true,
+    // Eşleştirilmemiş cihazlar sensör/medya bilgisini görebilir (yalnız izleme).
+    "allowGuestView": true
+  },
+
+  "discord": {
+    // Discord → Ayarlar → Tuş Atamaları'ndaki "Sesi Kapat/Aç" ve "Sağırlaştır" kısayolları.
+    // Oyunla çakışmasın diye F13/F14 gibi boş tuşlar önerilir (Discord'da da aynısını atayın).
+    "muteHotkey": "Ctrl+Shift+M",
+    "deafenHotkey": "Ctrl+Shift+D"
+  },
+
+  // Tablet butonlarının çalıştırabileceği kısayollar. Tablet yalnızca "id" gönderir.
+  // type: "app" (program), "uri" (steam://...), "url" (web), "keys" (tuş/makro), "text" (metin yaz)
+  // keys örnek makro: ["Ctrl+C", { "delay": 100 }, "Ctrl+V"]
+  "shortcuts": [
+    { "id": "task-manager", "name": "Görev Yöneticisi", "icon": "activity", "type": "keys", "keys": "Ctrl+Shift+Esc" },
+    { "id": "desktop", "name": "Masaüstü", "icon": "desktop", "type": "keys", "keys": "Win+D" },
+    { "id": "snip", "name": "Ekran Alıntısı", "icon": "scissors", "type": "keys", "keys": "Win+Shift+S" },
+    { "id": "explorer", "name": "Dosyalar", "icon": "folder", "type": "app", "target": "explorer.exe" },
+    { "id": "calculator", "name": "Hesap Makinesi", "icon": "calculator", "type": "app", "target": "calc.exe" },
+    { "id": "steam", "name": "Steam", "icon": "gamepad", "type": "uri", "target": "steam://open/main" },
+    { "id": "youtube", "name": "YouTube", "icon": "play-circle", "type": "url", "target": "https://www.youtube.com" },
+    { "id": "lock", "name": "Kilitle", "icon": "lock", "type": "app", "target": "rundll32.exe", "args": "user32.dll,LockWorkStation" }
+  ],
+
+  "ai": {
+    "claudeDir": "%USERPROFILE%\\.claude",
+    "codexDir": "%USERPROFILE%\\.codex",
+    // İsteğe bağlı: Claude 5 saatlik pencere token bütçesi (verilirse yüzde gösterilir).
+    "claudeBlockTokenLimit": null,
+    "refreshSeconds": 30
+  }
+}

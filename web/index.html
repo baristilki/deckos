@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PcCompanion">
+  <meta name="theme-color" content="#07090d">
+  <meta name="format-detection" content="telephone=no">
+  <title>PcCompanion</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app" class="app is-empty">
+    <div id="pages" class="pages"></div>
+    <div id="tabbar" class="tabbar"></div>
+
+    <div id="empty" class="empty">
+      <div class="empty-mark"></div>
+      <div class="empty-title">PcCompanion</div>
+      <div id="empty-text" class="empty-text">Düzen bekleniyor…</div>
+    </div>
+
+    <div id="status" class="status status-connecting">
+      <span class="status-dot"></span><span id="status-text">Bağlanıyor…</span>
+    </div>
+  </div>
+
+  <!-- Sıra önemli: bundler yok, dosyalar global PC nesnesini paylaşır. -->
+  <script src="js/util.js"></script>
+  <script src="js/connection.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/format.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/widgets.js"></script>
+  <script src="js/widgets-control.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/pairing.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+/*
+ * Uygulama girişi: bağlantıyı kurar, topic'leri depoya ve düzene yönlendirir. ES5.
+ *
+ * Sunucu adresi: sayfanın geldiği adres (http://PC-IP:8770/ → ws://PC-IP:8770/ws).
+ * Farklı bir sunucu için: index.html?server=192.168.1.20:8770
+ */
+(function () {
+  'use strict';
+
+  var util = PC.util;
+  var app = document.getElementById('app');
+  var statusEl = document.getElementById('status');
+  var statusText = document.getElementById('status-text');
+  var emptyText = document.getElementById('empty-text');
+  var hideStatusTimer = null;
+  var lastLayoutJson = null;
+
+  function socketUrl() {
+    var server = util.queryParam('server');
+    if (server) {
+      return /^wss?:\/\//.test(server) ? server : 'ws://' + server + '/ws';
+    }
+    if (window.location.protocol === 'file:') { return null; }
+    var scheme = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+    return scheme + window.location.host + '/ws';
+  }
+
+  function setStatus(state, text) {
+    statusEl.className = 'status status-' + state;
+    util.setText(statusText, text);
+    if (hideStatusTimer) {
+      clearTimeout(hideStatusTimer);
+      hideStatusTimer = null;
+    }
+    if (state === 'open') {
+      hideStatusTimer = setTimeout(function () { util.toggleClass(statusEl, 'is-hidden', true); }, 1800);
+    }
+  }
+
+  // iOS'ta sayfanın "lastik" gibi kaymasını engelle; uygulama tam ekran bir panel.
+  // Eşleştirme diyaloğundaki metin kutuları hariç (imleç taşıma vb. çalışsın).
+  util.on(document, 'touchmove', function (e) {
+    if (e.target && e.target.tagName === 'INPUT') { return; }
+    if (e.cancelable) { e.preventDefault(); }
+  }, false);
+
+  // Çift dokunuşla yakınlaştırmayı engelle (eski iOS user-scalable=no'yu yok sayabilir).
+  util.on(document, 'gesturestart', function (e) { e.preventDefault(); }, false);
+
+  var url = socketUrl();
+  if (!url) {
+    setStatus('offline', 'Sunucu adresi yok');
+    util.setText(emptyText, 'Sayfayı sunucudan açın: http://PC-IP:8770/  ya da ?server=PC-IP:8770 ekleyin.');
+    util.toggleClass(app, 'is-empty', true);
+    return;
+  }
+
+  var store = new PC.Store();
+  var conn = new PC.Connection(url);
+  var layout = new PC.Layout(
+    app,
+    document.getElementById('pages'),
+    document.getElementById('tabbar'),
+    store,
+    conn);
+  var pairing = new PC.Pairing(app, conn);
+
+  conn.on('event', function (msg) {
+    switch (msg.topic) {
+      case 'sensors.catalog':
+        store.setCatalog(msg.data);
+        break;
+      case 'sensors.values':
+        store.setValues(msg.data);
+        break;
+      case 'layout':
+        // Yeniden bağlanınca saklı düzen tekrar gelir; değişmediyse ekranı baştan çizme.
+        var json = JSON.stringify(msg.data);
+        if (json !== lastLayoutJson) {
+          lastLayoutJson = json;
+          layout.render(msg.data);
+        }
+        break;
+      default:
+        store.setState(msg.topic, msg.data);
+        break;
+    }
+  });
+
+  conn.on('state', function (state) {
+    if (state === 'open') {
+      setStatus('open', 'Bağlı');
+    } else if (state === 'connecting') {
+      setStatus('connecting', 'Bağlanıyor…');
+    } else {
+      setStatus('offline', 'Bağlantı yok · yeniden deneniyor');
+    }
+  });
+
+  conn.on('hello', function (msg) {
+    if (!msg.server) { return; }
+    store.server = msg.server;
+    setStatus('open', 'Bağlı · ' + msg.server.machine);
+  });
+
+  var relayout = util.debounce(function () { layout.resize(); }, 120);
+  util.on(window, 'resize', relayout);
+  // iOS döndürmede boyutu birkaç yüz ms gecikmeli bildirir.
+  util.on(window, 'orientationchange', function () { setTimeout(relayout, 300); });
+
+  conn.subscribe(['layout', 'sensors.catalog', 'sensors.values']);
+  conn.connect();
+
+  // Hata ayıklama için konsoldan erişim.
+  PC.app = { store: store, conn: conn, layout: layout, pairing: pairing };
+})();
