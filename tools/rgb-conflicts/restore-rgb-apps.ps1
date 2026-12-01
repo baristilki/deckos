@@ -1,4 +1,4 @@
-﻿# PcCompanion: stop-rgb-apps.ps1'in yaptığını geri alır (backup.json'dan). Yönetici olarak çalıştırılmalı.
+﻿# DeckOS: stop-rgb-apps.ps1'in yaptığını geri alır (backup.json'dan). Yönetici olarak çalıştırılmalı.
 $ErrorActionPreference = 'Continue'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $backupPath = Join-Path $dir 'backup.json'

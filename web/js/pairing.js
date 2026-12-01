@@ -125,7 +125,7 @@ PC.Pairing = (function () {
     var self = this;
     if (msg.state === 'pending') {
       this.showStep(2);
-      util.setText(this.text, 'PC\'deki PcCompanion penceresinde (veya PC\'de açık paneldeki) 6 haneli kodu girin.');
+      util.setText(this.text, 'PC\'deki DeckOS penceresinde (veya PC\'de açık paneldeki) 6 haneli kodu girin.');
       // expiresAt sunucu saatinde: geri sayım da sunucu saatine göre (iPad saati kayık olabilir).
       this.expiresAt = msg.expiresAt || (util.serverNow() + 120000);
       this.startCountdown();

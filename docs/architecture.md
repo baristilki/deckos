@@ -1,6 +1,6 @@
-# PcCompanion — Mimari
+# DeckOS — Mimari
 
-Windows PC'yi izleyen ve kontrol eden tek bir sunucu (`PcCompanion.Server`) ve ona
+Windows PC'yi izleyen ve kontrol eden tek bir sunucu (`DeckOS.Server`) ve ona
 WebSocket ile bağlanan istemciler (eski iPad Safari, modern tarayıcı, Android WebView).
 
 ## Teknoloji kararları
@@ -10,30 +10,30 @@ WebSocket ile bağlanan istemciler (eski iPad Safari, modern tarayıcı, Android
 | Sunucu runtime | **.NET 10 (LTS)** | Talimatta .NET 8 yazıyordu; .NET 8 desteği 10 Kasım 2026'da bitti. Geri dönmek için csproj'lardaki `TargetFramework` değerini `net8.0` yap. |
 | HTTP + WebSocket | ASP.NET Core Kestrel (minimal API) | Tek port: statik web istemcisi + REST + `/ws`. Ek kütüphane yok. |
 | Sensörler | LibreHardwareMonitorLib | Tek iş parçacığında, ayarlanabilir aralıkla okunur (LHM thread-safe değil). |
-| Fan / RGB (Faz 4) | HidSharp (Lian Li UNI HUB, VID 0x0CF2), OpenRGB SDK (TCP 6742) | |
+| Fan / RGB (Faz 4) | LibreHardwareMonitor (anakart/GPU fanları), OpenRGB SDK (TCP 6742), WinUSB (Lian Li kablosuz alıcı 0416:8040/8041 ve LCD'ler 1CBE:0005/0006) | Lian Li protokolü lian-li-linux'ten (MIT) taşındı; RGB animasyonları tinyuz biçiminde sıkıştırılır. |
 | Medya (Faz 3) | Windows GSMTC (`Windows.Media.Control`) | `net10.0-windows10.0.19041.0` TFM gerekir. |
 | Ses / Discord (Faz 3) | NAudio CoreAudio + Discord RPC / global hotkey | |
 | Web istemcisi (Faz 2) | Saf HTML + CSS + **ES5** JS | iOS 9.3.5 Safari: `var`, `function`, `XMLHttpRequest`, `WebSocket`. Bundler yok. |
-| Android (Faz 6) | Kotlin WebView sarmalayıcı | `adb reverse` ile USB üzerinden `localhost`. |
-| PC ayar arayüzü (Faz 5) | Sunucunun servis ettiği `/admin/` web sayfası (`web/admin/`) + `/api/admin/*` | Yalnız loopback; `X-PcCompanion: admin` başlığı, Host ve Origin kontrolü (CSRF / DNS rebinding). Önizlemeler panelin gerçek widget kodu. |
+| Android (Faz 6) | — | İptal edildi: web paneli Android tarayıcısında ve ana ekran kısayoluyla yeterli. |
+| PC ayar arayüzü (Faz 5) | Sunucunun servis ettiği `/admin/` web sayfası (`web/admin/`) + `/api/admin/*` | Yalnız loopback; `X-DeckOS: admin` başlığı, Host ve Origin kontrolü (CSRF / DNS rebinding). Önizlemeler panelin gerçek widget kodu. |
 
 ## Klasör yapısı
 
 ```
 mobil-uygulama/
 ├─ Directory.Build.props        ortak derleme ayarları
-├─ PcCompanion.sln
+├─ DeckOS.slnx
 ├─ src/
-│  ├─ PcCompanion.Core/         protokol zarfı, IEventBus, ICommandHandler — donanım bağımsız
-│  ├─ PcCompanion.Hardware/     Faz 1 sensörler; Faz 4 fan (PWM + HID) ve RGB (HID + OpenRGB)
-│  ├─ PcCompanion.Server/       ASP.NET Core host: WebSocket hub, REST, statik web, modül kaydı
-│  ├─ PcCompanion.Media/        (Faz 3) GSMTC medya
-│  ├─ PcCompanion.Audio/        (Faz 3) mikrofon/kulaklık, Discord
-│  ├─ PcCompanion.Shortcuts/    (Faz 3) exe/URI/URL başlatma, klavye makroları
-│  ├─ PcCompanion.AiQuota/      (Faz 3) Claude Code / Codex kota takibi
-│  └─ PcCompanion.Adb/          (Faz 6) USB cihaz algılama + adb reverse
+│  ├─ DeckOS.Core/         protokol zarfı, IEventBus, ICommandHandler — donanım bağımsız
+│  ├─ DeckOS.Hardware/     sensörler; fan kontrolü; Lian Li kablosuz (WinUSB) fan, ışık ve LCD
+│  ├─ DeckOS.Lighting/     RGB (OpenRGB), yazılım efektleri ve senkron
+│  ├─ DeckOS.Server/       ASP.NET Core host: WebSocket hub, REST, statik web, modül kaydı
+│  ├─ DeckOS.Media/        (Faz 3) GSMTC medya
+│  ├─ DeckOS.Audio/        (Faz 3) mikrofon/kulaklık, Discord
+│  ├─ DeckOS.Shortcuts/    (Faz 3) exe/URI/URL başlatma, klavye makroları
+│  ├─ DeckOS.AiQuota/      (Faz 3) Claude Code / Codex kota takibi
+│  └─ DeckOS.Weather/      hava durumu (Open-Meteo)
 ├─ web/                          ES5 istemci (Faz 2)
-├─ android/                      Kotlin WebView (Faz 6)
 ├─ config/                       layout.json, settings.json (Faz 5)
 └─ docs/                         mimari, protokol
 ```
@@ -87,12 +87,12 @@ Lian Li hub'ına doğrudan USB ile yazılmaz: bu PC'deki fanlar 4× ekranlı UNI
 
 Güvenlik: başlık başına alt sınır (pompa %60, CPU %25, kasa %20), CPU 85 °C'de yönetilen fanlar %100,
 kapanışta BIOS'a bırakma. NCT6687D'de LHM'nin BIOS'a bırakma komutu etkisiz (fan son değerde takılır);
-bu 8 sn içinde ölçülür ve o çipte "Oto" = PcCompanion'ın sıcaklık eğrisi olur, kapanışta %70'te bırakılır.
+bu 8 sn içinde ölçülür ve o çipte "Oto" = DeckOS'ın sıcaklık eğrisi olur, kapanışta %70'te bırakılır.
 Denetleyici değeri kademeli uygular (≈%2/sn) ve yazılım değerini geri çekebildiği için her saniye yeniden yazılır.
 
 ## RGB (Faz 4)
 
-OpenRGB 1.1 (GPL-2.0, değiştirilmeden) ayrı program olarak çalışır; PcCompanion onunla yalnızca SDK protokolüyle
+OpenRGB 1.1 (GPL-2.0, değiştirilmeden) ayrı program olarak çalışır; DeckOS onunla yalnızca SDK protokolüyle
 (OpenRGB.NET, `127.0.0.1:6742`) konuşur. Sunucu, OpenRGB çalışmıyorsa onu arka planda başlatır
 (`--server --server-host 127.0.0.1 --noautoconnect --localconfig`) ve kapanırken kapatır. Yönetici olarak
 başlatıldığı için SMBus cihazlarını (RAM) da görür. Bu PC'de: Kingston Fury DDR5, EVGA RTX 3080 Ti FTW3,

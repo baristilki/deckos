@@ -1,4 +1,4 @@
-﻿# PcCompanion kurulum paketini üretir: artifacts\installer\PcCompanion-Setup-<sürüm>.exe
+﻿# DeckOS kurulum paketini üretir: artifacts\installer\DeckOS-Setup-<sürüm>.exe
 #
 #   1. Sunucuyu tek dosya, kendi içinde .NET ile yayınlar (hedef PC'de .NET kurulu olması gerekmez)
 #   2. web\ istemcisini yanına kopyalar
@@ -10,15 +10,15 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $publish = Join-Path $root 'artifacts\publish'
 $version = ([xml](Get-Content (Join-Path $root 'Directory.Build.props'))).Project.PropertyGroup.Version
-Write-Host "PcCompanion $version" -ForegroundColor Cyan
+Write-Host "DeckOS $version" -ForegroundColor Cyan
 
 if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
 
 Write-Host '1/3 Yayınlanıyor...'
-# OutputType=WinExe: kurulu sürüm konsol penceresi açmaz (loglar %ProgramData%\PcCompanion\logs).
-dotnet publish (Join-Path $root 'src\PcCompanion.Server') -c Release -r win-x64 --self-contained true `
+# OutputType=WinExe: kurulu sürüm konsol penceresi açmaz (loglar %ProgramData%\DeckOS\logs).
+dotnet publish (Join-Path $root 'src\DeckOS.Server') -c Release -r win-x64 --self-contained true `
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
-    -p:PcCompanionWindowless=true -p:DebugType=none -o $publish --nologo
+    -p:DeckOSWindowless=true -p:DebugType=none -o $publish --nologo
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish başarısız' }
 
 Write-Host '2/3 Web istemcisi ve OpenRGB kopyalanıyor...'
@@ -33,7 +33,7 @@ if (Test-Path $openRgb) {
     Write-Warning 'tools\openrgb yok: kurulum RGB kontrolü olmadan hazırlanacak (README: OpenRGB indirme).'
 }
 # Kurulu sürümde gereksiz: IIS dosyası ve geliştirme ayarları.
-'web.config', 'appsettings.Development.json', 'PcCompanion.Server.staticwebassets.endpoints.json' |
+'web.config', 'appsettings.Development.json', 'DeckOS.Server.staticwebassets.endpoints.json' |
     ForEach-Object { Join-Path $publish $_ } | Where-Object { Test-Path $_ } | Remove-Item
 Get-ChildItem $publish -Filter '*.xml' | Remove-Item
 
@@ -45,7 +45,7 @@ $iscc = @(
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup bulunamadı: winget install JRSoftware.InnoSetup --scope user' }
 
-& $iscc "/DAppVersion=$version" (Join-Path $PSScriptRoot 'PcCompanion.iss')
+& $iscc "/DAppVersion=$version" (Join-Path $PSScriptRoot 'DeckOS.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup derlemesi başarısız' }
 
 $setup = Get-ChildItem (Join-Path $root 'artifacts\installer') -Filter '*.exe' | Sort-Object LastWriteTime | Select-Object -Last 1

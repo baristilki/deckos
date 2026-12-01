@@ -1,4 +1,4 @@
-PcCompanion, RGB ışık kontrolü için OpenRGB'yi değiştirilmeden, ayrı bir program olarak içerir.
+DeckOS, RGB ışık kontrolü için OpenRGB'yi değiştirilmeden, ayrı bir program olarak içerir.
 
 OpenRGB 1.1 (Windows 64-bit)
 Telif hakkı: OpenRGB geliştiricileri (Adam Honse ve katkıda bulunanlar)
@@ -6,5 +6,5 @@ Lisans: GNU General Public License v2 (OpenRGB-LICENSE.txt)
 Kaynak kod: https://github.com/CalcProgrammer1/OpenRGB/tree/release_1.1
 Resmi site: https://openrgb.org
 
-PcCompanion, OpenRGB ile yalnızca OpenRGB'nin SDK ağ protokolü (127.0.0.1:6742) üzerinden konuşur;
+DeckOS, OpenRGB ile yalnızca OpenRGB'nin SDK ağ protokolü (127.0.0.1:6742) üzerinden konuşur;
 OpenRGB'nin kodunu içermez veya değiştirmez.

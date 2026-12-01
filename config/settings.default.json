@@ -66,7 +66,7 @@
   },
 
   "lianli": {
-    // Lian Li kablosuz fanları (UNI FAN SL V3 / TL LCD Wireless) L-Connect yerine PcCompanion yönetir:
+    // Lian Li kablosuz fanları (UNI FAN SL V3 / TL LCD Wireless) L-Connect yerine DeckOS yönetir:
     // Fanlar sayfasında devir, hız ve "hangi ısıya göre hızlansın" (CPU / GPU / ikisi).
     "enabled": true,
     // L-Connect 3 alıcıyı tutuyorsa kapat (USB alıcısını aynı anda tek program kullanabilir).

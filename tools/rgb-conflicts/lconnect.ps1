@@ -1,6 +1,6 @@
-﻿# L-Connect 3'ü kapatır (Lian Li fanlarını PcCompanion yönetsin) ya da geri açar. Yönetici olarak çalıştırılmalı.
+﻿# L-Connect 3'ü kapatır (Lian Li fanlarını DeckOS yönetsin) ya da geri açar. Yönetici olarak çalıştırılmalı.
 #   .\lconnect.ps1 kapat   → servisler devre dışı, uygulama kapalı, açılışta başlamaz
-#   .\lconnect.ps1 ac      → eski haline (L-Connect yönetir; PcCompanion'da settings.json → lianli.enabled=false yapın)
+#   .\lconnect.ps1 ac      → eski haline (L-Connect yönetir; DeckOS'da settings.json → lianli.enabled=false yapın)
 # Kablosuz alıcı (WinUSB) aynı anda tek programa açılır: ikisi birlikte çalışamaz.
 param([Parameter(Mandatory)][ValidateSet('ac', 'kapat')][string]$Islem)
 
@@ -29,5 +29,5 @@ if ($Islem -eq 'kapat') {
     Enable-ScheduledTask -TaskPath $task.Path -TaskName $task.Name -ErrorAction SilentlyContinue | Out-Null
     $exe = 'C:\Program Files\Lian-Li\L-Connect 3\L-Connect 3.exe'
     if (Test-Path $exe) { Start-Process $exe }
-    "L-Connect açıldı. PcCompanion'ın alıcıyı bırakması için ayarlardan 'Lian Li kontrolü'nü kapatın."
+    "L-Connect açıldı. DeckOS'ın alıcıyı bırakması için ayarlardan 'Lian Li kontrolü'nü kapatın."
 }

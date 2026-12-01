@@ -1,5 +1,5 @@
 /*
- * PcCompanion web istemcisi — ortak yardımcılar.
+ * DeckOS web istemcisi — ortak yardımcılar.
  * ES5 ZORUNLU (iOS 9.3.5 Safari): var, function, XMLHttpRequest. let/const, => , `şablon`, class,
  * Promise, fetch, Object.assign, Array.prototype.find/includes KULLANMA.
  */

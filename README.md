@@ -1,68 +1,169 @@
-# PcCompanion
+<p align="center">
+  <img src="web/brand/icon-192.png" width="96" alt="DeckOS">
+</p>
 
-Windows PC'yi tablet/telefondan izleyen ve kontrol eden companion sunucusu.
-Mimari: [docs/architecture.md](docs/architecture.md) · Protokol: [docs/protocol.md](docs/protocol.md) · Düzen: [docs/layout.md](docs/layout.md)
+<h1 align="center">DeckOS</h1>
 
-## Durum
+<p align="center">
+  Bilgisayarını eski bir iPad'den, tabletten ya da telefondan izle ve yönet.<br>
+  Sensörler, fanlar, RGB ışıklar, medya, ses, kısayollar — tek panelde, uygulama kurmadan, tarayıcıdan.
+</p>
 
-| Faz | Kapsam | Durum |
-|---|---|---|
-| 1 | .NET sunucu, LibreHardwareMonitor sensörleri, WebSocket yayını | ✅ |
-| 2 | ES5 web istemcisi (eski iPad), JSON düzen, canlı senkron | ✅ |
-| 3 | Eşleştirme, medya, ses/Discord, kısayollar, AI kota | ✅ |
-| 4 | Fan kontrolü (anakart + ekran kartı), RGB (OpenRGB) | ✅ (Lian Li doğrudan USB yok, bkz. mimari) |
-| 5 | Sürükle-bırak tasarımcı + ayarlar (`/admin/`) | ✅ |
-| 6 | Android APK + `adb reverse` | — |
+> **English summary:** DeckOS turns any old tablet or phone into a Stream-Deck-like control panel for a
+> Windows PC. A small .NET server on the PC exposes hardware sensors, fan control (motherboard, NVIDIA GPU,
+> Lian Li wireless fans), RGB lighting (OpenRGB + Lian Li wireless), media/audio controls and shortcuts over
+> WebSocket. The panel is plain ES5 web code, so it runs even on an iPad mini with iOS 9. A drag-and-drop
+> designer lets you build your own pages. The UI and docs are in Turkish.
 
-## Kurulum paketi (son kullanıcı)
+---
+
+## Neye yarar?
+
+Masanın yanındaki eski bir tablet ya da telefon, bilgisayarın için ikinci bir kontrol ekranına dönüşür:
+
+- Oyun oynarken **CPU/GPU ısısını, yükünü, fan devirlerini** görürsün.
+- Tek dokunuşla **müziği** durdurur, **mikrofonu** kapatır, **Discord**'da sessize alırsın.
+- **Fan hızlarını** ve **tüm RGB ışıklarını** (RAM, ekran kartı, klavye, fare, anakart, Lian Li fanlar)
+  üretici programlarına ihtiyaç duymadan tek yerden yönetirsin.
+- Program açan, site açan, tuş kombinasyonu gönderen **kısayol butonları** kurarsın.
+- Panelin görünümünü bilgisayardaki **sürükle-bırak tasarımcıyla** kendin düzenlersin.
+
+Uygulama mağazası, hesap, bulut yok: her şey yerel ağında, kendi bilgisayarında çalışır.
+
+## Özellikler
+
+| Alan | Neler var |
+|---|---|
+| **Sensörler** | CPU / GPU yük, ısı, saat, güç; RAM ve VRAM kullanımı; ağ hızı; diskler. Isıya göre renk değiştiren kartlar, son 60 sn grafiği. |
+| **Fanlar** | Anakart fan başlıkları ve NVIDIA ekran kartı fanları: hazır ayarlar (Oto / Sessiz / Dengeli / Performans / Maks), fan başına hız. Aşırı ısı koruması (CPU/GPU 85 °C'de %100). Fanlara kendi isimlerini verme. |
+| **Lian Li kablosuz fanlar** | L-Connect olmadan: devir okuma, hız, "CPU / GPU / ikisinin ısısına göre hızlan" eğrisi, RGB efektleri, LCD ekran parlaklığı / kapatma. |
+| **RGB ışıklar** | OpenRGB üzerinden RAM, ekran kartı, klavye, fare, anakart ARGB. Cihaz başına aç/kapat, renk, parlaklık, efekt; tüm cihazlarda **senkron** yazılım efektleri (Nefes, Spektrum, Gökkuşağı, Dalga) ve hız ayarı; "Tümü" kilidi. Işıkları ezen üretici programlarını (MSI Mystic Light, Logitech G HUB) isteğe bağlı kapatma. |
+| **Medya ve ses** | Çalan şarkı (kapak, ilerleme, önceki/oynat/sonraki), ses seviyesi, hoparlör ve mikrofon aç/kapat, Discord sessiz/sağır. |
+| **Kısayollar** | Program, uygulama bağlantısı (`steam://`), web sitesi, tuş/makro, metin yazdırma. |
+| **Saat ve hava durumu** | Tarih/saat, konuma göre hava durumu (Open-Meteo, anahtar gerekmez). |
+| **AI kota** | Claude Code (saatlik/haftalık limit ya da yerel tahmin) ve Codex kullanımı. |
+| **Tasarımcı ve ayarlar** | `http://localhost:8770/admin/`: widget ekle/taşı/boyutlandır, sayfaları aç/kapat, buton ikonu (60 hazır ikon ya da kendi resmin), ikon boyutu ve eylemi; tüm ayarlar formdan; eşleştirilmiş cihazlar. |
+| **Güvenlik** | Komutlar için 6 haneli eşleştirme; ayar ekranı yalnızca bilgisayarın kendisinden açılır. |
+
+## Desteklenen cihazlar
+
+**Panel (istemci):** tarayıcısı olan her şey.
+
+- iPad / iPhone — **iOS 9.3.5'e kadar eski cihazlar dahil** (ör. iPad mini). Safari → Paylaş →
+  *Ana Ekrana Ekle* ile tam ekran uygulama gibi açılır.
+- Android tablet ve telefonlar, bilgisayar tarayıcıları.
+- Dikey ekranda düzen otomatik döner.
+
+**Sunucu (bilgisayar):** Windows 10 / 11 (64 bit).
+
+**Donanım** — denenmiş olanlar kalın:
+
+| Tür | Destek |
+|---|---|
+| Sensörler | LibreHardwareMonitor'ün desteklediği her şey (Intel/AMD CPU, NVIDIA/AMD/Intel GPU, çoğu anakart). **AMD Ryzen 7 9800X3D, MSI MAG X870 Tomahawk, RTX 3080 Ti** |
+| Anakart fanları | LibreHardwareMonitor'ün yazabildiği SuperIO çipleri. **Nuvoton NCT6687D (MSI)** — BIOS'a bırakılamayan çipte yazılım eğrisi |
+| Ekran kartı fanları | NVIDIA (**EVGA RTX 3080 Ti FTW3**) |
+| Lian Li kablosuz | UNI FAN SL V3 / SL V3 LCD / TL LCD Wireless (alıcı 0416:8040/8041) — **4 grup / 7 fan ile denendi**. Protokol diğer kablosuz modelleri de kapsar, denenmedi. |
+| RGB (OpenRGB) | OpenRGB'nin desteklediği yüzlerce cihaz. **Kingston Fury DDR5, EVGA RTX 3080 Ti FTW3, Logitech G502 X Plus / G512, MSI Mystic Light (X870)** |
+
+> MSI anakart ARGB çıkışları OpenRGB üzerinden saniyede ~5–6 kez güncellenebiliyor: hızlı efektler
+> adım adım görünür. Bu bir donanım/sürücü sınırıdır.
+
+## Kurulum
+
+### Hazır kurulum (yakında)
+
+Tek bir `DeckOS-Setup.exe`: sunucu + web arayüzü, PawnIO sürücüsü (CPU ısısı için), OpenRGB, güvenlik
+duvarı izni ve oturum açılınca yönetici olarak arka planda başlatma. Kurulum paketi
+`installer/build.ps1` ile üretilir (Inno Setup gerekir).
+
+### Kaynaktan çalıştırma
+
+Gerekenler: **.NET 10 SDK**, Windows 10/11.
 
 ```powershell
-.\installer\build.ps1
+git clone https://github.com/<kullanıcı>/deckos.git
+cd deckos
+.\installer\get-openrgb.ps1        # RGB için bir kez: OpenRGB'yi indirir ve özetini doğrular
 ```
 
-Çıktı: `artifacts\installer\PcCompanion-Setup-<sürüm>.exe` (~45 MB, .NET içinde). Tek kurulumda:
+Sonra `baslat.bat`'a **sağ tık → Yönetici olarak çalıştır**. CPU ısısı, fan kontrolü ve RAM/anakart ışıkları
+yönetici yetkisi ve [PawnIO](https://github.com/namazso/PawnIO.Setup) sürücüsü ister.
 
-- Sunucu + web arayüzü → `Program Files\PcCompanion`
-- **PawnIO** sürücüsü (CPU sıcaklığı/saat/güç) — kurulu değilse resmi GitHub sürümünden indirilir,
-  SHA-256 doğrulanır, sessiz kurulur
-- Güvenlik duvarı izni (yalnız Özel ağlar)
-- Oturum açılınca **yönetici olarak, UAC sorusu olmadan** arka planda başlatma (zamanlanmış görev)
-- Düzen ve ayarlar: `C:\ProgramData\PcCompanion\config`, loglar: `C:\ProgramData\PcCompanion\logs`
-- Başlat menüsü: "PcCompanion'ı başlat", "Paneli aç", "Ayarlar klasörü"
+Sunucu açılınca konsolda tabletinde açacağın adres yazar: `http://<bilgisayarın-IP>:8770/`
 
-Kaldırma: görev, güvenlik duvarı kuralı ve program silinir; PawnIO ve ayarlar korunur.
+### İlk kullanım
 
-## Çalıştırma (geliştirme)
+1. Tabletin tarayıcısında `http://<bilgisayarın-IP>:8770/` adresini aç.
+2. Bir butona ilk dokunuşta **eşleştirme** istenir: tablette "Kod iste" → bilgisayarda görünen 6 haneli
+   kodu gir. Bir kez yapılır.
+3. Bilgisayarda `http://localhost:8770/admin/` → düzeni, ayarları ve kısayolları kendine göre düzenle.
 
-Gereken: .NET 10 SDK. RGB için bir kez: `.\installer\get-openrgb.ps1` (OpenRGB'yi `tools\openrgb`'ye indirir,
-özeti doğrular; sunucu onu kendisi başlatır).
+### Üretici programlarıyla birlikte kullanım
 
-En kolayı: proje klasöründeki **`baslat.bat`** dosyasına çift tıkla (yönetici için sağ tık →
-Yönetici olarak çalıştır). Terminalden, hangi klasörde olursan ol:
+Aynı donanımı aynı anda iki program yönetemez:
 
-```powershell
-dotnet run --project "C:\Users\PC\Documents\claude\mobil-uygulama\src\PcCompanion.Server"
+- **Lian Li L-Connect 3:** DeckOS kablosuz alıcıyı kullanırken kapalı olmalı.
+  `tools\rgb-conflicts\lconnect.ps1 kapat` / `ac`.
+- **MSI Center (Mystic Light), Logitech G HUB:** ışıkları geri ezer. Ayarlar → Işıklar →
+  "Işıkları ezen programları kapat". MSI Center'ı güncelleme için geçici açmak:
+  `tools\rgb-conflicts\msi-center.ps1 ac` / `kapat`.
+
+### Claude limitleri (isteğe bağlı)
+
+Claude Code'un gerçek saatlik/haftalık limit yüzdesi yalnızca terminaldeki Claude Code oturumunun
+durum satırından gelir. `~/.claude/settings.json`:
+
+```json
+"statusLine": { "type": "command", "refreshInterval": 60,
+  "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"<DeckOS klasörü>\\tools\\claude-statusline.ps1\"" }
 ```
 
-Sunucu `http://0.0.0.0:8770` dinler; ilk açılışta Windows Güvenlik Duvarı izin isteyebilir.
-Konsolda tabletin tarayıcısında açılacak `http://<LAN-IP>:8770/` adresleri yazılır.
-iPad'de Safari → Paylaş → **Ana Ekrana Ekle** ile tam ekran uygulama gibi açılır.
+Terminalde Claude Code açık değilken kart, yerel kayıtlardan **tahmini** kullanımı gösterir.
 
-**Tablet eşleştirme:** Butonlar (medya, kısayollar, ses) ilk kullanımda eşleştirme ister.
-Tablette "Kod iste" → PC'deki sunucu penceresinde (veya PC'de açık panelde) görünen 6 haneli kodu
-girin. Bir kez yapılır. Cihazı iptal etmek: ayar ekranı → Cihazlar.
+## Nasıl çalışır?
 
-**Ayar ekranı (PC'de): http://localhost:8770/admin/** — sürükle-bırak düzen tasarımcısı (widget ekle,
-taşı, boyutlandır; buton ikonu, resim yükleme, ikon boyutu, eylem), ayarlar ve kısayollar, eşleştirilmiş
-cihazlar. Yalnızca bu PC'den açılır. Kaydedince tabletler anında güncellenir.
-Elle düzenlemek istersen: `config/layout.json`, `config/settings.json`.
-
-CPU sıcaklığı, voltaj ve fan sensörleri için terminali **yönetici olarak** açıp çalıştırın.
-
-Yalnızca bu PC'den erişim (güvenlik duvarı sorusu olmadan):
-
-```powershell
-dotnet run --project src/PcCompanion.Server -- --Server:Urls=http://127.0.0.1:8770
+```
+ Tablet / telefon (tarayıcı, ES5)  ──WebSocket──►  DeckOS sunucusu (.NET 10, Windows)
+                                                    ├─ LibreHardwareMonitor  → sensörler, anakart/GPU fanları
+                                                    ├─ OpenRGB (yerel SDK)   → RGB cihazları
+                                                    ├─ WinUSB                → Lian Li kablosuz fan + LCD
+                                                    ├─ Windows medya/ses API → medya, ses, mikrofon
+                                                    └─ /admin/               → tasarımcı ve ayarlar
 ```
 
-Ayarlar: `src/PcCompanion.Server/appsettings.json` (`Server`, `Sensors` bölümleri).
+Ayrıntılar: [mimari](docs/architecture.md) · [protokol](docs/protocol.md) · [düzen dosyası](docs/layout.md)
+
+## Klasörler
+
+```
+src/DeckOS.Server     sunucu: WebSocket, REST, ayar ekranı, statik web
+src/DeckOS.Core       protokol, olay yolu, komut arayüzleri
+src/DeckOS.Hardware   sensörler, fan kontrolü, Lian Li (WinUSB, tinyuz, LCD)
+src/DeckOS.Lighting   RGB (OpenRGB), yazılım efektleri, senkron
+src/DeckOS.Media / Audio / Shortcuts / Weather / AiQuota
+web/                  panel (ES5) ve ayar ekranı (web/admin)
+config/               varsayılan düzen ve ayarlar
+installer/            kurulum paketi (Inno Setup)
+tools/                yardımcı betikler
+```
+
+## Teşekkür ve üçüncü taraf
+
+DeckOS şu açık kaynak projeler sayesinde var:
+
+- [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) — sensörler ve fan kontrolü (MPL-2.0)
+- [OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) — RGB cihazları (GPL-2.0; ayrı bir program olarak indirilir ve çalıştırılır, DeckOS'a gömülü değildir)
+- [OpenRGB.NET](https://github.com/diogotr7/OpenRGB.NET) — OpenRGB istemci kütüphanesi (MIT)
+- [NAudio](https://github.com/naudio/NAudio) — ses (MIT)
+- [lian-li-linux](https://github.com/sgtaziz/lian-li-linux) — Lian Li kablosuz protokolü bu projeden C#'a taşındı (MIT)
+- [tinyuz](https://github.com/sisong/tinyuz) — sıkıştırma biçimi; uyumlu kodlayıcı C#'a yazıldı (MIT)
+- [PawnIO](https://github.com/namazso/PawnIO.Setup) — donanım erişim sürücüsü (kurulumda indirilir)
+- [Open-Meteo](https://open-meteo.com/) — hava durumu verisi
+
+Lian Li, MSI, Logitech, Kingston, EVGA, NVIDIA, Claude ve diğer adlar sahiplerinin markalarıdır; DeckOS bu
+şirketlerle bağlantılı değildir. Donanım kontrolü kendi sorumluluğunuzdadır (fan ve ısı koruması olsa da).
+
+## Lisans
+
+[MIT](LICENSE)

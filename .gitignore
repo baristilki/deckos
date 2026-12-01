@@ -481,7 +481,7 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-# PcCompanion
+# DeckOS
 config/settings.local.json
 # Kullanıcının düzeni ve ayarları; ilk açılışta *.default.json'dan kopyalanır.
 config/layout.json

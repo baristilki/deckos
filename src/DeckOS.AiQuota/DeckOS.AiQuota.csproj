@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- AI kota: Claude Code (yerel kayıtlardan 5 saatlik pencere) ve Codex (kayıtlardaki rate_limits). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DeckOS.Core\DeckOS.Core.csproj" />
+  </ItemGroup>
+
+</Project>

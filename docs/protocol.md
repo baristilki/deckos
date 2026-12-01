@@ -8,7 +8,7 @@ Her mesajda `type` alanı var.
 ### hello
 Bağlantı açılınca bir kez.
 ```json
-{"type":"hello","v":1,"server":{"name":"PcCompanion","version":"0.1.0","machine":"DESKTOP-1","elevated":false},"topics":["sensors.catalog","sensors.values"]}
+{"type":"hello","v":1,"server":{"name":"DeckOS","version":"0.1.0","machine":"DESKTOP-1","elevated":false},"topics":["sensors.catalog","sensors.values"]}
 ```
 
 ### event
@@ -82,7 +82,7 @@ Değeri `null` olan alanlar gönderilmez (ör. `ok:true` olan `result` mesajınd
 | `discord.reset` | `{"muted":false,"deafened":false}` (takip edilen durumu eşitler, tuş göndermez) |
 | `shortcut.run` | `{"id":"steam"}` — yalnız settings.json'da tanımlı kısayollar |
 | `fan.set` | `{"id":"/lpc/nct6687dr/0/control/11","percent":60}` — alt sınırın altına inmez |
-| `fan.auto` | `{"id":"..."}` — BIOS'a bırakır; bırakılamıyorsa PcCompanion sıcaklık eğrisi |
+| `fan.auto` | `{"id":"..."}` — BIOS'a bırakır; bırakılamıyorsa DeckOS sıcaklık eğrisi |
 | `fan.preset` | `{"name":"auto"/"quiet"/"balanced"/"performance"/"max"}` — pompa hariç |
 | `fan.allAuto` | — |
 | `rgb.color` | `{"hex":"#2f6bff"}` |

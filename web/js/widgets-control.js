@@ -786,7 +786,7 @@
         r.row.style.display = '';
         util.setText(r.rpm, fan.rpm !== null && fan.rpm !== undefined ? fan.rpm + ' RPM' : '—');
         r.floor.style.width = fan.min + '%';
-        // "curve": BIOS'a geri bırakılamayan kartta PcCompanion'ın sıcaklık eğrisi — kullanıcı için yine "Oto".
+        // "curve": BIOS'a geri bırakılamayan kartta DeckOS'ın sıcaklık eğrisi — kullanıcı için yine "Oto".
         var isAuto = fan.mode === 'auto' || fan.mode === 'curve';
         util.toggleClass(r.row, 'is-auto', isAuto);
         util.toggleClass(r.row, 'is-failsafe', fan.mode === 'failsafe');

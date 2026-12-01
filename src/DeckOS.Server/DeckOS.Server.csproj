@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- 10.0.19041 (Windows 10 2004): medya (GSMTC) API'si için. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RootNamespace>DeckOS.Server</RootNamespace>
+    <!-- Kurulum derlemesi (installer\build.ps1): konsol penceresi açmayan arka plan uygulaması.
+         -p:OutputType doğrudan verilseydi kütüphane projelerine de uygulanırdı. -->
+    <OutputType Condition="'$(DeckOSWindowless)' == 'true'">WinExe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DeckOS.Core\DeckOS.Core.csproj" />
+    <ProjectReference Include="..\DeckOS.Hardware\DeckOS.Hardware.csproj" />
+    <ProjectReference Include="..\DeckOS.Weather\DeckOS.Weather.csproj" />
+    <ProjectReference Include="..\DeckOS.Media\DeckOS.Media.csproj" />
+    <ProjectReference Include="..\DeckOS.Audio\DeckOS.Audio.csproj" />
+    <ProjectReference Include="..\DeckOS.Shortcuts\DeckOS.Shortcuts.csproj" />
+    <ProjectReference Include="..\DeckOS.AiQuota\DeckOS.AiQuota.csproj" />
+    <ProjectReference Include="..\DeckOS.Lighting\DeckOS.Lighting.csproj" />
+  </ItemGroup>
+
+</Project>

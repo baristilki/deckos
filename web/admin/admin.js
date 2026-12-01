@@ -77,7 +77,7 @@
   const askYes = (message) => dialog(message, false);
 
   async function api(method, path, body, contentType) {
-    const headers = { 'X-PcCompanion': 'admin' };
+    const headers = { 'X-DeckOS': 'admin' };
     let payload;
     if (body !== undefined) {
       headers['Content-Type'] = contentType || 'application/json';
@@ -1297,7 +1297,7 @@
   }
 
   /**
-   * Hangi ışıklı cihazı PcCompanion yönetsin: işareti kaldırılan cihaz (ör. MSI kullanmayan biri için anakart)
+   * Hangi ışıklı cihazı DeckOS yönetsin: işareti kaldırılan cihaz (ör. MSI kullanmayan biri için anakart)
    * Işıklar sayfasında görünmez ve ona hiç komut gitmez (settings.json → rgb.excludeDevices, tam ad).
    */
   function lightDevicesEditor(section) {

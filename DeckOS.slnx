@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DeckOS.AiQuota/DeckOS.AiQuota.csproj" />
+    <Project Path="src/DeckOS.Audio/DeckOS.Audio.csproj" />
+    <Project Path="src/DeckOS.Core/DeckOS.Core.csproj" />
+    <Project Path="src/DeckOS.Hardware/DeckOS.Hardware.csproj" />
+    <Project Path="src/DeckOS.Lighting/DeckOS.Lighting.csproj" />
+    <Project Path="src/DeckOS.Media/DeckOS.Media.csproj" />
+    <Project Path="src/DeckOS.Server/DeckOS.Server.csproj" />
+    <Project Path="src/DeckOS.Shortcuts/DeckOS.Shortcuts.csproj" />
+    <Project Path="src/DeckOS.Weather/DeckOS.Weather.csproj" />
+  </Folder>
+</Solution>

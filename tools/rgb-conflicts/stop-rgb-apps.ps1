@@ -1,4 +1,4 @@
-﻿# PcCompanion: OpenRGB ile çakışan RGB yazılımlarını durdurur ve otomatik başlamalarını kapatır.
+﻿# DeckOS: OpenRGB ile çakışan RGB yazılımlarını durdurur ve otomatik başlamalarını kapatır.
 # Yönetici olarak çalıştırılmalı. Önceki durum backup.json'a yazılır; geri almak için restore-rgb-apps.ps1.
 $ErrorActionPreference = 'Continue'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
