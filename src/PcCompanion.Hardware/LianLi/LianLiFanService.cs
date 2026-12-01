@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using PcCompanion.Core.Lighting;
 using PcCompanion.Core.Settings;
 using PcCompanion.Hardware.Fans;
 
@@ -16,6 +17,9 @@ public sealed class LianLiOptions
 
     /// <summary>Yeni gruplar için ısı kaynağı: "cpu", "gpu" ya da "both" (ikisinin yükseği).</summary>
     public string DefaultSource { get; set; } = "both";
+
+    /// <summary>LCD fanların ekran parlaklığı (0–100). 0 = ekranlar kapalı.</summary>
+    public int LcdBrightness { get; set; } = 100;
 }
 
 /// <summary>
@@ -31,8 +35,54 @@ public sealed class LianLiFanService(
     FanService fans,
     ISettingsStore settings,
     IStateStore state,
-    ILogger<LianLiFanService> logger) : BackgroundService
+    ILogger<LianLiFanService> logger) : BackgroundService, IExternalLights
 {
+    // ------------------------------------------------------------------ ışıklar (IExternalLights)
+
+    private readonly Dictionary<string, LightTarget> _lightTargets = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, PreparedLight> _prepared = new(StringComparer.Ordinal);
+    private IReadOnlyList<ExternalLight> _lights = [];
+
+    public IReadOnlyList<ExternalLight> Lights => _lights;
+
+    public event Action? Changed;
+
+    public void Apply(string name, bool on, string color, int brightness, string effect, double speed)
+    {
+        lock (_lightTargets)
+        {
+            _lightTargets[name] = new LightTarget(on, color, Math.Clamp(brightness, 0, 100), effect, Math.Clamp(speed, 0.25, 4));
+        }
+
+        _wake.Set(); // döngüyü bekletme: hemen yükle
+    }
+
+    /// <summary>Ana alıcının RGB saati (saniye): fanların animasyon saati. Okunamadıysa null.</summary>
+    public double? EffectClockSeconds
+    {
+        get
+        {
+            var (ticks, sampled) = _clock;
+            return sampled is null ? null : (ticks + sampled.Elapsed.TotalMilliseconds / 0.625) * 0.000625;
+        }
+    }
+
+    private readonly AutoResetEvent _wake = new(false);
+    private (uint Ticks, Stopwatch? Sampled) _clock;
+    private DateTime _nextClockLog = DateTime.MinValue;
+
+    private sealed record LightTarget(bool On, string Color, int Brightness, string Effect, double Speed);
+
+    private sealed record PreparedLight(LightTarget Target, string DeviceId, List<byte[]> Packets, byte[] EffectIndex)
+    {
+        public DateTime LastSent { get; set; } = DateTime.MinValue;
+
+        public int Attempts { get; set; }
+    }
+
+    private static string LightName(LianLiProtocol.Device device, int index) =>
+        $"Lian Li G{index + 1} · {device.Model}" + (device.FanCount > 1 ? $" ×{device.FanCount}" : "");
+
     private const string StateKey = "lianli";
     private static readonly string[] LConnectProcesses = ["L-Connect 3"];
     private static readonly (double Temp, double Percent)[] CpuCurve = [(40, 30), (55, 40), (65, 55), (75, 75), (82, 100)];
@@ -115,6 +165,12 @@ public sealed class LianLiFanService(
                 Close();
                 _reason = "Lian Li kontrolü ayarlarda kapalı";
                 _items = [];
+                if (_lights.Count > 0)
+                {
+                    _groups = [];
+                    _lights = [];
+                    Changed?.Invoke();
+                }
                 Sleep(TimeSpan.FromSeconds(5), ct);
                 continue;
             }
@@ -140,7 +196,10 @@ public sealed class LianLiFanService(
 
                 Poll();
                 LianLiProtocol.SendFrame(_tx!, _masterChannel, 0xFF, LianLiProtocol.ClockFrame(_masterMac));
+                ReadClock();
                 Drive();
+                UploadLights();
+                ApplyLcd(options);
                 _reason = null;
                 _lastError = null;
             }
@@ -159,7 +218,7 @@ public sealed class LianLiFanService(
             var rest = TimeSpan.FromSeconds(1) - tick.Elapsed;
             if (rest > TimeSpan.Zero)
             {
-                Sleep(rest, ct);
+                WaitHandle.WaitAny([ct.WaitHandle, _wake], rest);
             }
         }
 
@@ -246,23 +305,86 @@ public sealed class LianLiFanService(
         return null;
     }
 
+    /// <summary>Ana alıcının RGB saatini okur (yazılım efektleri bu saatle çizilir; bkz. EffectClockSeconds).</summary>
+    private void ReadClock()
+    {
+        _tx!.Write(LianLiProtocol.GetMacCommand(_masterChannel));
+        if (LianLiProtocol.ParseClock(_tx.ReadPacket(300), _masterMac!) is { } ticks && ticks != 0)
+        {
+            // Teşhis: saat beklenen hızda ilerliyor mu (geri sarma = efektlerde donma).
+            if (_clock.Sampled is { } prev && DateTime.UtcNow >= _nextClockLog)
+            {
+                _nextClockLog = DateTime.UtcNow.AddSeconds(20);
+                var expected = _clock.Ticks + prev.Elapsed.TotalMilliseconds / 0.625;
+                logger.LogDebug("Lian Li saat: okunan {Ticks}, beklenen {Expected:F0}, fark {Diff:F0} ms",
+                    ticks, expected, (ticks - expected) * 0.625);
+            }
+
+            _clock = (ticks, Stopwatch.StartNew());
+        }
+    }
+
+    /// <summary>Grup başına art arda kaç turdur görünmediği: kısa kayıplarda listeden düşmesin.</summary>
+    private readonly Dictionary<string, int> _missing = new(StringComparer.Ordinal);
+
+    private int _badReads;
+
+    /// <summary>
+    /// Bağlı fan gruplarını okur. Alıcının yanıtı bazen yarım ya da eski bir yanıtın devamı geliyor (grup sayısı
+    /// 4 → 0 → 1 → 4 zıplıyordu, ışıklar listede açılıp kapanıyordu). Bu yüzden: okumadan önce eski paketler atılır,
+    /// eksik yanıt yok sayılır, bir grup ancak 5 tur üst üste görünmezse listeden çıkar.
+    /// </summary>
     private void Poll()
     {
-        _rx!.Write(LianLiProtocol.GetDevCommand(1));
-        var data = _rx.ReadUntilQuiet(300, 30, 26 * 512);
-        var all = LianLiProtocol.ParseDevices(data);
-        if (all.Count == 0 && data.Length == 0)
+        _rx!.Drain();
+        _rx.Write(LianLiProtocol.GetDevCommand(1));
+        var data = _rx.ReadUntilQuiet(300, 50, 26 * 512);
+        var (all, complete) = LianLiProtocol.ParseDevicesChecked(data);
+        if (!complete)
         {
-            throw new IOException("Lian Li alıcısı cihaz listesine yanıt vermedi");
+            if (++_badReads >= 10)
+            {
+                _badReads = 0;
+                throw new IOException("Lian Li alıcısı cihaz listesini art arda eksik gönderdi");
+            }
+
+            return; // önceki liste geçerli kalır
         }
 
-        var groups = all.Where(d => !d.IsMaster && d.MasterMac.AsSpan().SequenceEqual(_masterMac)).ToList();
-        if (groups.Count != _groups.Count)
+        _badReads = 0;
+        var fresh = all.Where(d => !d.IsMaster && d.MasterMac.AsSpan().SequenceEqual(_masterMac)).ToList();
+
+        // Sıra sabit kalsın (G1..G4 adları değişmesin): önce bilinen gruplar eski sırayla, sonra yeniler.
+        var merged = new List<LianLiProtocol.Device>();
+        foreach (var old in _groups)
         {
-            logger.LogInformation("Lian Li: {Count} fan grubu ({Fans} fan)", groups.Count, groups.Sum(g => g.FanCount));
+            var now = fresh.FirstOrDefault(d => d.Id == old.Id);
+            if (now is not null)
+            {
+                _missing.Remove(old.Id);
+                merged.Add(now);
+            }
+            else if ((_missing[old.Id] = _missing.GetValueOrDefault(old.Id) + 1) < 5)
+            {
+                merged.Add(old); // geçici kayıp: son bilinen hâliyle kalsın
+            }
+            else
+            {
+                _missing.Remove(old.Id);
+            }
         }
 
-        _groups = groups;
+        merged.AddRange(fresh.Where(d => merged.All(m => m.Id != d.Id)));
+
+        var changed = merged.Count != _groups.Count
+                      || merged.Where((g, i) => g.Id != _groups[i].Id || g.FanCount != _groups[i].FanCount).Any();
+        _groups = merged;
+        if (changed)
+        {
+            logger.LogInformation("Lian Li: {Count} fan grubu ({Fans} fan)", merged.Count, merged.Sum(g => g.FanCount));
+            _lights = merged.Select((g, i) => new ExternalLight(LightName(g, i), "Fan", LianLiProtocol.LedsPerFan(g) * g.FanCount)).ToList();
+            Changed?.Invoke();
+        }
     }
 
     // ------------------------------------------------------------------ hız
@@ -304,6 +426,163 @@ public sealed class LianLiFanService(
         }
 
         _items = items;
+    }
+
+    // ------------------------------------------------------------------ LCD ekranlar
+
+    private LianLiLcd? _lcd;
+
+    /// <summary>LCD parlaklığı (ayar değişince ya da LCD takılınca). Hata fan/ışık döngüsünü durdurmaz.</summary>
+    private void ApplyLcd(LianLiOptions options)
+    {
+        try
+        {
+            (_lcd ??= new LianLiLcd(logger)).Apply(options.LcdBrightness);
+        }
+        catch (Exception ex)
+        {
+            logger.LogDebug("Lian Li LCD: {Message}", ex.Message);
+        }
+    }
+
+    // ------------------------------------------------------------------ ışık yükleme
+
+    /// <summary>
+    /// İstenen ışığı fan bildirene kadar yükler. Fan GetDev kaydında oynattığı efektin kimliğini bildirir:
+    /// bizimkiyle aynıysa iş bitmiştir; değilse (yükleme kaybolduysa ya da fan uykudan uyanıp kendi gökkuşağına
+    /// döndüyse) en fazla 5 sn'de bir yeniden gönderilir. Tur başına tek cihaz: fan hızları gecikmesin.
+    /// </summary>
+    private void UploadLights()
+    {
+        Dictionary<string, LightTarget> targets;
+        lock (_lightTargets)
+        {
+            targets = new Dictionary<string, LightTarget>(_lightTargets, StringComparer.Ordinal);
+        }
+
+        for (var i = 0; i < _groups.Count; i++)
+        {
+            var device = _groups[i];
+            var name = LightName(device, i);
+            if (!targets.TryGetValue(name, out var target) || device.MbLightSync)
+            {
+                continue;
+            }
+
+            if (!_prepared.TryGetValue(name, out var prepared) || prepared.Target != target || prepared.DeviceId != device.Id)
+            {
+                var (frames, interval) = LightFrames(device, target);
+                var (packets, effect) = LianLiProtocol.RgbUpload(device, _masterMac!, frames, interval);
+                prepared = new PreparedLight(target, device.Id, packets, effect);
+                _prepared[name] = prepared;
+            }
+
+            if (device.EffectIndex.AsSpan().SequenceEqual(prepared.EffectIndex))
+            {
+                if (prepared.Attempts > 0)
+                {
+                    logger.LogInformation("Lian Li ışık onaylandı: {Name} ({Attempts} denemede)", name, prepared.Attempts);
+                }
+
+                prepared.Attempts = 0;
+                continue; // fan bunu oynatıyor
+            }
+
+            if (DateTime.UtcNow - prepared.LastSent < TimeSpan.FromSeconds(5))
+            {
+                continue;
+            }
+
+            var channel = LianLiProtocol.TrafficChannel(device.Channel, _masterChannel);
+            Thread.Sleep(5);
+            for (var p = 0; p < prepared.Packets.Count; p++)
+            {
+                // Başlık iki kez: kaybolursa veri paketleri boşa gider.
+                var repeats = p == 0 ? 2 : 1;
+                for (var r = 0; r < repeats; r++)
+                {
+                    LianLiProtocol.SendFrame(_tx!, channel, device.RxType, prepared.Packets[p]);
+                    if (r + 1 < repeats)
+                    {
+                        Thread.Sleep(2);
+                    }
+                }
+            }
+
+            Thread.Sleep(10); // RGB çerçevesinden sonra üreticinin hava boşluğu
+            prepared.LastSent = DateTime.UtcNow;
+            if (++prepared.Attempts == 1 || prepared.Attempts % 10 == 0)
+            {
+                logger.LogInformation("Lian Li ışık yüklendi: {Name} ({Effect}, {Packets} paket, deneme {Attempt})",
+                    name, target.On ? target.Effect : "kapalı", prepared.Packets.Count, prepared.Attempts);
+            }
+
+            // sıradaki cihaz (hepsi bu turda: değişiklik hemen görünsün)
+        }
+    }
+
+    /// <summary>
+    /// Fanın döngüde oynatacağı kareler ve kare süresi (0,625 ms tikinin yüzde biri). Renkler OpenRGB cihazlarıyla
+    /// aynı formülden (LightEffects) gelir; kare süresi animasyonun toplam süresi tam efektin dönüş süresine
+    /// (hızla ölçeklenmiş) oturacak şekilde kesirli hesaplanır. Fan kareyi ana alıcının saatinden seçtiği için
+    /// RgbService de aynı saatle çizer ve tüm cihazlar aynı anda aynı renkte olur.
+    /// </summary>
+    private static (List<byte[]> Frames, uint IntervalHundredths) LightFrames(LianLiProtocol.Device device, LightTarget t)
+    {
+        var perFan = LianLiProtocol.LedsPerFan(device);
+        var leds = perFan * device.FanCount;
+        var (r, g, b) = ParseColor(t.Color);
+        var k = t.Brightness / 100.0;
+
+        byte[] Frame(double phase, string effect)
+        {
+            var frame = new byte[leds * 3];
+            for (var i = 0; i < leds; i++)
+            {
+                // Her fan kendi halkasında döner: konum fan içindeki sıra, tur = halkanın LED sayısı (dikişsiz).
+                var c = LightEffects.Color(effect, r, g, b, k, i % perFan, phase, perFan);
+                frame[i * 3] = (byte)Math.Clamp(c.R, 0, 255);
+                frame[i * 3 + 1] = (byte)Math.Clamp(c.G, 0, 255);
+                frame[i * 3 + 2] = (byte)Math.Clamp(c.B, 0, 255);
+            }
+
+            return frame;
+        }
+
+        if (!t.On)
+        {
+            return ([new byte[leds * 3]], 5000 * 160); // kapalı: siyah
+        }
+
+        // Kare sayısı: gökkuşağı/dalgada her 3 kare tam bir LED kayar (3 kare önceyle eşleşir, iyi sıkışır).
+        var count = t.Effect switch
+        {
+            "sw:rainbow" or "sw:wave" => perFan * 3,
+            "sw:breathing" => 100,
+            "sw:spectrum" => 240,
+            _ => 1,
+        };
+        if (count == 1)
+        {
+            return ([Frame(0, "static")], 5000 * 160);
+        }
+
+        var frames = new List<byte[]>(count);
+        for (var f = 0; f < count; f++)
+        {
+            frames.Add(Frame((double)f / count, t.Effect));
+        }
+
+        var periodMs = LightEffects.PeriodSeconds(t.Effect) * 1000 / t.Speed;
+        return (frames, (uint)Math.Round(periodMs * 160 / count));
+    }
+
+    private static (double R, double G, double B) ParseColor(string hex)
+    {
+        var h = hex.TrimStart('#');
+        return h.Length == 6 && int.TryParse(h, System.Globalization.NumberStyles.HexNumber, null, out var v)
+            ? (v >> 16 & 0xFF, v >> 8 & 0xFF, v & 0xFF)
+            : (255, 255, 255);
     }
 
     private int CurvePercent(string source)

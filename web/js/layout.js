@@ -42,6 +42,8 @@ PC.Layout = (function () {
 
     for (var p = 0; p < pages.length; p++) {
       var def = pages[p];
+      // Ayar ekranından kapatılan sayfa ("hidden": true) tablette görünmez.
+      if (def.hidden) { continue; }
       var pageEl = el('div', 'page', this.pagesEl);
       var page = { id: def.id || String(p), name: def.name || ('Sayfa ' + (p + 1)), el: pageEl, widgets: [] };
       this.pages.push(page);
@@ -191,8 +193,19 @@ PC.Layout = (function () {
     var startY = 0;
     var tracking = false;
 
+    var pagesEl = this.pagesEl;
+    // Kaydırıcı (fan hızı, ses, renk, parlaklık...) sürüklerken sayfa değişmesin: dokunuş bir kaydırıcı
+    // çubuğundan ("...-track" sınıfı) ya da "no-swipe" işaretli öğeden başladıysa sayfa kaydırması izlenmez.
+    var NO_SWIPE = /(^|\s)(no-swipe|[\w-]*-track)(\s|$)/;
+    function onControl(node) {
+      for (; node && node !== pagesEl; node = node.parentNode) {
+        if (typeof node.className === 'string' && NO_SWIPE.test(node.className)) { return true; }
+      }
+      return false;
+    }
+
     util.on(this.pagesEl, 'touchstart', function (e) {
-      if (e.touches.length !== 1) { tracking = false; return; }
+      if (e.touches.length !== 1 || onControl(e.target)) { tracking = false; return; }
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       tracking = true;

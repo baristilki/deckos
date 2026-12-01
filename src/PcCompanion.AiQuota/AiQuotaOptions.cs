@@ -15,6 +15,12 @@ public sealed class AiQuotaOptions
     /// </summary>
     public long? ClaudeBlockTokenLimit { get; set; }
 
+    /// <summary>
+    /// Claude limit yüzdelerinin dosyası (5 saatlik + haftalık). Claude Code'un durum satırına
+    /// tools\claude-statusline.ps1 bağlanınca her mesajda güncellenir.
+    /// </summary>
+    public string ClaudeUsageFile { get; set; } = "%USERPROFILE%\\.claude\\deckos-usage.json";
+
     /// <summary>Yenileme aralığı (saniye, en az 10).</summary>
     public int RefreshSeconds { get; set; } = 30;
 }

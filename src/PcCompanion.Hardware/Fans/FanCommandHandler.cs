@@ -48,9 +48,34 @@ public sealed class FanCommandHandler(FanService fans, LianLi.LianLiFanService l
             }
         }
 
-        // Hazır ayarlar Lian Li gruplarına da uygulanır (anakart kontrol edilemese bile).
+        // Hazır ayarlar: "group" verilirse yalnız o kartın fanları ("lianli" ya da "board"), verilmezse hepsi.
+        var group = TryString(args, "group", out var g) ? g : null;
+        if (request.Action is "fan.preset" or "fan.allAuto" && group == "lianli")
+        {
+            if (lianLi.Reason is { } lianWhy)
+            {
+                return Result(CommandResult.Fail("not_controllable", lianWhy));
+            }
+
+            var presetName = TryString(args, "name", out var pn) ? pn : "auto";
+            if (request.Action == "fan.allAuto" || presetName.Equals("auto", StringComparison.OrdinalIgnoreCase))
+            {
+                lianLi.SetAllAuto();
+            }
+            else if (Presets.TryGetValue(presetName, out var lp))
+            {
+                lianLi.SetAllManual(lp);
+            }
+            else
+            {
+                return Result(CommandResult.Fail("bad_args", $"Bilinmeyen hazır ayar: {presetName}"));
+            }
+
+            return Result(CommandResult.Success());
+        }
+
         var lianLiApplied = false;
-        if (request.Action is "fan.preset" or "fan.allAuto" && lianLi.Reason is null)
+        if (request.Action is "fan.preset" or "fan.allAuto" && group is null && lianLi.Reason is null)
         {
             lianLiApplied = true;
             var name = TryString(args, "name", out var n) ? n : "auto";

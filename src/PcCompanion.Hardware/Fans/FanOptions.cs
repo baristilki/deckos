@@ -35,4 +35,7 @@ public sealed class FanOptions
 
     /// <summary>Dönmeyen (0 RPM, boş) başlıkları da listele.</summary>
     public bool ShowIdleHeaders { get; set; }
+
+    /// <summary>Kullanıcının verdiği fan adları: fan kimliği → ad (ör. "lianli/beacae72ab3c" → "Ön fanlar").</summary>
+    public Dictionary<string, string> Names { get; set; } = new(StringComparer.Ordinal);
 }

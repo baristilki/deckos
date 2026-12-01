@@ -130,6 +130,7 @@
 
     var progress = el('div', 'w-media-progress', info);
     var bar = el('div', 'w-media-bar', progress);
+    util.toggleClass(progress, 'no-swipe', true);
     var barFill = el('div', 'w-media-bar-fill', bar);
     var times = el('div', 'w-media-times', progress);
     var timePos = el('span', null, times, '--:--');
@@ -428,42 +429,63 @@
       util.setText(sub, c.model ? c.model.replace(/^claude-/, '') : '');
       meter2.style.display = 'none';
 
-      if (c.active) {
-        if (c.percent !== null && c.percent !== undefined) {
-          util.setText(num, '%' + Math.round(c.percent));
-          util.setText(unit, '');
-          num.style.color = usageColor(c.percent) || '';
-        } else {
-          var t = tokens(c.tokens).split(' ');
-          util.setText(num, t[0]);
-          util.setText(unit, (t[1] ? t[1] + ' ' : '') + 'token');
-          num.style.color = '';
-        }
-        util.setText(caption, c.messages + ' mesaj · bu pencerede');
+      // Gerçek limitler (Claude Code durum satırından): 5 saatlik ve haftalık yüzde.
+      var lim = c.limits;
+      if (lim && (lim.fiveHour || lim.week)) {
+        var main5 = lim.fiveHour || lim.week;
+        var mainColor = usageColor(main5.usedPercent);
+        util.setText(num, '%' + Math.round(main5.usedPercent));
+        util.setText(unit, 'kullanıldı');
+        num.style.color = mainColor || '';
+        util.setText(caption, main5.usedPercent >= 100 ? 'Limit doldu'
+          : (lim.fiveHour ? 'Saatlik limitin ' : 'Haftalık limitin ') + '%' + Math.round(100 - main5.usedPercent) + '\'i kaldı');
 
-        // Pencerenin ne kadarı geçti (limit bilinmediği için zaman ilerlemesi gösterilir).
+        meter.style.display = lim.fiveHour ? '' : 'none';
+        if (lim.fiveHour) {
+          util.setText(meterLabel, 'Saatlik (5 sa) · %' + Math.round(lim.fiveHour.usedPercent));
+          util.setText(meterValue, lim.fiveHour.resetsAt ? duration(lim.fiveHour.resetsAt - util.serverNow()) + ' sonra sıfırlanır' : 'sıfırlandı');
+          setMeter(meterFill, lim.fiveHour.usedPercent, usageColor(lim.fiveHour.usedPercent) || accent);
+        }
+        meter2.style.display = lim.week ? '' : 'none';
+        if (lim.week) {
+          util.setText(meter2Label, 'Haftalık · %' + Math.round(lim.week.usedPercent));
+          util.setText(meter2Value, lim.week.resetsAt ? clock(lim.week.resetsAt) : 'sıfırlandı');
+          setMeter(meter2Fill, lim.week.usedPercent, usageColor(lim.week.usedPercent) || accent);
+        }
+
+        var limItems = [];
+        if (lim.fiveHour && lim.fiveHour.resetsAt) { limItems.push(['Saatlik sıfırlanma', clock(lim.fiveHour.resetsAt)]); }
+        if (lim.week && lim.week.resetsAt) { limItems.push(['Haftalık sıfırlanma', clock(lim.week.resetsAt)]); }
+        details.set(limItems);
+        return;
+      }
+
+      // Gerçek yüzde yok (terminalde Claude Code açık değil): yerel kayıtlardan TAHMİN — açıkça öyle yazılır.
+      num.style.color = '';
+      if (c.active) {
+        var t = tokens(c.tokens).split(' ');
+        util.setText(num, t[0]);
+        util.setText(unit, (t[1] ? t[1] + ' ' : '') + 'token');
+        util.setText(caption, 'Tahmini · ' + c.messages + ' mesaj bu 5 saatte');
         var total = c.resetsAt - c.blockStart;
         var elapsed = Math.max(0, util.serverNow() - c.blockStart);
         meter.style.display = '';
-        util.setText(meterLabel, '5 saatlik pencere');
+        util.setText(meterLabel, 'Saatlik pencere (tahmini)');
         util.setText(meterValue, duration(c.resetsAt - util.serverNow()) + ' sonra sıfırlanır');
         setMeter(meterFill, elapsed / total * 100, accent);
       } else {
         util.setText(num, '—');
         util.setText(unit, '');
-        num.style.color = '';
-        util.setText(caption, 'Aktif pencere yok');
+        util.setText(caption, 'Tahmini · aktif saatlik pencere yok');
         meter.style.display = 'none';
       }
+      meter2.style.display = 'none';
 
-      var items = [];
-      if (c.active) {
-        items.push(['Sıfırlanma', clock(c.resetsAt)]);
-        items.push(['Çıktı', tokens(c.outputTokens) + ' token']);
-      }
-      items.push(['Son 7 gün', tokens(c.weekTokens) + ' · ' + c.weekMessages + ' mesaj']);
-      if (c.lastActivity) { items.push(['Son etkinlik', ago(c.lastActivity)]); }
-      details.set(items);
+      var estimate = [];
+      if (c.active) { estimate.push(['Sıfırlanma', clock(c.resetsAt)]); }
+      estimate.push(['Son 7 gün', tokens(c.weekTokens) + ' · ' + c.weekMessages + ' mesaj']);
+      estimate.push(['Gerçek %', 'terminalde Claude Code açıkken']);
+      details.set(estimate);
     }
 
     function renderCodex(x) {
@@ -542,6 +564,8 @@
   function slider(track, opts) {
     var dragging = false;
     var holdUntil = 0;
+    // Sürüklerken sayfa kaydırması (layout.js) devreye girmesin.
+    util.toggleClass(track, 'no-swipe', true);
 
     function valueAt(x) { return Math.round(ratioAt(track, x) * 100); }
 
@@ -624,10 +648,9 @@
     var groups = ctx.props.groups && ctx.props.groups.length ? ctx.props.groups : null;
     // Yalnız Lian Li kartı: hazır ayarlar (tüm fanları değiştirir) ve anakart "yalnız izleme" uyarısı gizli.
     var lianOnly = !!(groups && groups.length === 1 && groups[0] === 'lianli');
-    if (lianOnly) {
-      presets.style.display = 'none';
-      if (!ctx.props.label) { util.setText(parts.label, 'Lian Li'); }
-    }
+    if (lianOnly && !ctx.props.label) { util.setText(parts.label, 'Lian Li'); }
+    // Hazır ayarlar yalnız bu kartın fanlarına: Lian Li kartı → "lianli", anakart kartı → "board".
+    var presetGroup = lianOnly ? 'lianli' : (groups ? 'board' : null);
 
     function command(action, args) {
       conn.command(action, args || {}, function (result) {
@@ -658,7 +681,11 @@
       (function (preset) {
         var chip = el('div', 'w-chip', presets, preset[1]);
         util.onTap(chip, function () {
-          if (!blocked()) { command('fan.preset', { name: preset[0] }); }
+          if (!blocked()) {
+            var presetArgs = { name: preset[0] };
+            if (presetGroup) { presetArgs.group = presetGroup; }
+            command('fan.preset', presetArgs);
+          }
         });
       })(FAN_PRESETS[i]);
     }
@@ -754,6 +781,8 @@
         seen[fan.id] = true;
         var r = rowsById[fan.id] || (rowsById[fan.id] = buildRow(fan));
         r.fan = fan;
+        // Ad ayar ekranından değişebilir (fans.names).
+        util.setText(r.name, shortName(fan.name));
         r.row.style.display = '';
         util.setText(r.rpm, fan.rpm !== null && fan.rpm !== undefined ? fan.rpm + ' RPM' : '—');
         r.floor.style.width = fan.min + '%';

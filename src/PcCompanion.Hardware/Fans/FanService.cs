@@ -17,9 +17,10 @@ namespace PcCompanion.Hardware.Fans;
 /// <param name="Min">Bu başlık için izin verilen en düşük yüzde.</param>
 /// <param name="Group">"board" (anakart başlığı), "gpu" (ekran kartı) ya da "lianli" (Lian Li kablosuz fan grubu).</param>
 /// <param name="Source">Eğri modunda hangi sıcaklığı izlediği ("cpu", "gpu", "both"); seçilemiyorsa null.</param>
+/// <param name="DefaultName">Kullanıcı ad verdiyse donanımın kendi adı (ayar ekranı gösterir); vermediyse null.</param>
 public sealed record FanItem(
     string Id, string Name, double? Rpm, double? Percent, string Mode, int? Target, int Min, bool IsPump, string Group,
-    string? Source = null);
+    string? Source = null, string? DefaultName = null);
 
 /// <summary>"fans" topic'i.</summary>
 /// <param name="Controllable">Yazma mümkün mü (yönetici + PawnIO). Değilse yalnız izleme.</param>
@@ -488,6 +489,19 @@ public sealed class FanService(IEventBus bus, ISettingsStore settings, ILogger<F
         if (ExternalFans?.Invoke() is { } external)
         {
             items.AddRange(external);
+        }
+
+        // Kullanıcının verdiği adlar (settings.json → fans.names).
+        var names = settings.Get<FanOptions>("fans").Names;
+        if (names.Count > 0)
+        {
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (names.TryGetValue(items[i].Id, out var custom) && !string.IsNullOrWhiteSpace(custom))
+                {
+                    items[i] = items[i] with { Name = custom.Trim(), DefaultName = items[i].Name };
+                }
+            }
         }
 
         return new FanSnapshot(controllable, controllable ? null : NotControllableReason, _failsafe || _gpuFailsafe,

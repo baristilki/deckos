@@ -60,7 +60,9 @@
     // BIOS'a geri bırakılamayan fanların (MSI NCT6687D) sunucu kapanırken bırakılacağı yüzde.
     "shutdownPercent": 70,
     // Dönmeyen (boş) başlıkları da göster.
-    "showIdleHeaders": false
+    "showIdleHeaders": false,
+    // Fanlara kendi verdiğin adlar: fan kimliği → ad (ayar ekranından düzenlenir).
+    "names": {}
   },
 
   "lianli": {
@@ -70,7 +72,9 @@
     // L-Connect 3 alıcıyı tutuyorsa kapat (USB alıcısını aynı anda tek program kullanabilir).
     "takeOver": true,
     // Yeni fan gruplarının izleyeceği ısı: "cpu", "gpu" ya da "both".
-    "defaultSource": "both"
+    "defaultSource": "both",
+    // LCD fanların ekran parlaklığı (0–100). 0 = ekranlar kapalı.
+    "lcdBrightness": 100
   },
 
   "rgb": {

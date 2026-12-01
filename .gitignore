@@ -502,3 +502,5 @@ tools/rgb-conflicts/*.log
 config/icons/
 config/*.bak
 config/*.tmp
+!tools/claude-statusline.ps1
+!tools/make-icons.ps1

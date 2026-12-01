@@ -29,7 +29,15 @@ internal sealed class WinUsbDevice : IDisposable
         var path = DevicePaths(interfaceGuid)
             .FirstOrDefault(p => p.Contains($"pid_{productId:x4}", StringComparison.OrdinalIgnoreCase))
             ?? throw new IOException($"USB aygıtı bulunamadı (PID {productId:X4})");
+        return OpenPath(path);
+    }
 
+    /// <summary>Bir arayüz GUID'i altındaki, adında verilen "vid_xxxx" geçen tüm aygıt yolları.</summary>
+    public static IReadOnlyList<string> Paths(Guid interfaceGuid, ushort vendorId) =>
+        DevicePaths(interfaceGuid).Where(p => p.Contains($"vid_{vendorId:x4}", StringComparison.OrdinalIgnoreCase)).ToList();
+
+    public static WinUsbDevice OpenPath(string path)
+    {
         var file = CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0x40000080, IntPtr.Zero);
         if (file.IsInvalid)
         {
@@ -65,10 +73,10 @@ internal sealed class WinUsbDevice : IDisposable
     /// Tek paket okur; zaman aşımında boş döner. Tampon uç noktanın paket boyunda olmalı:
     /// daha büyük tamponla WinUSB dolmasını bekler ve zaman aşımında gelen veriyi atar (denendi).
     /// </summary>
-    public byte[] ReadPacket(uint timeoutMs)
+    public byte[] ReadPacket(uint timeoutMs, int size = PacketSize)
     {
         SetTimeout(_in, timeoutMs);
-        var buffer = new byte[PacketSize];
+        var buffer = new byte[size];
         return WinUsb_ReadPipe(_usb, _in, buffer, (uint)buffer.Length, out var read, IntPtr.Zero)
             ? buffer[..(int)read]
             : [];

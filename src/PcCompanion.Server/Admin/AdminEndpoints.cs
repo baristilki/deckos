@@ -88,7 +88,32 @@ public static partial class AdminEndpoints
             return Results.Json(new { ok = true });
         });
 
-        admin.MapGet("/settings", (AppPaths paths) => ReadJsonFile(Path.Combine(paths.ConfigDir, "settings.json")));
+        // Eski settings.json'da olmayan bölüm/alanlar varsayılandan tamamlanır: ayar ekranında hepsi görünsün.
+        admin.MapGet("/settings", (AppPaths paths) =>
+        {
+            var path = Path.Combine(paths.ConfigDir, "settings.json");
+            if (!File.Exists(path))
+            {
+                return Results.NotFound();
+            }
+
+            try
+            {
+                var user = JsonNode.Parse(File.ReadAllText(path), documentOptions: JsonFileWatcher.ParseOptions) as JsonObject ?? [];
+                var defaultsPath = Path.Combine(paths.ConfigDir, "settings.default.json");
+                if (File.Exists(defaultsPath)
+                    && JsonNode.Parse(File.ReadAllText(defaultsPath), documentOptions: JsonFileWatcher.ParseOptions) is JsonObject defaults)
+                {
+                    FillMissing(user, defaults);
+                }
+
+                return Results.Text(user.ToJsonString(WriteOptions), "application/json", Encoding.UTF8);
+            }
+            catch (JsonException ex)
+            {
+                return Problem($"settings.json bozuk (satır {ex.LineNumber + 1}): {ex.Message}");
+            }
+        });
 
         admin.MapPut("/settings", async (HttpContext context, AppPaths paths, ILoggerFactory loggers) =>
         {
@@ -204,6 +229,22 @@ public static partial class AdminEndpoints
 
         http.Response.Headers.CacheControl = "no-store";
         return await next(ctx);
+    }
+
+    /// <summary>Hedefte olmayan anahtarları kaynaktan kopyalar (nesnelerde iç içe; diziler ve değerler olduğu gibi).</summary>
+    private static void FillMissing(JsonObject target, JsonObject source)
+    {
+        foreach (var (key, value) in source)
+        {
+            if (!target.ContainsKey(key))
+            {
+                target[key] = value?.DeepClone();
+            }
+            else if (target[key] is JsonObject childTarget && value is JsonObject childSource)
+            {
+                FillMissing(childTarget, childSource);
+            }
+        }
     }
 
     private static IResult ReadJsonFile(string path)

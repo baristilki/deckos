@@ -17,6 +17,7 @@ public static class HardwareModule
         services.AddSingleton<ICommandHandler, FanCommandHandler>();
         services.AddSingleton<LianLi.LianLiFanService>();
         services.AddHostedService(sp => sp.GetRequiredService<LianLi.LianLiFanService>());
+        services.AddSingleton<Core.Lighting.IExternalLights>(sp => sp.GetRequiredService<LianLi.LianLiFanService>());
         services.AddSingleton<SensorService>();
         services.AddSingleton<IHardwareReady>(sp => sp.GetRequiredService<SensorService>());
         services.AddHostedService(sp => sp.GetRequiredService<SensorService>());

@@ -15,7 +15,18 @@ public sealed record ClaudeQuota(
     long WeekTokens,
     int WeekMessages,
     long? LastActivity,
-    string? Model);
+    string? Model,
+    ClaudeLimits? Limits = null);
+
+/// <param name="UsedPercent">0–100.</param>
+/// <param name="ResetsAt">Unix ms.</param>
+public sealed record ClaudeWindow(double UsedPercent, long? ResetsAt);
+
+/// <summary>
+/// Claude aboneliğinin gerçek limit kullanımı (Claude Code'un /usage'da gösterdiği): 5 saatlik ve haftalık %.
+/// Claude Code bunu durum satırı (statusLine) komutuna verir; tools\claude-statusline.ps1 dosyaya yazar.
+/// </summary>
+public sealed record ClaudeLimits(ClaudeWindow? FiveHour, ClaudeWindow? Week, long ObservedAt);
 
 /// <summary>
 /// ~/.claude/projects/**/*.jsonl kayıtlarını artımlı okur (her dosyada kaldığı yerden).

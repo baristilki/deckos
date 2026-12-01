@@ -273,9 +273,20 @@
         renderPages();
       };
       list.appendChild(h('li', {
-        class: i === pageIndex ? 'is-active' : '',
+        class: (i === pageIndex ? 'is-active' : '') + (p.hidden ? ' is-hidden' : ''),
         onclick: async () => { pageIndex = i; selectedId = null; renderPages(); renderPage(); renderInspector(); }
       },
+      h('label', {
+        class: 'ad-page-toggle', title: p.hidden ? 'Kapalı: tablette görünmüyor' : 'Açık: tablette görünüyor',
+        onclick: (e) => e.stopPropagation()
+      }, h('input', {
+        type: 'checkbox', checked: !p.hidden,
+        onchange: (e) => {
+          if (e.target.checked) delete p.hidden; else p.hidden = true;
+          markDirty();
+          renderPages();
+        }
+      })),
       h('span', { class: 'ad-page-name', title: p.name }, p.name || ('Sayfa ' + (i + 1))),
       h('span', { class: 'ad-page-count' }, String(p.widgets.length)),
       h('button', { class: 'ad-icon-btn', title: 'Yukarı', onclick: move(-1) }, '↑'),
@@ -1113,7 +1124,9 @@
     },
     shortcuts: { title: 'Kısayollar', desc: 'Butonların çalıştırabileceği programlar, siteler ve tuş kombinasyonları. Kaydedince hemen kullanılabilir.' },
     fans: {
-      title: 'Fanlar', desc: 'Anakart ve ekran kartı fanları.', restart: true,
+      title: 'Fanlar', desc: 'Anakart, ekran kartı ve Lian Li fanları. Kaydedince hemen uygulanır.',
+      skip: ['names'],
+      extra: (card, section) => card.appendChild(fanNamesEditor(section)),
       fields: {
         enabled: ['Fan kontrolü açık'],
         failsafeTemperature: ['CPU güvenlik ısısı (°C)', 'Bu ısıda elle ayarlı fanlar %100\'e çıkar'],
@@ -1129,15 +1142,18 @@
       }
     },
     lianli: {
-      title: 'Lian Li fanları', desc: 'Kablosuz Lian Li fanlarını L-Connect yerine PcCompanion yönetir.', restart: true,
+      title: 'Lian Li fanları', desc: 'Kablosuz Lian Li fanlarını L-Connect yerine DeckOS yönetir. Lian Li fanın yoksa kapat. Kaydedince hemen uygulanır.',
       fields: {
         enabled: ['Lian Li kontrolü açık'],
         takeOver: ['L-Connect alıcıyı tutuyorsa kapat', 'USB alıcısını aynı anda tek program kullanabilir'],
-        defaultSource: ['Yeni grupların izleyeceği ısı', '"cpu", "gpu" ya da "both" (ikisinin yükseği)']
+        defaultSource: ['Yeni grupların izleyeceği ısı', '"cpu", "gpu" ya da "both" (ikisinin yükseği)'],
+        lcdBrightness: ['LCD ekran parlaklığı (%)', '0 = LCD ekranlar kapalı, 100 = tam parlak']
       }
     },
     rgb: {
-      title: 'Işıklar (OpenRGB)', desc: 'RGB cihazları OpenRGB üzerinden yönetilir.', restart: true,
+      title: 'Işıklar (OpenRGB)', desc: 'RGB cihazları OpenRGB üzerinden yönetilir. Cihaz seçimi kaydedince hemen uygulanır.',
+      skip: ['excludeDevices'],
+      extra: (card, section) => card.appendChild(lightDevicesEditor(section)),
       fields: {
         enabled: ['Işık kontrolü açık'],
         autoStart: ['OpenRGB\'yi otomatik başlat'],
@@ -1197,16 +1213,18 @@
         h('h3', null, meta.title),
         h('p', null, (meta.desc || '') + (meta.restart ? ' Değişiklik sunucu yeniden başlayınca uygulanır.' : '')));
       if (key === 'shortcuts') card.appendChild(shortcutsEditor());
-      else if (settings[key] && typeof settings[key] === 'object' && !Array.isArray(settings[key])) card.appendChild(sectionFields(settings[key], meta.fields || {}));
+      else if (settings[key] && typeof settings[key] === 'object' && !Array.isArray(settings[key])) card.appendChild(sectionFields(settings[key], meta.fields || {}, meta.skip || []));
+      if (meta.extra) meta.extra(card, settings[key]);
       else card.appendChild(rawJson(settings, key));
       box.appendChild(card);
     }
     settingsDirty();
   }
 
-  function sectionFields(obj, fields) {
+  function sectionFields(obj, fields, skip = []) {
     const grid2 = h('div', { class: 'ad-grid2' });
-    const keys = [...Object.keys(fields).filter((k) => k in obj), ...Object.keys(obj).filter((k) => !(k in fields))];
+    const keys = [...Object.keys(fields).filter((k) => k in obj), ...Object.keys(obj).filter((k) => !(k in fields))]
+      .filter((k) => !skip.includes(k));
     for (const k of keys) {
       const [label, help, kindHint] = fields[k] || [k];
       const value = obj[k];
@@ -1249,6 +1267,66 @@
       });
     }
     return h('label', { class: 'ad-field' }, h('span', null, label), input, help ? h('small', null, help) : null);
+  }
+
+  /** Fan adları: her fan için bir kutu; boş bırakılan fan donanımın kendi adını kullanır. */
+  function fanNamesEditor(section) {
+    const GROUPS = { board: 'Anakart', gpu: 'Ekran kartı', lianli: 'Lian Li' };
+    const wrap = h('div', null, h('div', { class: 'ad-section-title', style: 'margin-top:18px' }, 'Fan adları'));
+    const body = h('div', { class: 'ad-grid2' }, h('p', { class: 'ad-help' }, 'Fan listesi yükleniyor…'));
+    wrap.appendChild(body);
+    fetch('/api/topics/fans').then((r) => r.json()).then((data) => {
+      body.innerHTML = '';
+      section.names = section.names || {};
+      for (const fan of data.fans || []) {
+        const original = fan.defaultName || fan.name;
+        body.appendChild(h('label', { class: 'ad-field' },
+          h('span', null, `${GROUPS[fan.group] || fan.group} · ${original}`),
+          h('input', {
+            type: 'text', value: section.names[fan.id] || '', placeholder: original,
+            oninput: (e) => {
+              const v = e.target.value.trim();
+              if (v) section.names[fan.id] = v; else delete section.names[fan.id];
+              settingsDirty();
+            }
+          })));
+      }
+      if (!(data.fans || []).length) body.appendChild(h('p', { class: 'ad-help' }, 'Şu an listelenen fan yok.'));
+    }).catch(() => { body.innerHTML = ''; body.appendChild(h('p', { class: 'ad-help' }, 'Fan listesi alınamadı.')); });
+    return wrap;
+  }
+
+  /**
+   * Hangi ışıklı cihazı PcCompanion yönetsin: işareti kaldırılan cihaz (ör. MSI kullanmayan biri için anakart)
+   * Işıklar sayfasında görünmez ve ona hiç komut gitmez (settings.json → rgb.excludeDevices, tam ad).
+   */
+  function lightDevicesEditor(section) {
+    const TYPES = { Dram: 'RAM', Gpu: 'Ekran kartı', Mouse: 'Fare', Keyboard: 'Klavye', Motherboard: 'Anakart', LedStrip: 'Şerit', Cooler: 'Soğutucu', Headset: 'Kulaklık' };
+    const wrap = h('div', null, h('div', { class: 'ad-section-title', style: 'margin-top:18px' }, 'Yönetilen cihazlar'));
+    const body = h('div', { class: 'ad-grid2' }, h('p', { class: 'ad-help' }, 'Cihaz listesi yükleniyor…'));
+    wrap.appendChild(body);
+    fetch('/api/topics/rgb').then((r) => r.json()).then((data) => {
+      body.innerHTML = '';
+      section.excludeDevices = section.excludeDevices || [];
+      const all = [...(data.devices || []).map((d) => ({ name: d.name, type: d.type })),
+        ...(data.hidden || []).map((name) => ({ name, type: null }))];
+      for (const d of all) {
+        body.appendChild(h('label', { class: 'ad-check' },
+          h('input', {
+            type: 'checkbox', checked: !section.excludeDevices.includes(d.name),
+            onchange: (e) => {
+              const list = section.excludeDevices.filter((x) => x !== d.name);
+              if (!e.target.checked) list.push(d.name);
+              section.excludeDevices = list;
+              settingsDirty();
+            }
+          }),
+          h('span', null, d.name, d.type ? h('small', { class: 'ad-help', style: 'margin-top:2px' }, TYPES[d.type] || d.type) : null)));
+      }
+      // Ada göre kısmi eşleşmeyle eklenmiş eski kayıtlar (ör. "G502") listede görünmez ama korunur.
+      if (!all.length) body.appendChild(h('p', { class: 'ad-help' }, data.connected ? 'Işıklı cihaz bulunamadı.' : 'OpenRGB bağlı değil.'));
+    }).catch(() => { body.innerHTML = ''; body.appendChild(h('p', { class: 'ad-help' }, 'Cihaz listesi alınamadı.')); });
+    return wrap;
   }
 
   function rawJson(parent, key) {

@@ -69,6 +69,18 @@ var app = builder.Build();
 
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15) });
 
+// Ana ekran ikonu teşhisi: iPad'in hangi ikonu istediği ve sonuç (iOS çekemezse ekran görüntüsü koyar).
+app.Use(async (context, next) =>
+{
+    await next();
+    var path = context.Request.Path.Value ?? "";
+    if (path.Contains("touch-icon", StringComparison.OrdinalIgnoreCase) || path.EndsWith("manifest.json", StringComparison.OrdinalIgnoreCase))
+    {
+        app.Logger.LogInformation("İkon isteği {Path} → {Status} ({Agent})", path, context.Response.StatusCode,
+            context.Request.Headers.UserAgent.ToString() is { Length: > 60 } ua ? ua[..60] : context.Request.Headers.UserAgent.ToString());
+    }
+});
+
 var webRoot = paths.WebRoot;
 if (webRoot is not null)
 {

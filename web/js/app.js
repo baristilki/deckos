@@ -39,8 +39,15 @@
 
   // iOS'ta sayfanın "lastik" gibi kaymasını engelle; uygulama tam ekran bir panel.
   // Eşleştirme diyaloğundaki metin kutuları hariç (imleç taşıma vb. çalışsın).
+  // Kaydırılabilir alanlar ("is-scroll": ışık listesi vb.) içerik taşıyorsa serbest; geri kalan her şey sabit.
   util.on(document, 'touchmove', function (e) {
     if (e.target && e.target.tagName === 'INPUT') { return; }
+    for (var node = e.target; node && node !== document.body; node = node.parentNode) {
+      if (typeof node.className === 'string' && /(^|\s)is-scroll(\s|$)/.test(node.className)
+          && node.scrollHeight > node.clientHeight + 1) {
+        return;
+      }
+    }
     if (e.cancelable) { e.preventDefault(); }
   }, false);
 

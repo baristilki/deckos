@@ -37,6 +37,8 @@ public sealed class AiQuotaService(IEventBus bus, ISettingsStore settings, ILogg
                 if (_claude.Exists(claudeDir))
                 {
                     claude = await Task.Run(() => _claude.Scan(claudeDir, options.ClaudeBlockTokenLimit, now), stoppingToken);
+                    var limitsFile = Environment.ExpandEnvironmentVariables(options.ClaudeUsageFile);
+                    claude = claude with { Limits = ClaudeLimitsReader.Read(limitsFile, now) };
                 }
 
                 var codexDir = Environment.ExpandEnvironmentVariables(options.CodexDir);

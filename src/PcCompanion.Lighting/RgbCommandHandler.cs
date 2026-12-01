@@ -6,7 +6,8 @@ namespace PcCompanion.Lighting;
 /// <summary>
 /// Tüm komutlarda isteğe bağlı "device" (cihaz adı); verilmezse tüm cihazlar.
 /// rgb.color {hex} | rgb.brightness {value 5-100} | rgb.effect {name: "static" ya da cihazın mod adı}
-/// rgb.power {on?: bool — yoksa tersine çevir} | rgb.off | rgb.on
+/// rgb.power {on?: bool — yoksa tersine çevir} | rgb.off | rgb.on | rgb.speed {value: 0,25–4} (yazılım efektleri, tüm cihazlar)
+/// rgb.link {device, linked} — cihaz "Tümü" komutlarını izlesin mi (kilit)
 /// </summary>
 public sealed class RgbCommandHandler(RgbService rgb) : ICommandHandler
 {
@@ -40,6 +41,13 @@ public sealed class RgbCommandHandler(RgbService rgb) : ICommandHandler
                 break;
             case "rgb.on":
                 error = await rgb.SetPowerAsync(true, device);
+                break;
+            case "rgb.link" when device is not null && args.TryGetProperty("linked", out var lk)
+                                 && lk.ValueKind is JsonValueKind.True or JsonValueKind.False:
+                error = await rgb.SetLinkedAsync(device, lk.GetBoolean());
+                break;
+            case "rgb.speed" when args.ValueKind == JsonValueKind.Object && args.TryGetProperty("value", out var sp) && sp.TryGetDouble(out var speed):
+                error = await rgb.SetSpeedAsync(speed); // tüm cihazlar (senkron kalsınlar)
                 break;
             case "rgb.color" or "rgb.brightness" or "rgb.effect":
                 return CommandResult.Fail("bad_args", "Eksik veya hatalı parametre.");

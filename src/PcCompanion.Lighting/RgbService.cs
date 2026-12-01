@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenRGB.NET;
 using PcCompanion.Core.Hardware;
+using PcCompanion.Core.Lighting;
 using PcCompanion.Core.Messaging;
 using PcCompanion.Core.Settings;
 
@@ -24,7 +25,8 @@ public sealed record RgbDevice(
     string Color,
     int Brightness,
     string Effect,
-    IReadOnlyList<RgbEffect> Effects);
+    IReadOnlyList<RgbEffect> Effects,
+    bool Linked = true);
 
 /// <summary>"rgb" topic'i. On/Color/Brightness/Effect: ilk cihazın durumu (geriye uyumluluk ve "Tümü" görünümü).</summary>
 public sealed record RgbSnapshot(
@@ -35,7 +37,9 @@ public sealed record RgbSnapshot(
     int Brightness,
     string Effect,
     IReadOnlyList<RgbEffect> Effects,
-    IReadOnlyList<RgbDevice> Devices);
+    IReadOnlyList<RgbDevice> Devices,
+    IReadOnlyList<string>? Hidden = null,
+    double Speed = 1);
 
 /// <summary>
 /// OpenRGB SDK üzerinden RGB cihazlarını cihaz bazında yönetir: her cihazın kendi açık/kapalı, renk, parlaklık
@@ -52,10 +56,88 @@ public sealed class RgbService(
     ISettingsStore settings,
     IStateStore state,
     IHardwareReady hardware,
+    IEnumerable<IExternalLights> externalSources,
     ILogger<RgbService> logger) : BackgroundService
 {
     public const string Topic = "rgb";
     private const string StateKey = "rgb";
+
+    // ------------------------------------------------------------------ OpenRGB dışı ışıklar (Lian Li)
+
+    private readonly IExternalLights[] _externals = externalSources.ToArray();
+    private readonly HashSet<string> _restoredExternal = new(StringComparer.Ordinal);
+
+    private IEnumerable<(IExternalLights Source, ExternalLight Light)> ExternalLights() =>
+        _externals.SelectMany(src => src.Lights.Select(l => (src, l)));
+
+    private bool VisibleName(string name)
+    {
+        var exclude = settings.Get<RgbOptions>("rgb").ExcludeDevices;
+        return !exclude.Any(x => name.Contains(x, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private LightState StateOf(string name)
+    {
+        _states ??= new Dictionary<string, LightState>();
+        if (!_states.TryGetValue(name, out var s))
+        {
+            s = new LightState();
+            _states[name] = s;
+        }
+
+        return s;
+    }
+
+    /// <summary>Donanım efekti adı → en yakın yazılım efekti (Lian Li yalnız yazılım efekti oynatır).</summary>
+    private static string? SoftwareFor(string effect)
+    {
+        if (string.Equals(effect, "static", StringComparison.OrdinalIgnoreCase))
+        {
+            return "static";
+        }
+
+        if (IsSoftware(effect))
+        {
+            return SoftwareEffects.ContainsKey(effect) ? effect.ToLowerInvariant() : null;
+        }
+
+        var candidates = Aliases.TryGetValue(effect, out var alias) ? alias : [effect];
+        foreach (var (sw, names) in SoftwareFallback)
+        {
+            if (names.Any(n => candidates.Contains(n, StringComparer.OrdinalIgnoreCase)))
+            {
+                return sw;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Kayıtlı ayarı yeni görünen Lian Li ışıklarına uygular (bilgisayar açılışında).</summary>
+    private void RestoreExternals()
+    {
+        lock (_restoredExternal)
+        {
+            RestoreExternalsLocked();
+        }
+    }
+
+    private void RestoreExternalsLocked()
+    {
+        foreach (var (source, light) in ExternalLights())
+        {
+            if (!VisibleName(light.Name) || !_restoredExternal.Add(light.Name))
+            {
+                continue;
+            }
+
+            if (_states is not null && _states.TryGetValue(light.Name, out var s))
+            {
+                source.Apply(light.Name, s.On, s.Color, s.Brightness, s.Effect, _speed);
+                logger.LogInformation("{Device}: kayıtlı ışık ayarı uygulandı", light.Name);
+            }
+        }
+    }
 
     // Efekt olarak sunulmayan modlar: kapatma ve doğrudan renk zaten ayrı düğmeler.
     private static readonly HashSet<string> NonEffectModes = new(StringComparer.OrdinalIgnoreCase)
@@ -100,19 +182,99 @@ public sealed class RgbService(
         device.Location.StartsWith("I2C", StringComparison.OrdinalIgnoreCase)
         || device.Location.StartsWith("SMBus", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Yazılım efekti hiç gönderilmeyen cihaz: ekran kartı (I2C üzerinden sürekli yazmak oyunda takılma yapabilir) —
+    /// en yakın donanım efektine geçer. RAM de yavaş veriyolunda ama kare hızı sınırlanarak (10/sn) yazılım
+    /// efektine katılır: iki çubuk da aynı efekti ve diğer cihazlarla aynı senkronu alır.
+    /// </summary>
+    private static bool NoSoftware(Device device) => SlowBus(device) && device.Type != DeviceType.Dram;
+
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private OpenRgbModeWriter? _modes;
+
+    /// <summary>Mod (efekt) değiştirici: OpenRGB.NET UpdateMode hatalı (bkz. OpenRgbModeWriter).</summary>
+    private OpenRgbModeWriter Modes
+    {
+        get
+        {
+            var options = settings.Get<RgbOptions>("rgb");
+            return _modes ??= new OpenRgbModeWriter(options.Host, options.Port);
+        }
+    }
     private OpenRgbClient? _client;
     private Process? _startedProcess;
     private Device[] _devices = [];
     private string? _reason = "Bağlanıyor";
     private Dictionary<string, LightState>? _states;
 
+    /// <summary>Tüm yazılım efektlerinin hız çarpanı (Yavaş 0,5 · Normal 1 · Hızlı 2 · Çok hızlı 3). state.json → "rgbSpeed".</summary>
+    private double _speed = 1;
+
+    private const string SpeedKey = "rgbSpeed";
+
+    public sealed class SpeedState
+    {
+        public double Value { get; set; } = 1;
+    }
+
+    /// <summary>Cihazın "Tümü" kilidi: bağlıysa Tümü komutları ona da uygulanır.</summary>
+    public async Task<string?> SetLinkedAsync(string device, bool linked)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            StateOf(device).Linked = linked;
+            state.Set(StateKey, _states!);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        Publish();
+        return null;
+    }
+
+    /// <summary>Efekt hızı (tüm cihazlar birlikte: senkron kalsınlar diye cihaz başına değil).</summary>
+    public async Task<string?> SetSpeedAsync(double speed)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            _speed = Math.Clamp(speed, 0.25, 4);
+            state.Set(SpeedKey, new SpeedState { Value = _speed });
+            foreach (var (source, light) in ExternalLights())
+            {
+                if (VisibleName(light.Name) && _states is not null && _states.TryGetValue(light.Name, out var s))
+                {
+                    source.Apply(light.Name, s.On, s.Color, s.Brightness, s.Effect, _speed);
+                }
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        Publish();
+        return null;
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await Task.Yield();
         _states = state.Get<Dictionary<string, LightState>>(StateKey) ?? new Dictionary<string, LightState>();
+        _speed = Math.Clamp(state.Get<SpeedState>(SpeedKey)?.Value ?? 1, 0.25, 4);
         var startAttempted = false;
         _ = Task.Run(() => AnimateAsync(stoppingToken), stoppingToken);
+        foreach (var source in _externals)
+        {
+            source.Changed += () =>
+            {
+                RestoreExternals();
+                Publish();
+            };
+        }
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -139,6 +301,7 @@ public sealed class RgbService(
             }
 
             StopConflictingApps(options);
+            RestoreExternals();
             if (_client is { Connected: true })
             {
                 await PrepareDevicesAsync(options);
@@ -226,7 +389,7 @@ public sealed class RgbService(
                 if (_states is not null && _states.TryGetValue(device.Name, out var saved))
                 {
                     // Eski kayıt: yavaş veriyolundaki cihazda yazılım efekti → en yakın donanım efekti.
-                    if (IsSoftware(saved.Effect) && SlowBus(device))
+                    if (IsSoftware(saved.Effect) && NoSoftware(device))
                     {
                         saved.Effect = (SoftwareFallback.TryGetValue(saved.Effect, out var names)
                             ? FindMode(device, names)?.Name : null) ?? "static";
@@ -325,9 +488,29 @@ public sealed class RgbService(
         }
 
         return null;
+    }, (name, s) =>
+    {
+        if (!TryParseHex(hex, out _, out _, out _))
+        {
+            return "Geçersiz renk";
+        }
+
+        s.Color = "#" + hex.TrimStart('#').ToLowerInvariant();
+        s.On = true;
+        if (IsSoftware(s.Effect) && !SoftwareEffects.GetValueOrDefault(s.Effect))
+        {
+            s.Effect = "static";
+        }
+
+        return null;
     });
 
     public Task<string?> SetBrightnessAsync(int percent, string? device) => Run(device, (_, s) =>
+    {
+        s.Brightness = Math.Clamp(percent, 5, 100);
+        s.On = true;
+        return null;
+    }, (_, s) =>
     {
         s.Brightness = Math.Clamp(percent, 5, 100);
         s.On = true;
@@ -340,7 +523,7 @@ public sealed class RgbService(
         {
             s.Effect = "static";
         }
-        else if (IsSoftware(effect) && SlowBus(d))
+        else if (IsSoftware(effect) && NoSoftware(d))
         {
             var fallback = SoftwareFallback.TryGetValue(effect, out var names) ? FindMode(d, names)?.Name : null;
             if (fallback is null && device is not null)
@@ -381,6 +564,18 @@ public sealed class RgbService(
 
         s.On = true;
         return null;
+    }, (name, s) =>
+    {
+        // Lian Li yalnız yazılım efektleri oynatır: donanım efekti adı en yakın karşılığına çevrilir.
+        var sw = SoftwareFor(effect);
+        if (sw is null && device is not null)
+        {
+            return $"{name} bu efekti desteklemiyor";
+        }
+
+        s.Effect = sw ?? "static";
+        s.On = true;
+        return null;
     });
 
     public Task<string?> SetPowerAsync(bool? on, string? device)
@@ -389,10 +584,15 @@ public sealed class RgbService(
         bool? target = on;
         if (target is null && device is null)
         {
-            target = !_devices.Any(d => Visible(d) && StateOf(d).On);
+            target = !(_devices.Any(d => Visible(d) && StateOf(d).Linked && StateOf(d).On)
+                       || ExternalLights().Any(x => VisibleName(x.Light.Name) && StateOf(x.Light.Name).Linked && StateOf(x.Light.Name).On));
         }
 
         return Run(device, (_, s) =>
+        {
+            s.On = target ?? !s.On;
+            return null;
+        }, (_, s) =>
         {
             s.On = target ?? !s.On;
             return null;
@@ -402,22 +602,47 @@ public sealed class RgbService(
     // ------------------------------------------------------------------ uygulama
 
     /// <summary>Hedef cihazların durumunu değiştirir, ışığa uygular, kaydeder ve yayınlar.</summary>
-    private async Task<string?> Run(string? deviceName, Func<Device, LightState, string?> change)
+    private async Task<string?> Run(
+        string? deviceName,
+        Func<Device, LightState, string?> change,
+        Func<string, LightState, string?> externalChange)
     {
         await _gate.WaitAsync();
         try
         {
-            if (_client is not { Connected: true })
+            var externals = ExternalLights()
+                .Where(x => VisibleName(x.Light.Name)
+                            && (deviceName is null
+                                ? StateOf(x.Light.Name).Linked
+                                : string.Equals(x.Light.Name, deviceName, StringComparison.Ordinal)))
+                .ToList();
+            if (_client is not { Connected: true } && externals.Count == 0)
             {
                 return _reason ?? "OpenRGB'ye bağlı değil";
             }
 
-            var targets = _devices.Where(d => Visible(d)
-                                              && (deviceName is null || string.Equals(d.Name, deviceName, StringComparison.Ordinal)))
-                .ToList();
-            if (targets.Count == 0)
+            var targets = _client is { Connected: true }
+                ? _devices.Where(d => Visible(d)
+                                      && (deviceName is null
+                                          ? StateOf(d).Linked // "Tümü" yalnız kilitli (bağlı) cihazlara gider
+                                          : string.Equals(d.Name, deviceName, StringComparison.Ordinal)))
+                    .ToList()
+                : [];
+            if (targets.Count == 0 && externals.Count == 0)
             {
                 return deviceName is null ? "Kontrol edilecek ışıklı cihaz yok" : $"Cihaz bulunamadı: {deviceName}";
+            }
+
+            foreach (var (source, light) in externals)
+            {
+                var s = StateOf(light.Name);
+                var error = externalChange(light.Name, s);
+                if (error is not null)
+                {
+                    return error;
+                }
+
+                source.Apply(light.Name, s.On, s.Color, s.Brightness, s.Effect, _speed);
             }
 
             foreach (var device in targets)
@@ -466,7 +691,7 @@ public sealed class RgbService(
             // Cihazın kendi "Off" modu varsa onu kullan, yoksa siyah.
             if (FindMode(device, ["Off"]) is { } off)
             {
-                client.UpdateMode(device.Index, off.Index, null, null, null);
+                Modes.UpdateMode(device.Index, off, null);
             }
             else
             {
@@ -493,7 +718,7 @@ public sealed class RgbService(
                 colors = Enumerable.Repeat(color, ModeColorCount(mode)).ToArray();
             }
 
-            client.UpdateMode(device.Index, mode.Index, null, null, colors);
+            Modes.UpdateMode(device.Index, mode, colors);
             return;
         }
 
@@ -511,8 +736,7 @@ public sealed class RgbService(
         }
         else
         {
-            client.UpdateMode(device.Index, direct.Index, null, null,
-                direct.ColorMode == ColorMode.ModeSpecific && direct.ColorMax > 0
+            Modes.UpdateMode(device.Index, direct, direct.ColorMode == ColorMode.ModeSpecific && direct.ColorMax > 0
                     ? Enumerable.Repeat(color, ModeColorCount(direct)).ToArray()
                     : null);
         }
@@ -522,7 +746,7 @@ public sealed class RgbService(
 
     /// <summary>Yazılım efekti çizilebilir mi: doğrudan LED modu olan, hızlı veriyolundaki (USB/HID) cihaz.</summary>
     private static bool HasDirect(Device device) =>
-        !SlowBus(device) && device.Modes.Any(m => string.Equals(m.Name, "Direct", StringComparison.OrdinalIgnoreCase)
+        !NoSoftware(device) && device.Modes.Any(m => string.Equals(m.Name, "Direct", StringComparison.OrdinalIgnoreCase)
                               && m.ColorMode == ColorMode.PerLed);
 
     private readonly Dictionary<string, Task> _animators = new(StringComparer.Ordinal);
@@ -564,6 +788,9 @@ public sealed class RgbService(
         using var client = new OpenRgbClient(options.Host, options.Port, "PcCompanion efekt: " + name);
         var frameTime = Stopwatch.StartNew();
         var slowLogged = false;
+        var frames = 0;
+        var statTime = Stopwatch.StartNew();
+        logger.LogDebug("{Device}: yazılım efekti çizici başladı", name);
         try
         {
             while (!ct.IsCancellationRequested && Animated(name) && _client is { Connected: true })
@@ -575,10 +802,17 @@ public sealed class RgbService(
                 }
 
                 frameTime.Restart();
-                client.UpdateLeds(device.Index, Frame(device, s, _effectClock.Elapsed.TotalSeconds));
+                client.UpdateLeds(device.Index, Frame(device, s, EffectTime()));
                 // Gidiş-dönüş: OpenRGB bu bağlantının isteklerini sırayla işler; yanıt gelince kare cihaza yazılmıştır.
                 client.GetControllerCount();
                 var spent = frameTime.Elapsed;
+                frames++;
+                if (statTime.Elapsed > TimeSpan.FromSeconds(20))
+                {
+                    logger.LogDebug("{Device}: {Fps:F1} kare/sn çiziliyor (kare {Ms:F1} ms)", name, frames / statTime.Elapsed.TotalSeconds, spent.TotalMilliseconds);
+                    frames = 0;
+                    statTime.Restart();
+                }
                 if (spent > TimeSpan.FromMilliseconds(200) && !slowLogged)
                 {
                     slowLogged = true;
@@ -586,7 +820,10 @@ public sealed class RgbService(
                 }
 
                 // En fazla ~25 kare/sn; cihaz daha yavaşsa beklemeden sıradakine geçer.
-                var rest = TimeSpan.FromMilliseconds(40) - spent;
+                // ~50 kare/sn. OpenRGB cihaza kendi hızında yazar (anakart ~5,6/sn, RAM ~4/sn — LED sayısından bağımsız,
+                // ölçüldü) ve arada gelen kareleri atlar: veriyoluna ek yük yok. Sık göndermenin faydası: cihaz her
+                // yazışta en güncel kareyi alır, adımlar eşit aralıklı olur (seyrek gönderince donar gibi görünüyordu).
+                var rest = TimeSpan.FromMilliseconds(20) - spent;
                 if (rest > TimeSpan.Zero)
                 {
                     await Task.Delay(rest, ct);
@@ -598,7 +835,7 @@ public sealed class RgbService(
         }
         catch (Exception ex)
         {
-            logger.LogDebug("{Device}: yazılım efekti durdu: {Message}", name, ex.Message);
+            logger.LogInformation("{Device}: yazılım efekti durdu: {Message}", name, ex.Message);
         }
 
         // Efekt kapatıldıysa son karemiz yeni ayarın (ör. sabit renk) üstüne yazılmış olabilir: yeniden uygula.
@@ -624,11 +861,15 @@ public sealed class RgbService(
         }
     }
 
-    /// <summary>Bir karenin LED renkleri. Konum, cihazın bölgesi içindeki sıradır (her ARGB çıkışı baştan başlar).</summary>
-    private static Color[] Frame(Device device, LightState s, double t)
+    /// <summary>
+    /// Bir karenin LED renkleri: Lian Li fanlarıyla aynı formül (LightEffects) ve aynı saat (EffectTime) — cihazlar
+    /// senkron. Konum, cihazın bölgesi içindeki sıradır (her ARGB çıkışı baştan başlar).
+    /// </summary>
+    private Color[] Frame(Device device, LightState s, double t)
     {
         TryParseHex(s.Color, out var r, out var g, out var b);
         var scale = s.Brightness / 100.0;
+        var phase = Phase(s.Effect, t);
         var colors = new Color[device.Leds.Length];
         var led = 0;
         var zones = device.Zones.Length > 0 ? device.Zones.Select(z => (int)z.LedCount).ToArray() : [colors.Length];
@@ -636,41 +877,36 @@ public sealed class RgbService(
         {
             for (var i = 0; i < count && led < colors.Length; i++, led++)
             {
-                colors[led] = s.Effect switch
-                {
-                    // 4 sn'lik yumuşak nefes, tamamen sönmez (%8).
-                    "sw:breathing" => Scale(r, g, b, scale * (0.08 + 0.92 * (0.5 - 0.5 * Math.Cos(t * Math.PI / 2)))),
-                    // Tüm LED'ler aynı renk, 12 sn'de tam tur.
-                    "sw:spectrum" => Hsv(t * 30, scale),
-                    // Kayan gökkuşağı: her 30 LED'de bir tam renk turu.
-                    "sw:rainbow" => Hsv(t * 90 + i * 12, scale),
-                    // Seçili renkte kayan dalga.
-                    "sw:wave" => Scale(r, g, b, scale * (0.15 + 0.85 * (0.5 + 0.5 * Math.Sin(t * 3 - i * 0.35)))),
-                    _ => Scale(r, g, b, scale),
-                };
+                var c = LightEffects.Color(s.Effect, r, g, b, scale, i, phase);
+                colors[led] = new Color((byte)Math.Clamp(c.R, 0, 255), (byte)Math.Clamp(c.G, 0, 255), (byte)Math.Clamp(c.B, 0, 255));
             }
         }
 
         return colors;
     }
 
-    private static Color Scale(byte r, byte g, byte b, double k) =>
-        new((byte)(r * k), (byte)(g * k), (byte)(b * k));
-
-    private static Color Hsv(double hue, double value)
+    /// <summary>Efektin evresi (0–1): ortak saat × hız / dönüş süresi.</summary>
+    private double Phase(string effect, double t)
     {
-        hue = ((hue % 360) + 360) % 360;
-        var x = 1 - Math.Abs(hue / 60 % 2 - 1);
-        var (r, g, b) = (int)(hue / 60) switch
+        var turns = t * _speed / LightEffects.PeriodSeconds(effect);
+        return turns - Math.Floor(turns);
+    }
+
+    /// <summary>
+    /// Efekt saati (saniye): Lian Li ana alıcısının RGB saati varsa o (fanlar karelerini ondan seçer: hepsi aynı
+    /// anda aynı renkte), yoksa sunucunun kendi saati.
+    /// </summary>
+    private double EffectTime()
+    {
+        foreach (var source in _externals)
         {
-            0 => (1.0, x, 0.0),
-            1 => (x, 1.0, 0.0),
-            2 => (0.0, 1.0, x),
-            3 => (0.0, x, 1.0),
-            4 => (x, 0.0, 1.0),
-            _ => (1.0, 0.0, x),
-        };
-        return new Color((byte)(r * 255 * value), (byte)(g * 255 * value), (byte)(b * 255 * value));
+            if (source.EffectClockSeconds is { } seconds)
+            {
+                return seconds;
+            }
+        }
+
+        return _effectClock.Elapsed.TotalSeconds;
     }
 
     private static int ModeColorCount(Mode mode) =>
@@ -859,8 +1095,17 @@ public sealed class RgbService(
                 .Prepend(new RgbEffect("static", 1, true))
                 .Concat(HasDirect(d) ? SoftwareEffects.Select(e => new RgbEffect(e.Key, 1, e.Value)) : [])
                 .ToArray();
-            return new RgbDevice(d.Index, d.Name, d.Type.ToString(), d.Leds.Length, s.On, s.Color, s.Brightness, s.Effect, effects);
-        }).ToArray();
+            return new RgbDevice(d.Index, d.Name, d.Type.ToString(), d.Leds.Length, s.On, s.Color, s.Brightness, s.Effect, effects, s.Linked);
+        }).ToList();
+
+        // Lian Li gibi OpenRGB dışı ışıklar: yalnız sabit + yazılım efektleri (fan animasyonu kendisi oynatır).
+        var externals = ExternalLights().Where(x => VisibleName(x.Light.Name)).Select(x => x.Light).ToList();
+        var softwareOnly = SoftwareEffects.Select(e => new RgbEffect(e.Key, 1, e.Value)).Prepend(new RgbEffect("static", 1, true)).ToArray();
+        foreach (var light in externals)
+        {
+            var s = StateOf(light.Name);
+            devices.Add(new RgbDevice(-1, light.Name, light.Type, light.Leds, s.On, s.Color, s.Brightness, s.Effect, softwareOnly, s.Linked));
+        }
 
         // Tüm cihazların efektlerinin birleşimi: en çok cihazın desteklediği önce.
         var union = visible
@@ -868,23 +1113,29 @@ public sealed class RgbService(
             .GroupBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
             .Select(g => new RgbEffect(g.First().Name, g.Count(), g.Any(UsesColor)))
             .Concat(SoftwareEffects
-                .Select(e => new RgbEffect(e.Key, visible.Count(HasDirect), e.Value))
+                .Select(e => new RgbEffect(e.Key, visible.Count(HasDirect) + externals.Count, e.Value))
                 .Where(e => e.Devices > 0))
             .OrderByDescending(e => e.Devices)
             .ThenBy(e => e.Name, StringComparer.Ordinal)
-            .Prepend(new RgbEffect("static", visible.Length, true))
+            .Prepend(new RgbEffect("static", visible.Length + externals.Count, true))
             .ToArray();
 
+        var connected = _client is { Connected: true } || externals.Count > 0;
         var first = devices.FirstOrDefault();
         bus.PublishState(Topic, new RgbSnapshot(
-            _client is { Connected: true },
-            _client is { Connected: true } ? null : _reason,
+            connected,
+            connected ? null : _reason,
             devices.Any(d => d.On),
             first?.Color ?? "#ffffff",
             first?.Brightness ?? 100,
             first?.Effect ?? "static",
             union,
-            devices));
+            devices,
+            // Ayarlardan kapatılan (excludeDevices) ışıklı cihazlar: ayar ekranı yeniden açabilsin diye.
+            _devices.Where(d => d.Leds.Length > 0 && !Visible(d)).Select(d => d.Name)
+                .Concat(ExternalLights().Where(x => !VisibleName(x.Light.Name)).Select(x => x.Light.Name))
+                .ToArray(),
+            _speed));
     }
 
     private static bool TryParseHex(string hex, out byte r, out byte g, out byte b)
@@ -923,5 +1174,8 @@ public sealed class RgbService(
         public int Brightness { get; set; } = 100;
 
         public string Effect { get; set; } = "static";
+
+        /// <summary>"Tümü" komutlarını izlesin mi (kilit). Kapalıysa yalnız kendisi seçilince değişir.</summary>
+        public bool Linked { get; set; } = true;
     }
 }

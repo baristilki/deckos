@@ -1,0 +1,16 @@
+{
+  "name": "DeckOS",
+  "short_name": "DeckOS",
+  "description": "Bilgisayarını tablet ve telefondan izle ve kontrol et",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07090d",
+  "theme_color": "#07090d",
+  "icons": [
+    { "src": "brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "brand/deckos.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

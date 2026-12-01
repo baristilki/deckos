@@ -918,3 +918,42 @@ body.admin {
   gap: 8px;
   margin-top: 16px;
 }
+
+/* ---------------------------------------------------------------- sayfa aç/kapat */
+
+.ad-page-toggle {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.ad-page-toggle input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.ad-pages li.is-hidden .ad-page-name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* ---------------------------------------------------------------- marka */
+
+.ad-logo {
+  width: 26px;
+  height: 26px;
+}
+
+.ad-brand {
+  gap: 9px;
+  font-size: 16px;
+  letter-spacing: 0.01em;
+}
+
+.ad-brand-os {
+  margin-left: -9px;
+  color: #9cbcff;
+  font-weight: 700;
+}

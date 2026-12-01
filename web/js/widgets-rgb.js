@@ -22,7 +22,8 @@
     Keyboard: ['Klavye', 'keyboard'],
     Motherboard: ['Anakart', 'board'],
     Ledstrip: ['Şerit', 'link'],
-    Cooler: ['Soğutucu', 'activity']
+    Cooler: ['Soğutucu', 'activity'],
+    Fan: ['Fan', 'fan']
   };
 
   // OpenRGB mod adları → Türkçe. Listede olmayan ad olduğu gibi gösterilir.
@@ -58,7 +59,7 @@
   /** "G512 RGB MECHANICAL GAMING KEYBOARD" gibi uzun adları kısalt. */
   function shortModel(name) {
     return name.replace(/\s*(RGB\s+)?MECHANICAL GAMING KEYBOARD/i, '').replace(/\s+DRAM$/i, '')
-      .replace(/^EVGA GeForce /i, '').replace(/^NVIDIA GeForce /i, '');
+      .replace(/^EVGA GeForce /i, '').replace(/^NVIDIA GeForce /i, '').replace(/^Lian Li /, '');
   }
 
   PC.widgets.register('rgb', function (ctx) {
@@ -71,8 +72,9 @@
     var alert = el('div', 'w-fans-alert', root);
 
     var body = el('div', 'w-rgb2-body', root);
-    var listCol = el('div', 'w-rgb2-list', body);
-    var ctrlCol = el('div', 'w-rgb2-controls', body);
+    // Cihaz listesi ve ayarlar sığmazsa dokunarak kaydırılır (app.js "is-scroll" içindeki kaydırmaya izin verir).
+    var listCol = el('div', 'w-rgb2-list is-scroll', body);
+    var ctrlCol = el('div', 'w-rgb2-controls is-scroll', body);
 
     // ---- sağ: seçili hedefin ayarları
     var targetHead = el('div', 'w-rgb2-target', ctrlCol);
@@ -106,6 +108,22 @@
     var effectBox = el('div', 'w-rgb-effects', ctrlCol);
     var effectNote = el('div', 'w-note', ctrlCol);
 
+    // Yazılım efektlerinin (✦) hızı: tüm cihazlarda birlikte (senkron kalsınlar diye).
+    el('div', 'w-fans-group', ctrlCol, 'Efekt hızı');
+    var speedBox = el('div', 'w-rgb-effects', ctrlCol);
+    var SPEEDS = [[0.5, 'Yavaş'], [1, 'Normal'], [2, 'Hızlı'], [3, 'Çok hızlı']];
+    var speedChips = [];
+    for (var si = 0; si < SPEEDS.length; si++) {
+      (function (sp) {
+        var chip = el('div', 'w-chip', speedBox, sp[1]);
+        speedChips.push({ el: chip, value: sp[0] });
+        util.onTap(chip, function () {
+          if (!data || !data.connected) { return; }
+          conn.command('rgb.speed', { value: sp[0] }, function () {});
+        });
+      })(SPEEDS[si]);
+    }
+
     var data = null;
     var target = util.storageGet(TARGET_KEY) || '';   // '' = Tümü, yoksa cihaz adı
     var rows = {};
@@ -135,7 +153,7 @@
       var d = target ? deviceByName(target) : null;
       if (d) { return { on: d.on, color: d.color, brightness: d.brightness, effect: d.effect, effects: d.effects, total: 1 }; }
       var onCount = 0;
-      for (var i = 0; i < data.devices.length; i++) { if (data.devices[i].on) { onCount++; } }
+      for (var i = 0; i < data.devices.length; i++) { if (data.devices[i].on && data.devices[i].linked !== false) { onCount++; } }
       var first = data.devices[0] || {};
       return {
         on: onCount > 0, onCount: onCount, color: first.color, brightness: first.brightness, effect: first.effect,
@@ -178,18 +196,30 @@
       el('div', 'w-rgb2-title', text, title);
       el('div', 'w-rgb2-subtitle', text, subtitle);
       var dot = el('div', 'w-rgb2-dot', row);
+      // Zincir: cihaz "Tümü" komutlarını izlesin mi. Çözülürse yalnız kendisi seçilince değişir.
+      var link = name ? el('div', 'w-rgb2-link', row) : null;
+      if (link) { h.setIcon(link, 'link'); }
       var sw = el('div', 'w-switch', row);
       el('div', 'w-switch-knob', sw);
 
       util.onTap(row, function (e) {
-        // Anahtara dokunulduysa yalnız aç/kapat (satırı seçme).
+        // Anahtara ya da zincire dokunulduysa satırı seçme.
         var t = e && (e.target || e.srcElement);
         while (t && t !== row) {
-          if (t === sw) { return; }
+          if (t === sw || t === link) { return; }
           t = t.parentNode;
         }
         selectTarget(name);
       });
+      if (link) {
+        util.onTap(link, function () {
+          var d = deviceByName(name) || {};
+          conn.command('rgb.link', { device: name, linked: d.linked === false }, function () {});
+          if (PC.toast) {
+            PC.toast(d.linked === false ? 'Tümü\'ne bağlandı' : 'Tümü\'nden ayrıldı: yalnız kendisi seçilince değişir');
+          }
+        });
+      }
       util.onTap(sw, function () {
         if (!data || !data.connected) { command('rgb.power', {}); return; }
         var on = name ? !(deviceByName(name) || {}).on : !targetAllOn();
@@ -197,11 +227,12 @@
         if (name) { args.device = name; }
         conn.command('rgb.power', args, function () {});
       });
-      return { row: row, dot: dot, sw: sw, icon: ic };
+      return { row: row, dot: dot, sw: sw, icon: ic, link: link, subtitle: text.lastChild };
     }
 
     function targetAllOn() {
-      for (var i = 0; i < data.devices.length; i++) { if (data.devices[i].on) { return true; } }
+      // "Tümü" yalnız bağlı (zincirli) cihazlara bakar.
+      for (var i = 0; i < data.devices.length; i++) { if (data.devices[i].on && data.devices[i].linked !== false) { return true; } }
       return false;
     }
 
@@ -220,6 +251,12 @@
           color = (data.devices[0] || {}).color;
         }
         util.toggleClass(r.row, 'is-selected', name === target);
+        if (r.link) { util.toggleClass(r.link, 'is-linked', (deviceByName(name) || {}).linked !== false); }
+        if (!name) {
+          var linked = 0;
+          for (var li = 0; li < data.devices.length; li++) { if (data.devices[li].linked !== false) { linked++; } }
+          util.setText(r.subtitle, linked === data.devices.length ? data.devices.length + ' cihaz' : linked + '/' + data.devices.length + ' bağlı');
+        }
         util.toggleClass(r.sw, 'is-on', on);
         util.toggleClass(r.row, 'is-off', !on);
         r.dot.style.backgroundColor = on ? (color || '#ffffff') : 'transparent';
@@ -305,6 +342,9 @@
 
       buildList();
       updateList();
+      for (var sc = 0; sc < speedChips.length; sc++) {
+        util.toggleClass(speedChips[sc].el, 'is-active', Math.abs((data.speed || 1) - speedChips[sc].value) < 0.01);
+      }
       if (!data.devices.length) { return; }
 
       var s = targetState();
