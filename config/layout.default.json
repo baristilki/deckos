@@ -127,15 +127,9 @@
       "id": "fans",
       "name": "Fanlar",
       "widgets": [
-        { "id": "fans", "type": "fans", "x": 0, "y": 0, "w": 4, "h": 4 },
-        {
-          "id": "fans-cpu-temp", "type": "sensor", "x": 4, "y": 0, "w": 2, "h": 2,
-          "props": { "label": "CPU Isı", "sensor": { "hw": ["Cpu"], "type": "Temperature", "name": ["CPU Package", "Core (Tctl/Tdie)", "Core Max"] } }
-        },
-        {
-          "id": "fans-gpu-temp", "type": "sensor", "x": 4, "y": 2, "w": 2, "h": 2,
-          "props": { "label": "GPU Isı", "sensor": { "hw": ["GpuNvidia", "GpuAmd", "GpuIntel"], "type": "Temperature", "name": ["GPU Core", "GPU Hot Spot"] } }
-        }
+        { "id": "fans", "type": "fans", "x": 0, "y": 0, "w": 3, "h": 4, "props": { "label": "Fanlar", "groups": ["board", "gpu"] } },
+        // Lian Li kablosuz fanları (varsa): ısı kaynağı düğmeleriyle ayrı kart.
+        { "id": "fans-lianli", "type": "fans", "x": 3, "y": 0, "w": 3, "h": 4, "props": { "label": "Lian Li", "groups": ["lianli"] } }
       ]
     },
     {

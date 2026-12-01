@@ -35,7 +35,9 @@
     'Fire': 'Ateş', 'Reactive': 'Tepkili', 'Chase': 'Kovalamaca', 'Gradient': 'Geçiş', 'Dynamic': 'Dinamik',
     'Firework': 'Havai fişek', 'Flame': 'Alev', 'Fury': 'Fury', 'Prism': 'Prizma', 'Rhythm': 'Ritim',
     'Slide': 'Kayma', 'Slither': 'Yılan', 'Teleport': 'Işınlanma', 'Twilight': 'Alacakaranlık',
-    'Voltage': 'Voltaj', 'Wind': 'Rüzgâr'
+    'Voltage': 'Voltaj', 'Wind': 'Rüzgâr',
+    // Yazılım efektleri (sunucu çizer; anakart ARGB gibi kendi efekti olmayan cihazlarda da çalışır).
+    'sw:breathing': 'Nefes ✦', 'sw:spectrum': 'Spektrum ✦', 'sw:rainbow': 'Gökkuşağı ✦', 'sw:wave': 'Dalga ✦'
   };
 
   function effectName(name) { return EFFECT_NAMES[name] || name; }

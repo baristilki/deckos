@@ -1573,6 +1573,17 @@ body {
   color: #ff5c6c;
 }
 
+/* Lian Li: eğrinin izlediği sıcaklık (CPU / GPU / İkisi). Esnek boşluk (gap) iOS 9'da yok: kenar boşluğu. */
+.w-fan-sources {
+  margin-top: 0.45em;
+  white-space: nowrap;
+}
+
+.w-fan-sources .w-chip {
+  display: inline-block;
+  margin-right: 0.35em;
+}
+
 .w-fan-line {
   display: -webkit-box;
   display: -webkit-flex;

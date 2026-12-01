@@ -63,6 +63,16 @@
     "showIdleHeaders": false
   },
 
+  "lianli": {
+    // Lian Li kablosuz fanları (UNI FAN SL V3 / TL LCD Wireless) L-Connect yerine PcCompanion yönetir:
+    // Fanlar sayfasında devir, hız ve "hangi ısıya göre hızlansın" (CPU / GPU / ikisi).
+    "enabled": true,
+    // L-Connect 3 alıcıyı tutuyorsa kapat (USB alıcısını aynı anda tek program kullanabilir).
+    "takeOver": true,
+    // Yeni fan gruplarının izleyeceği ısı: "cpu", "gpu" ya da "both".
+    "defaultSource": "both"
+  },
+
   "rgb": {
     // Tüm RGB cihazları (anakart, ekran kartı, klavye, fare...) OpenRGB üzerinden.
     "enabled": true,
@@ -71,7 +81,15 @@
     // Boşsa kurulum klasörü, tools\openrgb ve Program Files\OpenRGB aranır.
     "openRgbPath": null,
     // Dokunulmayacak cihazlar (adında geçen yeterli), ör. ["G502", "G512"] — Logitech G HUB'da kalsın.
-    "excludeDevices": []
+    "excludeDevices": [],
+    // Anakart ARGB çıkışlarının LED sayısı, ör. { "JARGB 1": 40 }. OpenRGB bunları 0 LED başlatır;
+    // verilmeyen 0 LED'li çıkışlara defaultZoneLeds yazılır (fazlası zararsız). 0 = dokunma.
+    "zoneSizes": {},
+    "defaultZoneLeds": 60,
+    // Işıkları geri ezen üretici programlarını (MSI Mystic Light, Logitech G HUB) sunucu çalıştıkça kapat.
+    // Bu programlar Windows açılışında kendilerini yeniden başlatır.
+    "stopConflictingApps": false,
+    "conflictingApps": ["LEDKeeper2", "lghub_agent", "lghub_system_tray", "lghub"]
   },
 
   "ai": {

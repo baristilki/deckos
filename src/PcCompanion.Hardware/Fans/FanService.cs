@@ -15,8 +15,11 @@ namespace PcCompanion.Hardware.Fans;
 /// </param>
 /// <param name="Target">Elle ayarlanan hedef; değilse null.</param>
 /// <param name="Min">Bu başlık için izin verilen en düşük yüzde.</param>
-/// <param name="Group">"board" (anakart başlığı) ya da "gpu" (ekran kartı).</param>
-public sealed record FanItem(string Id, string Name, double? Rpm, double? Percent, string Mode, int? Target, int Min, bool IsPump, string Group);
+/// <param name="Group">"board" (anakart başlığı), "gpu" (ekran kartı) ya da "lianli" (Lian Li kablosuz fan grubu).</param>
+/// <param name="Source">Eğri modunda hangi sıcaklığı izlediği ("cpu", "gpu", "both"); seçilemiyorsa null.</param>
+public sealed record FanItem(
+    string Id, string Name, double? Rpm, double? Percent, string Mode, int? Target, int Min, bool IsPump, string Group,
+    string? Source = null);
 
 /// <summary>"fans" topic'i.</summary>
 /// <param name="Controllable">Yazma mümkün mü (yönetici + PawnIO). Değilse yalnız izleme.</param>
@@ -27,7 +30,8 @@ public sealed record FanSnapshot(
     bool Failsafe,
     double? CpuTemperature,
     double? GpuTemperature,
-    IReadOnlyList<FanItem> Fans);
+    IReadOnlyList<FanItem> Fans,
+    string? LianLiReason = null);
 
 /// <summary>
 /// Anakart fan başlıklarını (LHM SuperIO kontrolleri) yönetir.
@@ -69,6 +73,19 @@ public sealed class FanService(IEventBus bus, ISettingsStore settings, ILogger<F
     private bool _driverInstalled;
     private double? _cpuTemp;
     private double? _gpuTemp;
+
+    /// <summary>Başka denetleyicilerin fanları (Lian Li): "fans" topic'ine eklenir.</summary>
+    public Func<IReadOnlyList<FanItem>>? ExternalFans { get; set; }
+
+    /// <summary>Lian Li kontrol edilemiyorsa nedeni (topic'te "lianLiReason").</summary>
+    public Func<string?>? ExternalReason { get; set; }
+
+    public double? CpuTemp => _cpuTemp;
+
+    public double? GpuTemp => _gpuTemp;
+
+    /// <summary>CPU ya da GPU aşırı ısı korumasında mı (diğer denetleyiciler de %100'e çıkar).</summary>
+    public bool FailsafeActive => _failsafe || _gpuFailsafe;
 
     /// <summary>Sürücü durumunu bildirir (SensorService açılışta).</summary>
     public void SetDriverInstalled(bool installed) => _driverInstalled = installed;
@@ -295,7 +312,8 @@ public sealed class FanService(IEventBus bus, ISettingsStore settings, ILogger<F
     /// <summary>İki ayrı koruma: CPU ısısı anakart fanlarını, GPU ısısı ekran kartı fanlarını %100'e çıkarır.</summary>
     private void UpdateFailsafe()
     {
-        if (_targets.Count == 0 && _curve.Count == 0)
+        // Yönettiğimiz fan yoksa koruma gereksiz (BIOS kendi eğrisinde). Lian Li fanları hep bizde.
+        if (_targets.Count == 0 && _curve.Count == 0 && (ExternalFans?.Invoke().Count ?? 0) == 0)
         {
             _failsafe = _gpuFailsafe = false;
             return;
@@ -467,10 +485,16 @@ public sealed class FanService(IEventBus bus, ISettingsStore settings, ILogger<F
                 IsGpu(control) ? "gpu" : "board"));
         }
 
+        if (ExternalFans?.Invoke() is { } external)
+        {
+            items.AddRange(external);
+        }
+
         return new FanSnapshot(controllable, controllable ? null : NotControllableReason, _failsafe || _gpuFailsafe,
             _cpuTemp is { } t ? Math.Round(t, 1) : null,
             _gpuTemp is { } g ? Math.Round(g, 1) : null,
-            items);
+            items,
+            ExternalReason?.Invoke());
     }
 
     private static double? CpuTemperature(IReadOnlyList<ISensor> sensors)

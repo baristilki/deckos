@@ -5,9 +5,11 @@ namespace PcCompanion.Hardware.Fans;
 
 /// <summary>
 /// fan.set {id, percent} | fan.auto {id} | fan.preset {name: quiet|balanced|performance|max} | fan.allAuto
+/// | fan.source {id, source: cpu|gpu|both} (Lian Li: eğri hangi sıcaklığı izlesin)
 /// Komut kuyruğa girer, sensör döngüsünde (≈1 sn içinde) uygulanır; sonuç "fans" topic'inde görünür.
+/// "lianli/..." kimlikli fanlar Lian Li servisine gider (PawnIO/yönetici gerektirmez).
 /// </summary>
-public sealed class FanCommandHandler(FanService fans) : ICommandHandler
+public sealed class FanCommandHandler(FanService fans, LianLi.LianLiFanService lianLi) : ICommandHandler
 {
     private static readonly Dictionary<string, int> Presets = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -21,12 +23,52 @@ public sealed class FanCommandHandler(FanService fans) : ICommandHandler
 
     public ValueTask<CommandResult> HandleAsync(CommandRequest request, CancellationToken cancellationToken)
     {
-        if (fans.NotControllableReason is { } reason)
+        var args = request.Args;
+
+        // Lian Li fanları: anakart kontrolünden bağımsız.
+        if (TryString(args, "id", out var fanId) && lianLi.Owns(fanId))
         {
-            return Result(CommandResult.Fail("not_controllable", reason));
+            if (lianLi.Reason is { } why)
+            {
+                return Result(CommandResult.Fail("not_controllable", why));
+            }
+
+            switch (request.Action)
+            {
+                case "fan.set" when TryInt(args, "percent", out var p):
+                    lianLi.SetManual(fanId, p);
+                    return Result(CommandResult.Success());
+                case "fan.auto":
+                    lianLi.SetAuto(fanId);
+                    return Result(CommandResult.Success());
+                case "fan.source" when TryString(args, "source", out var source) && lianLi.SetSource(fanId, source):
+                    return Result(CommandResult.Success());
+                default:
+                    return Result(CommandResult.Fail("bad_args", "Eksik veya hatalı parametre."));
+            }
         }
 
-        var args = request.Args;
+        // Hazır ayarlar Lian Li gruplarına da uygulanır (anakart kontrol edilemese bile).
+        var lianLiApplied = false;
+        if (request.Action is "fan.preset" or "fan.allAuto" && lianLi.Reason is null)
+        {
+            lianLiApplied = true;
+            var name = TryString(args, "name", out var n) ? n : "auto";
+            if (request.Action == "fan.allAuto" || name.Equals("auto", StringComparison.OrdinalIgnoreCase))
+            {
+                lianLi.SetAllAuto();
+            }
+            else if (Presets.TryGetValue(name, out var lianPreset))
+            {
+                lianLi.SetAllManual(lianPreset);
+            }
+        }
+
+        if (fans.NotControllableReason is { } reason)
+        {
+            return Result(lianLiApplied ? CommandResult.Success() : CommandResult.Fail("not_controllable", reason));
+        }
+
         switch (request.Action)
         {
             case "fan.set" when TryString(args, "id", out var id) && TryInt(args, "percent", out var percent):

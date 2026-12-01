@@ -40,6 +40,42 @@
     toastTimer = setTimeout(() => { el.className = 'ad-toast'; }, kind === 'err' ? 5000 : 2600);
   }
 
+  /**
+   * Sayfa içi soru penceresi. Tarayıcının prompt()/confirm()'i bazı gömülü tarayıcılarda yok
+   * ("prompt() is not supported"), bu yüzden kendi penceremiz. withInput: metin kutusu göster.
+   * Sonuç: metin (Tamam), true (Evet) ya da null/false (Vazgeç, Esc, dışarı tıklama).
+   */
+  function dialog(message, withInput, initial) {
+    return new Promise((resolve) => {
+      const input = withInput ? h('input', { type: 'text', value: initial || '' }) : null;
+      const close = (result) => {
+        document.removeEventListener('keydown', onKey, true);
+        overlay.remove();
+        resolve(result);
+      };
+      const ok = () => close(withInput ? input.value : true);
+      const cancel = () => close(withInput ? null : false);
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel(); }
+        else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ok(); }
+      };
+      const overlay = h('div', { class: 'ad-modal', onpointerdown: (e) => { if (e.target === overlay) cancel(); } },
+        h('div', { class: 'ad-modal-box' },
+          h('p', null, message),
+          input,
+          h('div', { class: 'ad-modal-actions' },
+            h('button', { class: 'ad-btn ad-btn-ghost', onclick: cancel }, 'Vazgeç'),
+            h('button', { class: 'ad-btn ad-btn-primary', onclick: ok }, withInput ? 'Tamam' : 'Evet'))));
+      document.body.appendChild(overlay);
+      document.addEventListener('keydown', onKey, true);
+      (input || overlay.querySelector('.ad-btn-primary')).focus();
+      if (input) input.select();
+    });
+  }
+
+  const askText = (message, initial) => dialog(message, true, initial);
+  const askYes = (message) => dialog(message, false);
+
   async function api(method, path, body, contentType) {
     const headers = { 'X-PcCompanion': 'admin' };
     let payload;
@@ -180,7 +216,7 @@
 
   $('#save').addEventListener('click', saveLayout);
   $('#revert').addEventListener('click', async () => {
-    if (!confirm('Kaydedilmemiş değişiklikler silinsin mi?')) return;
+    if (!await askYes('Kaydedilmemiş değişiklikler silinsin mi?')) return;
     await loadLayout();
     toast('Son kaydedilen düzen geri yüklendi');
   });
@@ -238,7 +274,7 @@
       };
       list.appendChild(h('li', {
         class: i === pageIndex ? 'is-active' : '',
-        onclick: () => { pageIndex = i; selectedId = null; renderPages(); renderPage(); renderInspector(); }
+        onclick: async () => { pageIndex = i; selectedId = null; renderPages(); renderPage(); renderInspector(); }
       },
       h('span', { class: 'ad-page-name', title: p.name }, p.name || ('Sayfa ' + (i + 1))),
       h('span', { class: 'ad-page-count' }, String(p.widgets.length)),
@@ -246,18 +282,18 @@
       h('button', { class: 'ad-icon-btn', title: 'Aşağı', onclick: move(1) }, '↓'),
       h('button', {
         class: 'ad-icon-btn', title: 'Yeniden adlandır',
-        onclick: (e) => {
+        onclick: async (e) => {
           e.stopPropagation();
-          const name = prompt('Sayfa adı', p.name || '');
+          const name = await askText('Sayfa adı', p.name || '');
           if (name && name.trim()) { p.name = name.trim(); markDirty(); renderPages(); }
         }
       }, '✎'),
       h('button', {
         class: 'ad-icon-btn', title: 'Sil',
-        onclick: (e) => {
+        onclick: async (e) => {
           e.stopPropagation();
           if (layout.pages.length <= 1) { toast('En az bir sayfa kalmalı', 'err'); return; }
-          if (!confirm(`"${p.name}" sayfası ve içindeki ${p.widgets.length} widget silinsin mi?`)) return;
+          if (!await askYes(`"${p.name}" sayfası ve içindeki ${p.widgets.length} widget silinsin mi?`)) return;
           layout.pages.splice(i, 1);
           pageIndex = clamp(pageIndex, 0, layout.pages.length - 1);
           selectedId = null;
@@ -268,8 +304,8 @@
     });
   }
 
-  $('#page-add').addEventListener('click', () => {
-    const name = prompt('Yeni sayfanın adı', 'Yeni sayfa');
+  $('#page-add').addEventListener('click', async () => {
+    const name = await askText('Yeni sayfanın adı', 'Yeni sayfa');
     if (!name || !name.trim()) return;
     layout.pages.push({ id: uniqueId(slug(name) || 'sayfa', layout.pages.map((p) => p.id)), name: name.trim(), widgets: [] });
     pageIndex = layout.pages.length - 1;
@@ -375,7 +411,7 @@
   });
 
   for (const btn of document.querySelectorAll('#device-seg button')) {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       for (const b of document.querySelectorAll('#device-seg button')) b.classList.toggle('is-active', b === btn);
       ratio = parseFloat(btn.dataset.ratio);
       renderPage();
@@ -647,7 +683,7 @@
         class: def.w === w && def.h === h0 ? 'is-active' : '',
         disabled: !fitsSomewhere,
         title: fitsHere ? '' : 'Burada sığmıyor; boş bir yere taşınır',
-        onclick: () => {
+        onclick: async () => {
           if (fitsHere) { setRect(def, { x: def.x, y: def.y, w, h: h0 }); return; }
           const spot = findFreeSpot(w, h0, def.id);
           if (spot) setRect(def, { x: spot.x, y: spot.y, w, h: h0 });
@@ -678,7 +714,7 @@
         h('small', null, 'Formda olmayan her şey burada (sensör seçicileri, alt değerler…). Biçim: docs/layout.md')),
       h('button', {
         class: 'ad-btn',
-        onclick: () => {
+        onclick: async () => {
           try {
             const value = JSON.parse(area.value || '{}');
             if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('nesne olmalı');
@@ -799,7 +835,7 @@
         class: 'ad-icon-del', title: 'Sil',
         onclick: async (e) => {
           e.stopPropagation();
-          if (!confirm('Bu resim silinsin mi? Kullanan butonlar ikonsuz kalır.')) return;
+          if (!await askYes('Bu resim silinsin mi? Kullanan butonlar ikonsuz kalır.')) return;
           try {
             await api('DELETE', '/icons/' + icon.name);
             await loadIcons();
@@ -969,13 +1005,13 @@
           textField(item, 'label', `${i + 1}. satır`),
           h('button', {
             class: 'ad-icon-btn', style: 'margin-bottom:14px', title: 'Satırı sil',
-            onclick: () => { props.items.splice(i, 1); scheduleRebuild(); renderInspector(); }
+            onclick: async () => { props.items.splice(i, 1); scheduleRebuild(); renderInspector(); }
           }, '✕')));
         body.appendChild(sensorPicker(item, 'sensor', true));
       });
       body.appendChild(h('button', {
         class: 'ad-btn ad-btn-ghost ad-wide',
-        onclick: () => { props.items.push({ label: 'Yeni', sensor: { hw: ['Cpu'], type: 'Load', name: ['CPU Total'] } }); scheduleRebuild(); renderInspector(); }
+        onclick: async () => { props.items.push({ label: 'Yeni', sensor: { hw: ['Cpu'], type: 'Load', name: ['CPU Total'] } }); scheduleRebuild(); renderInspector(); }
       }, '+ Satır ekle'));
     },
 
@@ -1092,13 +1128,25 @@
         showIdleHeaders: ['Boş fan başlıklarını da göster']
       }
     },
+    lianli: {
+      title: 'Lian Li fanları', desc: 'Kablosuz Lian Li fanlarını L-Connect yerine PcCompanion yönetir.', restart: true,
+      fields: {
+        enabled: ['Lian Li kontrolü açık'],
+        takeOver: ['L-Connect alıcıyı tutuyorsa kapat', 'USB alıcısını aynı anda tek program kullanabilir'],
+        defaultSource: ['Yeni grupların izleyeceği ısı', '"cpu", "gpu" ya da "both" (ikisinin yükseği)']
+      }
+    },
     rgb: {
       title: 'Işıklar (OpenRGB)', desc: 'RGB cihazları OpenRGB üzerinden yönetilir.', restart: true,
       fields: {
         enabled: ['Işık kontrolü açık'],
         autoStart: ['OpenRGB\'yi otomatik başlat'],
         openRgbPath: ['OpenRGB.exe yolu', 'Boşsa otomatik bulunur', 'text-null'],
-        excludeDevices: ['Dokunulmayacak cihazlar', 'Virgülle ayır, ör. G502, G512', 'list']
+        excludeDevices: ['Dokunulmayacak cihazlar', 'Virgülle ayır, ör. G502, G512', 'list'],
+        zoneSizes: ['Anakart ARGB LED sayıları', 'ör. {"JARGB 1": 40, "JAF": 24} — çıkışa bağlı şerit/fanın LED sayısı', 'json'],
+        defaultZoneLeds: ['Varsayılan ARGB LED sayısı', 'Ayarlanmamış (0 LED) çıkışlara yazılır; 0 = dokunma'],
+        stopConflictingApps: ['Işıkları ezen programları kapat', 'MSI Mystic Light ve Logitech G HUB, sunucu çalıştıkça kapatılır'],
+        conflictingApps: ['Kapatılacak programlar', 'Süreç adları, virgülle ayır', 'list']
       }
     },
     ai: {
@@ -1238,8 +1286,8 @@
       const iconPreview = h('div', { class: 'ad-icon-preview', style: 'width:34px;height:34px;font-size:16px;cursor:pointer', title: 'İkon: ' + (s.icon || 'yok') });
       const paint = () => { const html = iconHtml(s.icon); if (html) iconPreview.innerHTML = html; else iconPreview.textContent = s.icon || '·'; };
       paint();
-      iconPreview.addEventListener('click', () => {
-        const name = prompt('İkon adı (ör. ' + PC.icons.uiNames().slice(0, 6).join(', ') + '…) ya da emoji', s.icon || '');
+      iconPreview.addEventListener('click', async () => {
+        const name = await askText('İkon adı (ör. ' + PC.icons.uiNames().slice(0, 6).join(', ') + '…) ya da emoji', s.icon || '');
         if (name === null) return;
         if (name.trim()) s.icon = name.trim(); else delete s.icon;
         paint();
@@ -1281,9 +1329,9 @@
           : h('span', { class: 'ad-help' }, '—')),
         h('td', null, h('button', {
           class: 'ad-icon-btn', title: 'Sil',
-          onclick: () => {
+          onclick: async () => {
             const used = layout && layout.pages.some((p) => p.widgets.some((w) => w.props && w.props.shortcut === s.id));
-            if (!confirm(`"${s.name || s.id}" silinsin mi?` + (used ? ' Bu kısayolu kullanan butonlar çalışmaz hâle gelir.' : ''))) return;
+            if (!await askYes(`"${s.name || s.id}" silinsin mi?` + (used ? ' Bu kısayolu kullanan butonlar çalışmaz hâle gelir.' : ''))) return;
             list.splice(i, 1);
             settingsDirty();
             renderSettings();
@@ -1294,8 +1342,8 @@
     wrap.appendChild(table);
     wrap.appendChild(h('button', {
       class: 'ad-btn ad-btn-ghost', style: 'margin-top:10px',
-      onclick: () => {
-        const name = prompt('Kısayolun adı', 'Yeni kısayol');
+      onclick: async () => {
+        const name = await askText('Kısayolun adı', 'Yeni kısayol');
         if (!name || !name.trim()) return;
         list.push({ id: uniqueId(slug(name) || 'kisayol', list.map((s) => s.id)), name: name.trim(), icon: 'link', type: 'app', target: '' });
         settingsDirty();
@@ -1330,7 +1378,7 @@
         h('td', { style: 'text-align:right' }, h('button', {
           class: 'ad-btn ad-btn-danger',
           onclick: async () => {
-            if (!confirm(`"${d.name}" eşleştirmesi kaldırılsın mı? Cihaz yeniden kod isteyecek.`)) return;
+            if (!await askYes(`"${d.name}" eşleştirmesi kaldırılsın mı? Cihaz yeniden kod isteyecek.`)) return;
             try { await api('DELETE', '/devices/' + d.id); toast('Eşleştirme kaldırıldı', 'ok'); loadDevices(); }
             catch (e) { toast('Kaldırılamadı: ' + e.message, 'err'); }
           }

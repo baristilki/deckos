@@ -885,3 +885,36 @@ body.admin {
 .ad-toast.is-err {
   border-left: 3px solid var(--err);
 }
+
+/* ---------------------------------------------------------------- soru penceresi */
+
+.ad-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 5, 9, 0.6);
+}
+
+.ad-modal-box {
+  width: min(420px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+.ad-modal-box p {
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+
+.ad-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}

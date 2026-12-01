@@ -621,6 +621,13 @@
     var empty = el('div', 'w-note', root);
     var rowsById = {};
     var last = null;
+    var groups = ctx.props.groups && ctx.props.groups.length ? ctx.props.groups : null;
+    // Yalnız Lian Li kartı: hazır ayarlar (tüm fanları değiştirir) ve anakart "yalnız izleme" uyarısı gizli.
+    var lianOnly = !!(groups && groups.length === 1 && groups[0] === 'lianli');
+    if (lianOnly) {
+      presets.style.display = 'none';
+      if (!ctx.props.label) { util.setText(parts.label, 'Lian Li'); }
+    }
 
     function command(action, args) {
       conn.command(action, args || {}, function (result) {
@@ -631,7 +638,15 @@
     }
 
     // Kontrol edilemiyorsa dokunuşu sessizce yutma: nedenini söyle.
-    function blocked() {
+    function blocked(fan) {
+      // Lian Li anakarttan bağımsız: kendi engel nedeni var (L-Connect açık, alıcı yok...).
+      if (fan ? fan.group === 'lianli' : lianOnly) {
+        if (last && last.lianLiReason) {
+          if (PC.toast) { PC.toast('Lian Li kontrol edilemiyor: ' + last.lianLiReason, 'error'); }
+          return true;
+        }
+        return false;
+      }
       if (last && !last.controllable) {
         if (PC.toast) { PC.toast('Fanlar kontrol edilemiyor: ' + (last.reason || 'bilinmeyen neden'), 'error'); }
         return true;
@@ -655,11 +670,15 @@
     }
 
     var groupHeads = {};
-    var GROUP_NAMES = { board: 'Anakart', gpu: 'Ekran kartı' };
+    var GROUP_NAMES = { board: 'Anakart', gpu: 'Ekran kartı', lianli: 'Lian Li' };
+    // Eğri kaynağı düğmeleri (Lian Li): "Oto" seçiliyken fan hangi sıcaklığa göre hızlansın.
+    var SOURCES = [['cpu', 'CPU ısısı'], ['gpu', 'GPU ısısı'], ['both', 'İkisi']];
+    var SOURCE_NAMES = { cpu: 'CPU', gpu: 'GPU', both: 'CPU+GPU' };
 
     function buildRow(fan) {
       // Grup başlığı, o grubun ilk satırından hemen önce (sunucu anakartı önce, ekran kartını sonra gönderir).
-      if (!groupHeads[fan.group]) {
+      // Tek gruplu kartta (yalnız Lian Li) başlık kartın kendi başlığıyla aynı: tekrarlama.
+      if (!groupHeads[fan.group] && !(groups && groups.length === 1)) {
         groupHeads[fan.group] = el('div', 'w-fans-group', list, GROUP_NAMES[fan.group] || fan.group);
       }
       var row = el('div', 'w-fan', list);
@@ -678,12 +697,26 @@
       r.slider = slider(track, {
         onInput: function (v) { showPercent(r, Math.max(v, r.fan.min), true); },
         onChange: function (v) {
-          if (!blocked()) { command('fan.set', { id: r.fan.id, percent: Math.max(v, r.fan.min) }); }
+          if (!blocked(r.fan)) { command('fan.set', { id: r.fan.id, percent: Math.max(v, r.fan.min) }); }
         }
       });
       util.onTap(auto, function () {
-        if (!blocked()) { command('fan.auto', { id: r.fan.id }); }
+        if (!blocked(r.fan)) { command('fan.auto', { id: r.fan.id }); }
       });
+
+      if (fan.source !== null && fan.source !== undefined) {
+        var sources = el('div', 'w-fan-sources', row);
+        r.sourceChips = {};
+        for (var s = 0; s < SOURCES.length; s++) {
+          (function (src) {
+            var chip = el('div', 'w-chip w-chip-small', sources, src[1]);
+            r.sourceChips[src[0]] = chip;
+            util.onTap(chip, function () {
+              if (!blocked(r.fan)) { command('fan.source', { id: r.fan.id, source: src[0] }); }
+            });
+          })(SOURCES[s]);
+        }
+      }
       return r;
     }
 
@@ -702,16 +735,22 @@
       if (data.cpuTemperature !== null && data.cpuTemperature !== undefined) { temps.push('CPU ' + Math.round(data.cpuTemperature) + ' °C'); }
       if (data.gpuTemperature !== null && data.gpuTemperature !== undefined) { temps.push('GPU ' + Math.round(data.gpuTemperature) + ' °C'); }
       util.setText(sub, temps.join(' · '));
-      util.toggleClass(root, 'is-readonly', !data.controllable);
-      util.toggleClass(alert, 'is-on', !!data.failsafe || !data.controllable);
+      var readonly = lianOnly ? !!data.lianLiReason : !data.controllable;
+      var why = lianOnly ? data.lianLiReason : data.reason;
+      util.toggleClass(root, 'is-readonly', readonly);
+      util.toggleClass(alert, 'is-on', !!data.failsafe || readonly);
       util.toggleClass(alert, 'is-danger', !!data.failsafe);
       util.setText(alert, data.failsafe
         ? 'Aşırı ısı koruması: fanlar %100'
-        : (!data.controllable ? 'Yalnız izleme: ' + (data.reason || 'kontrol kapalı') : ''));
+        : (readonly ? 'Yalnız izleme: ' + (why || 'kontrol kapalı') : ''));
 
       var seen = {};
+      var shown = 0;
       for (var i = 0; i < data.fans.length; i++) {
         var fan = data.fans[i];
+        // props.groups: bu kartta gösterilecek gruplar (ör. ["lianli"]); yoksa hepsi.
+        if (groups && util.indexOf(groups, fan.group) < 0) { continue; }
+        shown++;
         seen[fan.id] = true;
         var r = rowsById[fan.id] || (rowsById[fan.id] = buildRow(fan));
         r.fan = fan;
@@ -723,9 +762,17 @@
         util.toggleClass(r.row, 'is-auto', isAuto);
         util.toggleClass(r.row, 'is-failsafe', fan.mode === 'failsafe');
         util.toggleClass(r.auto, 'is-active', isAuto);
+        if (r.sourceChips) {
+          for (var key in r.sourceChips) {
+            if (r.sourceChips.hasOwnProperty(key)) {
+              util.toggleClass(r.sourceChips[key], 'is-active', isAuto && fan.source === key);
+            }
+          }
+        }
         if (!r.slider.isBusy()) {
           showPercent(r, fan.mode === 'manual' && fan.target !== null ? fan.target : fan.percent, false);
           util.setText(r.mode, fan.mode === 'auto' ? 'Oto · %' + Math.round(fan.percent || 0)
+            : fan.mode === 'curve' && fan.source ? 'Oto (' + (SOURCE_NAMES[fan.source] || fan.source) + ') · %' + Math.round(fan.percent || 0)
             : fan.mode === 'curve' ? 'Oto (eğri) · %' + Math.round(fan.percent || 0)
             : fan.mode === 'failsafe' ? 'Koruma %100' : '%' + Math.round(fan.target));
         }
@@ -733,7 +780,8 @@
       for (var id in rowsById) {
         if (rowsById.hasOwnProperty(id) && !seen[id]) { rowsById[id].row.style.display = 'none'; }
       }
-      util.setText(empty, data.fans.length ? '' : 'Dönen fan bulunamadı');
+      util.setText(empty, shown ? '' : (groups && util.indexOf(groups, 'lianli') >= 0 && data.lianLiReason
+        ? data.lianLiReason : 'Dönen fan bulunamadı'));
     }
 
     var off = store.on('state:fans', apply);
