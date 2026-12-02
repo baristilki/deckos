@@ -51,6 +51,39 @@
     if (e.cancelable) { e.preventDefault(); }
   }, false);
 
+  // Android tam ekran. iOS'taki "Ana Ekrana Ekle" yerel ağda (http) Android Chrome'da tam ekran uygulama
+  // açmaz; ana ekran kısayolu da tarayıcı sekmesinde açılır. Bu yüzden: tarayıcıda açıkken ilk dokunuşta
+  // sayfa tam ekrana geçer (tarayıcılar yalnız dokunuşla izin verir); geri hareketiyle çıkılırsa sonraki
+  // dokunuşta yeniden girer. Kapatmak için adrese bir kez ?fullscreen=0, açmak için ?fullscreen=1 eklenir.
+  (function () {
+    var KEY = 'pc.fullscreen';
+    var root = document.documentElement;
+    var request = root.requestFullscreen || root.webkitRequestFullscreen;
+    var param = util.queryParam('fullscreen');
+    if (param === '0' || param === '1') { util.storageSet(KEY, param); }
+    var android = /Android/i.test(navigator.userAgent);
+    var pref = util.storageGet(KEY);
+    if (!request || (pref !== '1' && !(android && pref !== '0'))) { return; }
+
+    function installed() {
+      return !!(window.matchMedia && (window.matchMedia('(display-mode: fullscreen)').matches
+        || window.matchMedia('(display-mode: standalone)').matches));
+    }
+
+    function active() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    util.on(document, 'touchend', function () {
+      if (active() || installed()) { return; }
+      try {
+        var result = request.call(root);
+        // Yeni tarayıcılar Promise döndürür; reddedilirse sessiz kal (sonraki dokunuşta yeniden dener).
+        if (result && result['catch']) { result['catch'](function () {}); }
+      } catch (e) { /* desteklenmiyor */ }
+    }, false);
+  })();
+
   // Çift dokunuşla yakınlaştırmayı engelle (eski iOS user-scalable=no'yu yok sayabilir).
   util.on(document, 'gesturestart', function (e) { e.preventDefault(); }, false);
 

@@ -138,6 +138,24 @@ body {
   background: rgba(255, 255, 255, 0.1);
 }
 
+/* Dar telefon (dikey): sekmeler ekrana sığsın (tema kurallarını da ezer: "body .app"). */
+@media (max-width: 560px) {
+  body .app .tab {
+    margin: 0 1px;
+    padding: 0 9px;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (max-width: 380px) {
+  body .app .tab {
+    padding: 0 6px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+}
+
 /* ------------------------------------------------------------------ durum */
 
 .status {
@@ -1069,6 +1087,8 @@ body {
 .w-media.is-tall .w-media-art {
   width: 100%;
   height: auto;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
 }
 
 .w-media-art.has-cover .w-media-art-icon {
@@ -1139,6 +1159,49 @@ body {
   font-size: 0.9em;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Kart alçaksa (ör. 1280x800 tablet): başlık tek satır, aralıklar dar. */
+.w-media.is-compact .w-media-title {
+  margin-top: 0.3em;
+  font-size: 1.15em;
+  -webkit-line-clamp: 1;
+}
+
+.w-media.is-compact .w-media-artist {
+  margin-top: 0.15em;
+}
+
+.w-media.is-compact .w-media-progress {
+  padding-top: 0.3em;
+}
+
+.w-media.is-compact .w-media-bar {
+  margin: 0.3em 0;
+}
+
+.w-media.is-compact .w-media-controls,
+.w-media.is-compact .w-media-volume {
+  margin-top: 0.2em;
+}
+
+/* Hâlâ sığmıyorsa: uygulama adı ve süreler gizli, düğmeler küçük. */
+.w-media.is-tiny .w-media-app,
+.w-media.is-tiny .w-media-times {
+  display: none;
+}
+
+.w-media.is-tiny .w-media-title {
+  margin-top: 0;
+}
+
+.w-media.is-tiny .w-media-controls {
+  font-size: 0.8em;
+}
+
+.w-media.is-tall .w-media-art {
+  -webkit-align-self: center;
+  align-self: center;
 }
 
 .w-media.is-empty .w-media-title {
@@ -1489,8 +1552,11 @@ body {
   -webkit-flex: 1;
   flex: 1;
   min-height: 0;
-  margin-top: 0.3em;
-  overflow: hidden;
+  margin: 0.3em -0.9em 0;
+  padding: 0 0.9em 0.6em;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Fan kartında hazır ayar düğmeleri tek satıra sığsın. */
@@ -2483,17 +2549,26 @@ body {
   background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.45));
 }
 
-/* Tek satırlık şeritte başlık yer kaplamasın: afişler tüm yüksekliği kullansın. */
-.w-games.is-strip .w-head {
+/* Şerit ve sütunda başlık yer kaplamasın: afişler tüm alanı kullansın. */
+.w-games.is-strip .w-head,
+.w-games.is-column .w-head {
   display: none;
 }
 
-.w-games.is-strip .w-games-list {
+.w-games.is-strip .w-games-list,
+.w-games.is-column .w-games-list {
   margin-top: 0;
 }
 
-.w-frame .w-games.is-strip {
+.w-frame .w-games.is-strip,
+.w-frame .w-games.is-column {
   padding: 0.5em 0.6em;
+}
+
+/* Dikey ekranda dar-uzun kart: alt alta afişler, yukarı-aşağı kayar. */
+.w-games.is-column .w-game {
+  display: block;
+  padding: 0 0 8px;
 }
 
 /* Kadran (ikinci tasarımda görünür). */

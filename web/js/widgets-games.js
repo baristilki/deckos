@@ -16,7 +16,7 @@
     var store = ctx.store;
     var conn = ctx.conn;
     var props = ctx.props;
-    var root = h.card(ctx, 'w-games' + (ctx.def.h <= 1 ? ' is-strip' : ''));
+    var root = h.card(ctx, 'w-games');
     var parts = h.header(root, '#ff8a5c');
     util.setText(parts.label, props.label || 'Oyunlar');
     var sub = el('span', 'w-sub', parts.head);
@@ -78,15 +78,26 @@
       }
     }
 
-    /** Afiş oranı 2:3. Şeritte yükseklik satıra göre; ızgarada genişlik sütuna göre. */
+    /**
+     * Kartın gerçek oranına göre (dikey ekranda ızgara çevrilir):
+     *   geniş-alçak → yatay kayan şerit, dar-uzun → dikey kayan sütun, diğer → ızgara.
+     * Afiş oranı 2:3.
+     */
     function resize() {
+      var cw = root.offsetWidth;
+      var ch = root.offsetHeight;
+      if (!cw || !ch) { return; }
+      var mode = cw >= ch * 1.6 ? 'strip' : (ch >= cw * 1.6 ? 'column' : 'grid');
+      util.toggleClass(root, 'is-strip', mode === 'strip');
+      util.toggleClass(root, 'is-column', mode === 'column');
       var w = list.clientWidth;
       var hgt = list.clientHeight;
       if (!w || !hgt || !tiles.length) { return; }
-      var strip = ctx.def.h <= 1;
       var tileW;
-      if (strip) {
+      if (mode === 'strip') {
         tileW = Math.floor(hgt * 2 / 3);
+      } else if (mode === 'column') {
+        tileW = w;
       } else {
         var columns = props.columns || Math.max(2, Math.round(w / 150));
         tileW = Math.floor(w / columns);

@@ -318,15 +318,37 @@
 
     // -------- boyut: kapak kare kalsın; dar/uzun kartta kapak üste geçer
 
+    /** Bilgi sütunu içeriği aşağı taşıyor mu (başlık, ilerleme, düğmeler, ses). */
+    function overflows() {
+      // Son görünen satırın (ses ya da düğmeler) alt kenarı bilgi sütununun altını aşıyor mu.
+      // scrollHeight kullanılmaz: ses ikonunun dokunma payı birkaç piksel taşar ve yanıltır.
+      var last = props.volume === false ? controls : volume;
+      return last.getBoundingClientRect().bottom > info.getBoundingClientRect().bottom + 2;
+    }
+
     function resize() {
-      var tall = root.offsetHeight > root.offsetWidth * 1.15;
+      var w = root.offsetWidth;
+      var hgt = root.offsetHeight;
+      if (!w || !hgt) { return; }
+      var tall = hgt > w * 1.15;
       util.toggleClass(root, 'is-tall', tall);
+      util.toggleClass(root, 'is-compact', false);
+      util.toggleClass(root, 'is-tiny', false);
+      art.style.width = '';
+      art.style.height = '';
       if (tall) {
-        art.style.width = '';
-        art.style.height = art.offsetWidth + 'px';
+        // Uzun kart: kapak üstte, ama kartın yarısından fazlasını yemesin; denetimlere yer kalsın.
+        var side = Math.min(art.offsetWidth, Math.round(hgt * 0.42));
+        art.style.width = side + 'px';
+        art.style.height = side + 'px';
       } else {
-        art.style.height = '';
-        art.style.width = art.offsetHeight + 'px';
+        // Yatay kart: kapak kare, en fazla kartın %42'si; bilgi sütunu dar kalmasın.
+        art.style.width = Math.min(art.offsetHeight, Math.round(w * 0.42)) + 'px';
+      }
+      // Ses/düğmeler sığmıyorsa önce sıkı düzen, o da sığmazsa küçük düzen.
+      if (overflows()) {
+        util.toggleClass(root, 'is-compact', true);
+        if (overflows()) { util.toggleClass(root, 'is-tiny', true); }
       }
       updatePosition();
     }
@@ -561,8 +583,22 @@
    * opts: onInput(value) sürüklerken, onChange(value) bırakınca.
    * Döndürür: { set(value), isBusy() } — isBusy: sürükleniyor ya da yeni bırakıldı (sunucu değeri gelene kadar).
    */
+  function touchY(e) {
+    if (e.changedTouches && e.changedTouches.length) { return e.changedTouches[0].clientY; }
+    if (e.touches && e.touches.length) { return e.touches[0].clientY; }
+    return e.clientY;
+  }
+
+  /**
+   * Yatay kaydırıcı. Dokunuşta yön kilidi: parmak ilk harekette dikey giderse kaydırıcı bırakılır ve
+   * içinde bulunduğu liste (fanlar, ışıklar) yukarı-aşağı kayar; yatay giderse değer değişir.
+   * Hareketsiz dokunuş (tıklama) değeri o noktaya ayarlar.
+   */
   function slider(track, opts) {
     var dragging = false;
+    var pending = false;
+    var startX = 0;
+    var startY = 0;
     var holdUntil = 0;
     // Sürüklerken sayfa kaydırması (layout.js) devreye girmesin.
     util.toggleClass(track, 'no-swipe', true);
@@ -585,15 +621,39 @@
       opts.onChange(valueAt(x));
     }
 
-    util.on(track, 'touchstart', function (e) { start(touchX(e)); }, true);
+    util.on(track, 'touchstart', function (e) {
+      if (e.touches && e.touches.length > 1) { pending = false; return; }
+      pending = true;
+      startX = touchX(e);
+      startY = touchY(e);
+    }, true);
     util.on(track, 'touchmove', function (e) {
+      if (pending) {
+        pending = false;
+        // Dikey hareket: kaydırıcıya dokunma, liste kaysın (preventDefault yok).
+        if (Math.abs(touchY(e) - startY) > Math.abs(touchX(e) - startX)) { return; }
+        start(startX);
+      }
       if (!dragging) { return; }
       if (e.cancelable) { e.preventDefault(); }
       move(touchX(e));
     }, false);
     util.on(track, 'touchend', function (e) {
+      if (pending) {
+        // Hareketsiz dokunuş: o noktaya ayarla.
+        pending = false;
+        start(touchX(e));
+      }
+      if (!dragging) { return; }
       if (e.cancelable) { e.preventDefault(); }
       end(touchX(e));
+    }, false);
+    util.on(track, 'touchcancel', function () {
+      pending = false;
+      if (dragging) {
+        dragging = false;
+        util.toggleClass(track, 'is-dragging', false);
+      }
     }, false);
 
     function onMouseMove(e) { move(e.clientX); }
@@ -641,7 +701,8 @@
 
     var alert = el('div', 'w-fans-alert', root);
     var presets = el('div', 'w-fans-presets', root);
-    var list = el('div', 'w-fans-list', root);
+    // Fan çoksa liste parmakla yukarı-aşağı kayar (app.js "is-scroll" içindeki kaydırmaya izin verir).
+    var list = el('div', 'w-fans-list is-scroll', root);
     var empty = el('div', 'w-note', root);
     var rowsById = {};
     var last = null;

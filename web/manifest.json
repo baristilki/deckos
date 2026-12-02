@@ -4,7 +4,11 @@
   "description": "Bilgisayarını tablet ve telefondan izle ve kontrol et",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "any",
   "background_color": "#07090d",
   "theme_color": "#07090d",
