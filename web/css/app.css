@@ -2372,3 +2372,131 @@ body {
   background: rgba(79, 140, 255, 0.14);
   color: #8fb3ff;
 }
+
+/* Kaydırılabilir alanlarda masaüstü tarayıcının kalın kaydırma çubuğunu gizle (dokunmatikte zaten yok). */
+.is-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* ------------------------------------------------------------------ oyunlar (afiş ızgarası) */
+
+.w-frame .w-games {
+  padding-bottom: 0.6em;
+}
+
+.w-games-list {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-height: 0;
+  margin: 0.55em -0.25em 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  font-size: 0;
+}
+
+/* Tek satır: yatay kayan şerit. */
+.w-games.is-strip .w-games-list {
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+}
+
+.w-game {
+  position: relative;
+  display: inline-block;
+  padding: 0 4px 8px;
+  vertical-align: top;
+  cursor: pointer;
+}
+
+.w-games.is-strip .w-game {
+  padding-bottom: 0;
+}
+
+.w-game-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+  background-color: #1a1f2a;
+  background-position: center;
+  background-size: cover;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  -webkit-transition: -webkit-transform 0.12s, opacity 0.2s, box-shadow 0.2s;
+  transition: transform 0.12s, opacity 0.2s, box-shadow 0.2s;
+}
+
+.w-game.is-pressed .w-game-art {
+  -webkit-transform: scale(0.94);
+  transform: scale(0.94);
+}
+
+.w-game.is-busy .w-game-art {
+  opacity: 0.55;
+}
+
+.w-game.is-ok .w-game-art {
+  box-shadow: 0 0 0 2px #3ecf8e, 0 4px 16px rgba(62, 207, 142, 0.4);
+}
+
+/* Afişte oyunun adı zaten yazar; yalnız afişsiz kutuda göster. */
+.w-game-name {
+  display: none;
+}
+
+.w-game.no-cover .w-game-name {
+  display: block;
+  position: absolute;
+  right: 8px;
+  bottom: 12px;
+  left: 8px;
+  overflow: hidden;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.w-games.is-strip .w-game.no-cover .w-game-name {
+  bottom: 6px;
+}
+
+.w-game-initial {
+  position: absolute;
+  top: 26%;
+  right: 0;
+  left: 0;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 34px;
+  font-weight: 200;
+  text-align: center;
+}
+
+.w-game.no-cover .w-game-art {
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.45));
+}
+
+/* Tek satırlık şeritte başlık yer kaplamasın: afişler tüm yüksekliği kullansın. */
+.w-games.is-strip .w-head {
+  display: none;
+}
+
+.w-games.is-strip .w-games-list {
+  margin-top: 0;
+}
+
+.w-frame .w-games.is-strip {
+  padding: 0.5em 0.6em;
+}
+
+/* Kadran (ikinci tasarımda görünür). */
+.w-gauge {
+  display: none;
+}

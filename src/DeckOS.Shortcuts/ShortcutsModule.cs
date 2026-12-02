@@ -15,6 +15,9 @@ public static class ShortcutsModule
         services.AddHostedService(sp => sp.GetRequiredService<DiscordService>());
         services.AddSingleton<ICommandHandler, ShortcutCommandHandler>();
         services.AddSingleton<ICommandHandler, DiscordCommandHandler>();
+        services.AddSingleton<GameService>();
+        services.AddHostedService(sp => sp.GetRequiredService<GameService>());
+        services.AddSingleton<ICommandHandler, GameCommandHandler>();
         return services;
     }
 }

@@ -1,0 +1,722 @@
+/*
+ * DeckOS — "Fable" teması. Düzen dosyasında "theme": "fable" iken kök öğeye (ya da ayar ekranındaki
+ * önizleme tuvaline) "theme-fable" sınıfı eklenir; buradaki her kural o sınıfın altındadır.
+ * app.css'ten SONRA yüklenir: eşit özgüllükte bu dosya kazanır.
+ *
+ * Fikir: sıcak gece. Mor-siyah zemin, kor ve erik rengi ışıma; kartlar koyu "dokunmatik tuş" gibi.
+ * Yazı: iPad'de Avenir Next (rakamlar) + Avenir Next Condensed (etiketler); diğerlerinde sistem yazısı.
+ * Eski iPad (retina olmayan) için küçük rakamlar ince değil normal kalınlıkta; ince yalnız dev rakamlarda.
+ * Dokunma: daha kalın kaydırıcılar, daha büyük tutamaçlar, renkli ikon yuvaları.
+ *
+ * iOS 9 kuralları app.css ile aynı: değişken, grid, flex gap, inset yok.
+ *
+ * Renkler
+ *   zemin   #0b0910   kart   #17141e   kenar  rgba(255,255,255,.08)
+ *   metin   #f7f2ea   ikincil #a9a1b3  sönük  #716a7c
+ *   vurgu   #ffb04f (kehribar) → #ff6f61 (mercan)
+ */
+
+/* ------------------------------------------------------------------ zemin ve yazı */
+
+.theme-fable body,
+.theme-fable.ad-canvas {
+  background-color: #0b0910;
+  background-image:
+    radial-gradient(ellipse at 8% -12%, rgba(255, 138, 76, 0.2), rgba(11, 9, 16, 0) 52%),
+    radial-gradient(ellipse at 108% 112%, rgba(168, 85, 247, 0.17), rgba(11, 9, 16, 0) 55%),
+    radial-gradient(ellipse at 70% 8%, rgba(236, 72, 153, 0.07), rgba(11, 9, 16, 0) 42%);
+  color: #f7f2ea;
+  font-family: "Avenir Next", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ------------------------------------------------------------------ sekmeler: alt rıhtım */
+
+.theme-fable .tab {
+  height: 40px;
+  margin: 0 3px;
+  padding: 0 18px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #a9a1b3;
+  font-family: "Avenir Next Condensed", "Avenir Next", "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 40px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.theme-fable .tab.is-active {
+  background: #ffb04f;
+  background: -webkit-linear-gradient(315deg, #ffc46b, #ff8a5c);
+  background: linear-gradient(135deg, #ffc46b, #ff8a5c);
+  color: #1d1206;
+  box-shadow: 0 4px 16px rgba(255, 138, 76, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.theme-fable .tab.is-pressed {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.theme-fable .status {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(23, 20, 30, 0.94);
+  color: #d9d2e0;
+}
+
+.theme-fable .empty-text {
+  color: #a9a1b3;
+}
+
+/* ------------------------------------------------------------------ kart */
+
+.theme-fable .w-frame {
+  padding: 0.28em;
+}
+
+.theme-fable .w-card {
+  border-color: rgba(255, 255, 255, 0.08);
+  border-radius: 1.25em;
+  background-color: #17141e;
+  background-image: -webkit-linear-gradient(290deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 46%);
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 46%);
+  box-shadow: 0 0.45em 1.5em rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+/* Başlık noktası: kısa renkli çubuk (widget'ın rengi satır içi gelir). */
+.theme-fable .w-dot {
+  width: 0.95em;
+  height: 0.3em;
+  margin-right: 0.55em;
+  border-radius: 0.3em;
+}
+
+.theme-fable .w-label {
+  color: #a9a1b3;
+  font-family: "Avenir Next Condensed", "Avenir Next", "Segoe UI", Roboto, sans-serif;
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.theme-fable .w-w1 .w-label {
+  font-size: 0.7em;
+  letter-spacing: 0.08em;
+}
+
+.theme-fable .w-sub {
+  color: #716a7c;
+}
+
+.theme-fable .w-note {
+  color: #716a7c;
+}
+
+/* ------------------------------------------------------------------ rakamlar */
+
+.theme-fable .w-num {
+  color: #fbf7f0;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+/* Dev rakamlar ince (yalnız büyük boyda okunaklı). */
+.theme-fable .w-h2 .w-num,
+.theme-fable .w-h3 .w-num,
+.theme-fable .w-h4 .w-num {
+  font-weight: 200;
+  letter-spacing: -0.035em;
+}
+
+.theme-fable .w-w1.w-h2 .w-num,
+.theme-fable .w-w1.w-h3 .w-num,
+.theme-fable .w-w1.w-h4 .w-num,
+.theme-fable .w-frame .w-pair .w-num {
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.theme-fable .w-unit {
+  color: #8a8296;
+  font-weight: 500;
+}
+
+.theme-fable .tone-warn .w-num {
+  color: #ffb04f;
+}
+
+.theme-fable .tone-crit .w-num {
+  color: #ff6b6b;
+}
+
+.theme-fable .w-card.tone-crit {
+  border-color: rgba(255, 107, 107, 0.6);
+  box-shadow: 0 0 0 1px rgba(255, 107, 107, 0.22), 0 0.45em 1.8em rgba(255, 70, 70, 0.25);
+}
+
+.theme-fable .is-missing .w-num,
+.theme-fable .is-unread .w-num {
+  color: #3d3747;
+}
+
+/* ------------------------------------------------------------------ sensör: çubuk ve alt değerler */
+
+.theme-fable .w-bar {
+  height: 0.42em;
+  border-radius: 0.42em;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.theme-fable .w-bar-fill {
+  border-radius: 0.42em;
+}
+
+/* Alt değer şeridi: koyu bant yerine ince çizgiyle ayrılmış hücreler. */
+.theme-fable .w-stats {
+  border-top-color: rgba(255, 255, 255, 0.07);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.theme-fable .w-stat-label {
+  color: #8a8296;
+  font-family: "Avenir Next Condensed", "Avenir Next", "Segoe UI", Roboto, sans-serif;
+  font-size: 0.68em;
+  letter-spacing: 0.12em;
+}
+
+.theme-fable .w-stat-num {
+  color: #f1ebe2;
+  font-weight: 500;
+}
+
+.theme-fable .w-stat-unit {
+  color: #8a8296;
+}
+
+.theme-fable .w-stat.tone-warn .w-stat-num {
+  color: #ffb04f;
+}
+
+.theme-fable .w-stat.tone-crit .w-stat-num {
+  color: #ff6b6b;
+}
+
+.theme-fable .w-stat-meter {
+  height: 0.22em;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.theme-fable .w-pair-head {
+  color: #a9a1b3;
+  font-family: "Avenir Next Condensed", "Avenir Next", "Segoe UI", Roboto, sans-serif;
+  font-size: 0.72em;
+  letter-spacing: 0.12em;
+}
+
+/* ------------------------------------------------------------------ liste */
+
+.theme-fable .w-row {
+  border-top-color: rgba(255, 255, 255, 0.06);
+}
+
+.theme-fable .w-row-label {
+  color: #b9b2c2;
+}
+
+.theme-fable .w-row-value {
+  color: #fbf7f0;
+  font-weight: 500;
+}
+
+.theme-fable .w-row-unit {
+  color: #8a8296;
+}
+
+.theme-fable .w-row.tone-warn .w-row-value {
+  color: #ffb04f;
+}
+
+.theme-fable .w-row.tone-crit .w-row-value {
+  color: #ff6b6b;
+}
+
+/* ------------------------------------------------------------------ saat ve hava */
+
+.theme-fable .w-time {
+  color: #fbf7f0;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.theme-fable .w-h2 .w-time {
+  font-weight: 200;
+  letter-spacing: -0.04em;
+}
+
+.theme-fable .w-w1.w-h2 .w-time {
+  font-weight: 400;
+}
+
+.theme-fable .w-seconds {
+  color: #ffb04f;
+  font-weight: 500;
+}
+
+.theme-fable .w-date {
+  color: #a9a1b3;
+  font-family: "Avenir Next Condensed", "Avenir Next", "Segoe UI", Roboto, sans-serif;
+  font-size: 0.9em;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.theme-fable .w-wx-temp {
+  color: #fbf7f0;
+  font-weight: 400;
+}
+
+.theme-fable .w-wx-cond {
+  color: #e6dfd6;
+}
+
+.theme-fable .w-wx-range {
+  color: #8a8296;
+}
+
+/* ------------------------------------------------------------------ buton: dokunmatik tuş */
+
+.theme-fable .w-button {
+  background-image: -webkit-linear-gradient(270deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.01));
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.01));
+  box-shadow: 0 0.45em 1.2em rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -0.18em 0 rgba(0, 0, 0, 0.28);
+}
+
+/* İkon yuvası: ikonun kendi renginde (currentColor) soluk, yuvarlak köşeli kare. */
+.theme-fable .w-button .w-icon {
+  position: relative;
+  padding: 0.26em;
+}
+
+/* Yuva ikonun çevresine eklendiği için ikonlar biraz küçülür: etiket (iki satır) kartta sığsın. */
+.theme-fable .w-icon-s .w-icon { font-size: 1.3em; }
+.theme-fable .w-icon-m .w-icon { font-size: 1.75em; }
+.theme-fable .w-icon-l .w-icon { font-size: 2.2em; }
+.theme-fable .w-icon-xl .w-icon { font-size: 2.7em; }
+.theme-fable .w-h2 .w-icon-s .w-icon { font-size: 2em; }
+.theme-fable .w-h2 .w-icon-m .w-icon { font-size: 2.9em; }
+.theme-fable .w-h2 .w-icon-l .w-icon { font-size: 3.8em; }
+.theme-fable .w-h2 .w-icon-xl .w-icon { font-size: 4.8em; }
+
+.theme-fable .w-button .w-icon:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 34%;
+  background: currentColor;
+  opacity: 0.16;
+}
+
+.theme-fable .w-button .w-icon .ui-svg,
+.theme-fable .w-button .w-icon .w-icon-img {
+  position: relative;
+}
+
+.theme-fable .w-button.is-active .w-icon:before {
+  opacity: 0.3;
+}
+
+.theme-fable .w-button .w-label {
+  margin-top: 0.5em;
+  color: #e3dcd2;
+  font-family: "Avenir Next", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.theme-fable .w-button.is-pressed {
+  background-color: #211c2b;
+  box-shadow: 0 0.15em 0.5em rgba(0, 0, 0, 0.5), inset 0 0.12em 0.4em rgba(0, 0, 0, 0.45);
+  -webkit-transform: scale(0.955) translateY(0.08em);
+  transform: scale(0.955) translateY(0.08em);
+}
+
+.theme-fable .w-button.is-ok {
+  border-color: rgba(74, 222, 128, 0.85) !important;
+  box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.35), 0 0.4em 1.6em rgba(74, 222, 128, 0.25);
+}
+
+.theme-fable .w-button.is-err {
+  border-color: rgba(255, 107, 107, 0.9) !important;
+  box-shadow: 0 0 0 1px rgba(255, 107, 107, 0.35), 0 0.4em 1.6em rgba(255, 107, 107, 0.25);
+}
+
+/* ------------------------------------------------------------------ medya */
+
+.theme-fable .w-media-art {
+  border-radius: 0.95em;
+  background-color: #211c2b;
+  background-image: -webkit-linear-gradient(315deg, #2b2437, #17141e);
+  background-image: linear-gradient(135deg, #2b2437, #17141e);
+  box-shadow: 0 0.4em 1.3em rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.theme-fable .w-media-art-icon {
+  color: #4a4257;
+}
+
+.theme-fable .w-media-title {
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+  color: #fbf7f0;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.theme-fable .w-media-artist {
+  color: #a9a1b3;
+}
+
+.theme-fable .w-media-bar {
+  height: 0.38em;
+  border-radius: 0.38em;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.theme-fable .w-media-bar-fill {
+  border-radius: 0.38em;
+  background: #ffb04f;
+  background: -webkit-linear-gradient(0deg, #ff8a5c, #ffc46b);
+  background: linear-gradient(90deg, #ff8a5c, #ffc46b);
+}
+
+.theme-fable .w-media-times {
+  color: #8a8296;
+}
+
+.theme-fable .w-mbtn {
+  width: 2.7em;
+  height: 2.7em;
+  margin: 0 0.4em;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e6dfd6;
+}
+
+.theme-fable .w-mbtn-main {
+  width: 3.3em;
+  height: 3.3em;
+  background: #ffb04f;
+  background: -webkit-linear-gradient(315deg, #ffc46b, #ff8a5c);
+  background: linear-gradient(135deg, #ffc46b, #ff8a5c);
+  color: #1d1206;
+  box-shadow: 0 0.3em 1.1em rgba(255, 138, 76, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.theme-fable .w-mbtn.is-pressed {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.theme-fable .w-mbtn-main.is-pressed {
+  background: #f09a4a;
+}
+
+.theme-fable .w-vol-icon {
+  color: #b9b2c2;
+}
+
+.theme-fable .w-vol-track {
+  height: 0.5em;
+  border-radius: 0.5em;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.theme-fable .w-vol-fill {
+  border-radius: 0.5em;
+  background: #ffb04f;
+  background: -webkit-linear-gradient(0deg, #ff8a5c, #ffc46b);
+  background: linear-gradient(90deg, #ff8a5c, #ffc46b);
+}
+
+.theme-fable .w-vol-knob {
+  width: 1.25em;
+  height: 1.25em;
+  margin: -0.625em 0 0 -0.625em;
+  background: #fffaf2;
+  box-shadow: 0 0.12em 0.5em rgba(0, 0, 0, 0.55), 0 0 0 0.16em rgba(255, 176, 79, 0.28);
+}
+
+.theme-fable .w-media-volume.is-muted .w-vol-fill {
+  background: #5a5366;
+}
+
+.theme-fable .w-vol-text {
+  color: #a9a1b3;
+}
+
+/* ------------------------------------------------------------------ AI kota */
+
+.theme-fable .w-ai-caption,
+.theme-fable .w-ai-meter-head {
+  color: #a9a1b3;
+}
+
+.theme-fable .w-ai-track {
+  height: 0.6em;
+  border-radius: 0.6em;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.theme-fable .w-ai-fill {
+  border-radius: 0.6em;
+}
+
+/* ------------------------------------------------------------------ etiket düğmeleri (chip) */
+
+.theme-fable .w-chip {
+  height: 2.3em;
+  border-color: rgba(255, 255, 255, 0.09);
+  border-radius: 0.8em;
+  background: rgba(255, 255, 255, 0.05);
+  color: #d9d2e0;
+  font-weight: 600;
+  line-height: 2.2em;
+}
+
+.theme-fable .w-chip.is-pressed {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.theme-fable .w-chip.is-active {
+  border-color: rgba(255, 176, 79, 0.75);
+  background: rgba(255, 176, 79, 0.2);
+  color: #ffd9a3;
+}
+
+.theme-fable .w-chip-small {
+  height: 2.1em;
+  line-height: 2em;
+}
+
+.theme-fable .w-chip.is-partial.is-active {
+  border-color: rgba(255, 176, 79, 0.45);
+}
+
+/* ------------------------------------------------------------------ fanlar */
+
+.theme-fable .w-fans-group {
+  color: #8a8296;
+  font-family: "Avenir Next Condensed", "Avenir Next", "Segoe UI", Roboto, sans-serif;
+  font-size: 0.7em;
+  letter-spacing: 0.16em;
+}
+
+.theme-fable .w-fan-name {
+  color: #fbf7f0;
+}
+
+.theme-fable .w-fan-rpm {
+  color: #a9a1b3;
+}
+
+.theme-fable .w-fan-mode {
+  color: #ffd9a3;
+}
+
+.theme-fable .w-fan.is-auto .w-fan-mode {
+  color: #a9a1b3;
+}
+
+.theme-fable .w-fan.is-failsafe .w-fan-mode {
+  color: #ff6b6b;
+}
+
+/* Kalın kaydırıcı, büyük tutamaç: parmakla isabet kolay. */
+.theme-fable .w-fan-track {
+  height: 0.6em;
+  border-radius: 0.6em;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.theme-fable .w-fan-floor {
+  border-radius: 0.6em 0 0 0.6em;
+}
+
+.theme-fable .w-fan-fill {
+  border-radius: 0.6em;
+  background: #ffb04f;
+  background: -webkit-linear-gradient(0deg, #ff8a5c, #ffc46b);
+  background: linear-gradient(90deg, #ff8a5c, #ffc46b);
+}
+
+.theme-fable .w-fan.is-auto .w-fan-fill {
+  background: #5a5366;
+}
+
+.theme-fable .w-fan.is-failsafe .w-fan-fill {
+  background: #ff6b6b;
+}
+
+.theme-fable .w-fan-knob {
+  width: 1.4em;
+  height: 1.4em;
+  margin: -0.7em 0 0 -0.7em;
+  background: #fffaf2;
+  box-shadow: 0 0.12em 0.5em rgba(0, 0, 0, 0.55), 0 0 0 0.18em rgba(255, 176, 79, 0.28);
+}
+
+.theme-fable .w-fan.is-auto .w-fan-knob {
+  background: #cfc8d6;
+  box-shadow: 0 0.12em 0.5em rgba(0, 0, 0, 0.55);
+}
+
+.theme-fable .w-fans-alert.is-on {
+  border-radius: 0.7em;
+}
+
+/* ------------------------------------------------------------------ ışıklar */
+
+.theme-fable .w-rgb2-list {
+  border-right-color: rgba(255, 255, 255, 0.07);
+}
+
+.theme-fable .w-rgb2.is-narrow .w-rgb2-list {
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+.theme-fable .w-rgb2-row {
+  border-radius: 0.85em;
+}
+
+.theme-fable .w-rgb2-row.is-selected {
+  border-color: rgba(255, 176, 79, 0.45);
+  background: rgba(255, 176, 79, 0.1);
+}
+
+.theme-fable .w-rgb2-icon {
+  color: #716a7c;
+}
+
+.theme-fable .w-rgb2-title {
+  color: #f1ebe2;
+}
+
+.theme-fable .w-rgb2-subtitle,
+.theme-fable .w-rgb2-row.is-off .w-rgb2-title {
+  color: #716a7c;
+}
+
+.theme-fable .w-rgb2-link {
+  color: #4f485a;
+}
+
+.theme-fable .w-rgb2-link.is-linked {
+  background: rgba(255, 176, 79, 0.16);
+  color: #ffc46b;
+}
+
+.theme-fable .w-switch {
+  width: 2.7em;
+  height: 1.6em;
+  border-radius: 0.8em;
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.theme-fable .w-switch.is-on {
+  background: #ffb04f;
+  background: -webkit-linear-gradient(0deg, #ff8a5c, #ffc46b);
+  background: linear-gradient(90deg, #ff8a5c, #ffc46b);
+}
+
+.theme-fable .w-switch-knob {
+  top: 0.17em;
+  left: 0.17em;
+  width: 1.26em;
+  height: 1.26em;
+  background: #fffaf2;
+}
+
+.theme-fable .w-switch.is-on .w-switch-knob {
+  -webkit-transform: translateX(1.1em);
+  transform: translateX(1.1em);
+}
+
+.theme-fable .w-rgb-power-title {
+  color: #fbf7f0;
+}
+
+.theme-fable .w-rgb-power-sub,
+.theme-fable .w-rgb-value {
+  color: #a9a1b3;
+}
+
+.theme-fable .w-rgb-swatch.is-active {
+  box-shadow: 0 0 0 0.14em #17141e, 0 0 0 0.28em #fffaf2;
+}
+
+/* Renk ve parlaklık kaydırıcıları da kalın. */
+.theme-fable .w-rgb-hue {
+  height: 0.75em;
+  border-radius: 0.75em;
+}
+
+.theme-fable .w-rgb-bright .w-fan-fill {
+  background: #fffaf2;
+  background: -webkit-linear-gradient(0deg, rgba(255, 250, 242, 0.25), #fffaf2);
+  background: linear-gradient(90deg, rgba(255, 250, 242, 0.25), #fffaf2);
+}
+
+/* ------------------------------------------------------------------ bildirim ve eşleştirme */
+
+.theme-fable .toast {
+  border-color: rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: rgba(33, 28, 43, 0.97);
+  color: #f7f2ea;
+}
+
+.theme-fable .pair-dialog {
+  border-color: rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  background-color: #17141e;
+}
+
+.theme-fable .pair-text,
+.theme-fable .pair-timer {
+  color: #a9a1b3;
+}
+
+.theme-fable .pair-input {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #0f0c15;
+  color: #fbf7f0;
+}
+
+.theme-fable .pair-input:focus {
+  border-color: #ffb04f;
+}
+
+.theme-fable .pair-btn-primary {
+  background: #ffb04f;
+  background: -webkit-linear-gradient(315deg, #ffc46b, #ff8a5c);
+  background: linear-gradient(135deg, #ffc46b, #ff8a5c);
+  color: #1d1206;
+}
+
+.theme-fable .pair-btn-primary.is-pressed {
+  background: #f09a4a;
+}
+
+/* ------------------------------------------------------------------ yazı widget'ı */
+
+.theme-fable .w-text-l {
+  font-weight: 200;
+}
+
+/* Büyük tutamaç %100'de kartın kenarında kesilmesin. */
+.theme-fable .w-rgb2-controls {
+  padding-right: 0.8em;
+}

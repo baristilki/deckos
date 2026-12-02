@@ -134,6 +134,7 @@
     fans: { name: 'Fanlar', desc: 'Fan kontrolü', w: 4, h: 4, props: () => ({}) },
     rgb: { name: 'Işıklar', desc: 'RGB kontrolü', w: 4, h: 4, props: () => ({}) },
     ai: { name: 'AI kota', desc: 'Claude / Codex', w: 3, h: 2, props: () => ({ provider: 'claude' }) },
+    games: { name: 'Oyunlar', desc: 'Afişli oyun başlatıcı', w: 4, h: 1, props: () => ({}) },
     label: { name: 'Yazı', desc: 'Başlık, not', w: 2, h: 1, props: () => ({ text: 'Başlık', size: 'm' }) }
   };
 
@@ -254,6 +255,7 @@
     renderPages();
     renderPalette();
     renderGridControls();
+    renderTheme();
     renderPage();
     renderInspector();
     markDirty();
@@ -390,6 +392,21 @@
       }
     }
     return null;
+  }
+
+  function renderTheme() {
+    const theme = layout.theme || 'classic';
+    for (const b of document.querySelectorAll('#theme-seg button')) b.classList.toggle('is-active', b.dataset.theme === theme);
+    PC.Layout.applyTheme(canvas, theme);
+  }
+
+  for (const btn of document.querySelectorAll('#theme-seg button')) {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.theme === 'classic') delete layout.theme; else layout.theme = btn.dataset.theme;
+      markDirty();
+      renderTheme();
+      renderPage();
+    });
   }
 
   function renderGridControls() {
@@ -1054,6 +1071,14 @@
       body.appendChild(selectField(props, 'provider', 'Sağlayıcı', [['claude', 'Claude'], ['codex', 'Codex']]));
     },
 
+    games(body, def, props) {
+      body.appendChild(h('div', { class: 'ad-section-title' }, 'Oyunlar'));
+      body.appendChild(textField(props, 'label', 'Başlık'));
+      body.appendChild(selectField(props, 'source', 'Kaynak', [['', 'Hepsi'], ['steam', 'Yalnız Steam'], ['riot', 'Yalnız Riot'], ['custom', 'Yalnız elle eklenenler']]));
+      body.appendChild(numberField(props, 'columns', 'Sütun sayısı', 'Boşsa genişliğe göre. Tek satır yüksekliğinde yatay şerit olur.'));
+      body.appendChild(h('small', { class: 'ad-help' }, 'Oyun gizleme ve elle ekleme: Ayarlar → Oyunlar.'));
+    },
+
     label(body, def, props) {
       body.appendChild(h('div', { class: 'ad-section-title' }, 'Yazı'));
       body.appendChild(textField(props, 'text', 'Metin'));
@@ -1139,6 +1164,15 @@
         gpuFailsafeRelease: ['GPU güvenlik bırakma (°C)'],
         shutdownPercent: ['Kapanışta bırakılacak hız (%)', 'BIOS\'a geri verilemeyen fanlar için'],
         showIdleHeaders: ['Boş fan başlıklarını da göster']
+      }
+    },
+    games: {
+      title: 'Oyunlar', desc: 'Oyunlar widget\x27ında görünen oyunlar. Steam afişleri bilgisayardaki Steam önbelleğinden gelir. Kaydedince hemen uygulanır.',
+      fields: {
+        steam: ['Steam oyunlarını otomatik bul'],
+        riot: ['Riot oyunlarını otomatik bul', 'League of Legends, Valorant, TFT'],
+        hidden: ['Gizlenecek oyunlar', 'Adın bir parçası yeter, virgülle ayır (ör. Playtest, ROB RUN)', 'list'],
+        custom: ['Elle eklenenler', '[{"name": "Oyun", "target": "C:\\...\\oyun.exe", "image": "/icons/…"}]', 'json']
       }
     },
     lianli: {

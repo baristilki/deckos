@@ -7,6 +7,8 @@
   <link rel="icon" type="image/svg+xml" href="../brand/deckos.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="../brand/favicon-32.png">
   <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/theme-fable.css">
+  <link rel="stylesheet" href="../css/theme-pulse.css">
   <link rel="stylesheet" href="admin.css">
 </head>
 <body class="admin">
@@ -42,6 +44,15 @@
           <label>Satır <input id="grid-rows" type="number" min="1" max="12"></label>
         </div>
         <label class="ad-check"><input id="auto-rotate" type="checkbox"> Dikey ekranda döndür</label>
+      </section>
+      <section class="ad-box">
+        <h3>Görünüm</h3>
+        <div class="ad-seg" id="theme-seg">
+          <button data-theme="classic">Klasik</button>
+          <button data-theme="fable">Fable</button>
+          <button data-theme="pulse">Pulse</button>
+        </div>
+        <small class="ad-help">Tablet ve telefondaki panelin teması. Kaydedince uygulanır.</small>
       </section>
     </aside>
 
@@ -98,6 +109,8 @@
   <script src="../js/widgets.js"></script>
   <script src="../js/widgets-control.js"></script>
   <script src="../js/widgets-rgb.js"></script>
+  <script src="../js/widgets-games.js"></script>
+  <script src="../js/layout.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

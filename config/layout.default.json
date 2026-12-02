@@ -112,15 +112,15 @@
             "activeLabel": "Discord sağır", "activeIcon": "headphones-off", "activeColor": "#ff5c6c"
           }
         },
-        { "id": "sc-task-manager", "type": "button", "x": 0, "y": 2, "w": 1, "h": 1, "props": { "shortcut": "task-manager", "color": "#3ecf8e" } },
-        { "id": "sc-desktop", "type": "button", "x": 1, "y": 2, "w": 1, "h": 1, "props": { "shortcut": "desktop", "color": "#a78bfa" } },
-        { "id": "sc-snip", "type": "button", "x": 2, "y": 2, "w": 1, "h": 1, "props": { "shortcut": "snip", "color": "#2dd4bf" } },
-        { "id": "sc-explorer", "type": "button", "x": 3, "y": 2, "w": 1, "h": 1, "props": { "shortcut": "explorer", "color": "#f5c542" } },
+        { "id": "sc-task-manager", "type": "button", "x": 0, "y": 3, "w": 1, "h": 1, "props": { "shortcut": "task-manager", "color": "#3ecf8e" } },
+        { "id": "sc-desktop", "type": "button", "x": 1, "y": 3, "w": 1, "h": 1, "props": { "shortcut": "desktop", "color": "#a78bfa" } },
+        { "id": "sc-snip", "type": "button", "x": 2, "y": 3, "w": 1, "h": 1, "props": { "shortcut": "snip", "color": "#2dd4bf" } },
+        { "id": "sc-explorer", "type": "button", "x": 3, "y": 3, "w": 1, "h": 1, "props": { "shortcut": "explorer", "color": "#f5c542" } },
         { "id": "sc-calculator", "type": "button", "x": 4, "y": 2, "w": 1, "h": 1, "props": { "shortcut": "calculator", "color": "#60a5fa" } },
         { "id": "sc-lock", "type": "button", "x": 5, "y": 2, "w": 1, "h": 1, "props": { "shortcut": "lock", "color": "#ff8a4c" } },
-        { "id": "sc-steam", "type": "button", "x": 0, "y": 3, "w": 2, "h": 1, "props": { "shortcut": "steam", "color": "#66c0f4" } },
-        { "id": "sc-youtube", "type": "button", "x": 2, "y": 3, "w": 2, "h": 1, "props": { "shortcut": "youtube", "color": "#ff4e45" } },
-        { "id": "clock-small", "type": "clock", "x": 4, "y": 3, "w": 2, "h": 1 }
+        { "id": "games", "type": "games", "x": 0, "y": 2, "w": 4, "h": 1 },
+        { "id": "sc-youtube", "type": "button", "x": 4, "y": 3, "w": 1, "h": 1, "props": { "shortcut": "youtube", "color": "#ff4e45" } },
+        { "id": "clock-small", "type": "clock", "x": 5, "y": 3, "w": 1, "h": 1, "props": { "weather": false } }
       ]
     },
     {

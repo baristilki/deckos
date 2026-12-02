@@ -13,6 +13,7 @@ PC.Layout = (function () {
   var el = util.el;
   var PAGE_KEY = 'pc.page';
   var SWIPE_MIN = 60;
+  var THEME_KEY = 'pc.theme';
 
   function Layout(app, pagesEl, tabbarEl, store, conn) {
     this.app = app;
@@ -32,6 +33,8 @@ PC.Layout = (function () {
     var keepId = this.active >= 0 && this.pages[this.active] ? this.pages[this.active].id : util.storageGet(PAGE_KEY);
     this.clear();
 
+    Layout.applyTheme(document.documentElement, layout.theme);
+    util.storageSet(THEME_KEY, layout.theme || "");
     this.grid = layout.grid || { cols: 6, rows: 4 };
     this.autoRotate = layout.autoRotate !== false;
     this.rotated = null;
@@ -221,6 +224,22 @@ PC.Layout = (function () {
       self.show(self.active + (dx < 0 ? 1 : -1));
     }, true);
   };
+
+  /**
+   * Temayı uygular: düzen dosyasındaki "theme" (ör. "fable") → kök öğede "theme-fable" sınıfı.
+   * Boş ya da "classic" = varsayılan görünüm. Ayar ekranı aynı işlevi önizleme tuvaline uygular.
+   */
+  Layout.applyTheme = function (node, theme) {
+    var cls = (node.className || '').replace(/(^|\s)theme-[\w-]+/g, '').replace(/^\s+|\s+$/g, '');
+    if (theme && theme !== 'classic' && /^[\w-]+$/.test(theme)) { cls += (cls ? ' ' : '') + 'theme-' + theme; }
+    node.className = cls;
+  };
+
+  // Açılışta son bilinen tema: düzen sunucudan gelene kadar yanlış görünümle açılmasın.
+  // (Ayar ekranı bu dosyayı yalnız applyTheme için yükler; orada tema sadece önizleme tuvaline uygulanır.)
+  if (!/(^|\s)admin(\s|$)/.test(document.documentElement.className)) {
+    Layout.applyTheme(document.documentElement, util.storageGet(THEME_KEY));
+  }
 
   return Layout;
 })();

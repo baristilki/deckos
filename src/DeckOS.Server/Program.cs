@@ -109,6 +109,7 @@ app.MapGet("/api/topics/{topic}", (string topic, IEventBus bus) =>
         : Results.NotFound());
 
 app.MapMediaEndpoints();
+app.MapGameEndpoints();
 app.MapClientLog();
 app.MapAdmin();
 

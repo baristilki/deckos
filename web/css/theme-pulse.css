@@ -1,0 +1,917 @@
+/*
+ * DeckOS — "Pulse" teması (ikinci tasarım). Düzen dosyasında "theme": "pulse" iken kök öğeye
+ * (ya da ayar ekranındaki önizleme tuvaline) "theme-pulse" sınıfı eklenir; her kural o sınıfın altındadır.
+ * app.css'ten SONRA yüklenir.
+ *
+ * Fikir: gösterge paneli. Kömür zemin üstünde ince ızgara, köşeli düz paneller, asit yeşili vurgu.
+ * Yalnız renk değil yapı da farklı:
+ *   - sensör kartı: 270° yay kadran, rakam yayın ortasında; alt değerler sağda dikey liste
+ *   - ağ kartı: iki değer alt alta satır
+ *   - buton: ikon sol üstte, ad sol altta, altta butonun renginde çizgi
+ *   - kaydırıcılar: ince ray + dikey "fader" tutamaç; anahtarlar köşeli
+ *   - sekmeler: dolgu yerine üst çizgi
+ * Yazı: DIN Alternate (iOS) / Bahnschrift (Windows) / dar Roboto (Android).
+ *
+ * iOS 9 kuralları app.css ile aynı: değişken, grid, flex gap, inset yok.
+ *
+ * Renkler
+ *   zemin   #06080a   panel  #0d1114   kenar  rgba(255,255,255,.07)
+ *   metin   #eaf2ee   ikincil #8b9a96  sönük  #56635f
+ *   vurgu   #c8ff3e   uyarı  #ffb020   kritik #ff4d5e
+ */
+
+/* ------------------------------------------------------------------ zemin ve yazı */
+
+.theme-pulse body,
+.theme-pulse.ad-canvas {
+  background-color: #06080a;
+  background-image:
+    radial-gradient(ellipse at 50% -30%, rgba(200, 255, 62, 0.1), rgba(6, 8, 10, 0) 60%),
+    -webkit-linear-gradient(top, rgba(255, 255, 255, 0.028) 1px, rgba(255, 255, 255, 0) 1px),
+    -webkit-linear-gradient(left, rgba(255, 255, 255, 0.028) 1px, rgba(255, 255, 255, 0) 1px);
+  background-image:
+    radial-gradient(ellipse at 50% -30%, rgba(200, 255, 62, 0.1), rgba(6, 8, 10, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.028) 1px, rgba(255, 255, 255, 0) 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, rgba(255, 255, 255, 0) 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+  color: #eaf2ee;
+}
+
+/* ------------------------------------------------------------------ sekmeler: üst çizgili */
+
+.theme-pulse .tab {
+  height: 42px;
+  margin: 0 1px;
+  padding: 0 20px;
+  border-top: 2px solid rgba(255, 255, 255, 0.07);
+  border-radius: 0;
+  background: none;
+  color: #56635f;
+  font-family: "DIN Alternate", Bahnschrift, "Roboto Condensed", sans-serif-condensed, "Avenir Next Condensed", "Segoe UI", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 40px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.theme-pulse .tab.is-active {
+  border-top-color: #c8ff3e;
+  background: rgba(200, 255, 62, 0.08);
+  background: -webkit-linear-gradient(top, rgba(200, 255, 62, 0.16), rgba(200, 255, 62, 0));
+  background: linear-gradient(180deg, rgba(200, 255, 62, 0.16), rgba(200, 255, 62, 0));
+  color: #c8ff3e;
+  box-shadow: none;
+}
+
+.theme-pulse .tab.is-pressed {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.theme-pulse .status {
+  border-color: rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  background: rgba(13, 17, 20, 0.96);
+  color: #c9d6d1;
+}
+
+.theme-pulse .empty-text {
+  color: #8b9a96;
+}
+
+/* ------------------------------------------------------------------ panel */
+
+.theme-pulse .w-frame {
+  padding: 0.22em;
+}
+
+.theme-pulse .w-card {
+  border-color: rgba(255, 255, 255, 0.07);
+  border-radius: 0.38em;
+  background-color: #0d1114;
+  background-image: none;
+  box-shadow: none;
+}
+
+/* Başlık noktası → panelin üst kenarında renkli sekme (rengi widget satır içi verir). */
+.theme-pulse .w-dot {
+  position: absolute;
+  top: -0.8em;
+  left: 0;
+  width: 2em;
+  height: 0.2em;
+  margin: 0;
+  border-radius: 0 0 0.2em 0.2em;
+}
+
+.theme-pulse .w-label,
+.theme-pulse .w-stat-label,
+.theme-pulse .w-pair-head,
+.theme-pulse .w-fans-group,
+.theme-pulse .w-date {
+  font-family: "DIN Alternate", Bahnschrift, "Roboto Condensed", sans-serif-condensed, "Avenir Next Condensed", "Segoe UI", sans-serif;
+}
+
+.theme-pulse .w-label {
+  color: #8b9a96;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.theme-pulse .w-w1 .w-label {
+  font-size: 0.66em;
+  letter-spacing: 0.1em;
+}
+
+.theme-pulse .w-sub,
+.theme-pulse .w-note {
+  color: #56635f;
+}
+
+/* ------------------------------------------------------------------ rakamlar */
+
+.theme-pulse .w-num,
+.theme-pulse .w-time,
+.theme-pulse .w-stat-num,
+.theme-pulse .w-row-value,
+.theme-pulse .w-wx-temp {
+  font-family: "DIN Alternate", Bahnschrift, "Roboto Condensed", sans-serif-condensed, "Avenir Next Condensed", "Segoe UI", sans-serif;
+}
+
+.theme-pulse .w-num {
+  color: #f4faf6;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.theme-pulse .w-h2 .w-num,
+.theme-pulse .w-h3 .w-num,
+.theme-pulse .w-h4 .w-num {
+  font-weight: 700;
+}
+
+.theme-pulse .w-unit {
+  color: #56635f;
+  font-weight: 600;
+}
+
+.theme-pulse .tone-warn .w-num {
+  color: #ffb020;
+}
+
+.theme-pulse .tone-crit .w-num {
+  color: #ff4d5e;
+}
+
+.theme-pulse .w-card.tone-crit {
+  border-color: rgba(255, 77, 94, 0.7);
+  box-shadow: inset 0 0 2.5em rgba(255, 77, 94, 0.14);
+}
+
+.theme-pulse .is-missing .w-num,
+.theme-pulse .is-unread .w-num {
+  color: #2b3331;
+}
+
+.theme-pulse .w-bar {
+  height: 0.3em;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.theme-pulse .w-bar-fill {
+  border-radius: 0;
+}
+
+/* ------------------------------------------------------------------ sensör: kadran */
+
+.theme-pulse .w-gauge {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.theme-pulse .w-sensor.has-gauge .w-body {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  margin-top: 0.35em;
+  padding-top: 0;
+  text-align: center;
+}
+
+/* Yazı boyutunu kadranın çapına göre JS verir. */
+.theme-pulse .has-gauge .w-value {
+  position: relative;
+  z-index: 1;
+}
+
+.theme-pulse .w-frame .has-gauge .w-num {
+  font-size: 1em;
+  letter-spacing: -0.02em;
+}
+
+.theme-pulse .w-frame .has-gauge .w-unit {
+  display: block;
+  margin: 0.4em 0 0;
+  font-size: 0.3em;
+  letter-spacing: 0.12em;
+}
+
+.theme-pulse .has-gauge .w-note {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  margin: 0;
+  text-align: center;
+}
+
+/* Kadranlı kartta arka plan grafiği yok (alt değerli geniş kartta sağ altta şerit olarak kalır). */
+.theme-pulse .has-gauge .w-spark,
+.theme-pulse .has-gauge .w-spark-box {
+  display: none;
+}
+
+/* Alt değer şeridi (dar kart: kadranın altında). */
+.theme-pulse .w-stats {
+  border-top-color: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.theme-pulse .w-stat-label {
+  color: #56635f;
+  font-size: 0.62em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.theme-pulse .w-stat-num {
+  color: #eaf2ee;
+  font-weight: 700;
+}
+
+.theme-pulse .w-stat-unit {
+  color: #56635f;
+}
+
+.theme-pulse .w-stat.tone-warn .w-stat-num {
+  color: #ffb020;
+}
+
+.theme-pulse .w-stat.tone-crit .w-stat-num {
+  color: #ff4d5e;
+}
+
+.theme-pulse .w-stat-meter {
+  height: 0.16em;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.theme-pulse .w-stat-meter-fill {
+  border-radius: 0;
+}
+
+/* Geniş kart (3+ sütun): kadran solda, alt değerler sağda dikey liste, grafik sağ altta. */
+.theme-pulse .w-w3 .w-sensor.has-gauge.has-stats .w-body,
+.theme-pulse .w-w4 .w-sensor.has-gauge.has-stats .w-body,
+.theme-pulse .w-w5 .w-sensor.has-gauge.has-stats .w-body,
+.theme-pulse .w-w6 .w-sensor.has-gauge.has-stats .w-body {
+  position: absolute;
+  top: 2.3em;
+  bottom: 0.7em;
+  left: 0.7em;
+  width: 45%;
+  margin: 0;
+}
+
+.theme-pulse .w-w3 .has-gauge.has-stats .w-stats,
+.theme-pulse .w-w4 .has-gauge.has-stats .w-stats,
+.theme-pulse .w-w5 .has-gauge.has-stats .w-stats,
+.theme-pulse .w-w6 .has-gauge.has-stats .w-stats {
+  display: block;
+  position: absolute;
+  top: 2.3em;
+  right: 0.9em;
+  left: 51%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.theme-pulse .w-w3 .has-gauge.has-stats .w-stat,
+.theme-pulse .w-w4 .has-gauge.has-stats .w-stat,
+.theme-pulse .w-w5 .has-gauge.has-stats .w-stat,
+.theme-pulse .w-w6 .has-gauge.has-stats .w-stat {
+  display: block;
+  padding: 0.5em 0 0.55em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.theme-pulse .w-w3 .has-gauge.has-stats .w-stat-label,
+.theme-pulse .w-w4 .has-gauge.has-stats .w-stat-label,
+.theme-pulse .w-w5 .has-gauge.has-stats .w-stat-label,
+.theme-pulse .w-w6 .has-gauge.has-stats .w-stat-label {
+  float: left;
+  max-width: 45%;
+  font-size: 0.66em;
+  line-height: 2.1;
+}
+
+.theme-pulse .w-w3 .has-gauge.has-stats .w-stat-value,
+.theme-pulse .w-w4 .has-gauge.has-stats .w-stat-value,
+.theme-pulse .w-w5 .has-gauge.has-stats .w-stat-value,
+.theme-pulse .w-w6 .has-gauge.has-stats .w-stat-value {
+  margin: 0;
+  text-align: right;
+}
+
+.theme-pulse .w-w3 .has-gauge.has-stats .w-stat-num,
+.theme-pulse .w-w4 .has-gauge.has-stats .w-stat-num,
+.theme-pulse .w-w5 .has-gauge.has-stats .w-stat-num,
+.theme-pulse .w-w6 .has-gauge.has-stats .w-stat-num {
+  font-size: 1.25em;
+}
+
+.theme-pulse .w-w3 .has-gauge.has-stats .w-stat-meter,
+.theme-pulse .w-w4 .has-gauge.has-stats .w-stat-meter,
+.theme-pulse .w-w5 .has-gauge.has-stats .w-stat-meter,
+.theme-pulse .w-w6 .has-gauge.has-stats .w-stat-meter {
+  clear: both;
+  margin: 0.35em 0 0;
+}
+
+.theme-pulse .w-w3 .has-gauge.has-stats .w-spark-box,
+.theme-pulse .w-w4 .has-gauge.has-stats .w-spark-box,
+.theme-pulse .w-w5 .has-gauge.has-stats .w-spark-box,
+.theme-pulse .w-w6 .has-gauge.has-stats .w-spark-box {
+  display: block;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 51%;
+  height: 22%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0.75;
+}
+
+.theme-pulse .w-w3 .has-gauge.has-stats .w-spark,
+.theme-pulse .w-w4 .has-gauge.has-stats .w-spark,
+.theme-pulse .w-w5 .has-gauge.has-stats .w-spark,
+.theme-pulse .w-w6 .has-gauge.has-stats .w-spark {
+  display: block;
+}
+
+/* ------------------------------------------------------------------ çift değer (ağ): alt alta satırlar */
+
+.theme-pulse .w-pair-row {
+  display: block;
+  margin-top: 0.3em;
+}
+
+.theme-pulse .w-pair-item {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: justify;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  padding: 0.5em 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.theme-pulse .w-pair-head {
+  color: #8b9a96;
+  font-size: 0.66em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.theme-pulse .w-pair-icon {
+  width: 1.5em;
+  height: 1.5em;
+  margin-right: 0.5em;
+  border-radius: 0.22em;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 1.5em;
+  line-height: 1.45em;
+  text-align: center;
+}
+
+.theme-pulse .w-pair-item .w-value {
+  margin: 0;
+}
+
+.theme-pulse .w-frame .w-pair .w-num {
+  font-size: 2.1em;
+  font-weight: 700;
+}
+
+.theme-pulse .w-frame.w-h1 .w-pair .w-num {
+  font-size: 1.4em;
+}
+
+.theme-pulse .w-frame.w-h1 .w-pair-item {
+  padding: 0.15em 0;
+}
+
+/* ------------------------------------------------------------------ liste */
+
+.theme-pulse .w-row {
+  border-top-color: rgba(255, 255, 255, 0.06);
+}
+
+.theme-pulse .w-row-label {
+  color: #a9b8b3;
+}
+
+.theme-pulse .w-row-value {
+  color: #f4faf6;
+  font-weight: 700;
+}
+
+.theme-pulse .w-row-unit {
+  color: #56635f;
+}
+
+.theme-pulse .w-row.tone-warn .w-row-value {
+  color: #ffb020;
+}
+
+.theme-pulse .w-row.tone-crit .w-row-value {
+  color: #ff4d5e;
+}
+
+/* ------------------------------------------------------------------ saat ve hava */
+
+.theme-pulse .w-time {
+  color: #f4faf6;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.theme-pulse .w-h2 .w-time {
+  font-weight: 700;
+}
+
+.theme-pulse .w-seconds {
+  color: #c8ff3e;
+  font-weight: 700;
+}
+
+.theme-pulse .w-date {
+  color: #8b9a96;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.theme-pulse .w-wx-temp {
+  color: #f4faf6;
+  font-weight: 700;
+}
+
+.theme-pulse .w-wx-cond {
+  color: #c9d6d1;
+}
+
+.theme-pulse .w-wx-range {
+  color: #56635f;
+}
+
+/* ------------------------------------------------------------------ buton: ikon üstte solda, ad altta, renk çizgisi */
+
+.theme-pulse .w-button {
+  -webkit-box-align: start;
+  -webkit-align-items: flex-start;
+  align-items: flex-start;
+  -webkit-box-pack: justify;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  padding: 0.75em 0.8em 0.85em;
+  text-align: left;
+}
+
+.theme-pulse .w-icon-s .w-icon { font-size: 1.5em; }
+.theme-pulse .w-icon-m .w-icon { font-size: 2em; }
+.theme-pulse .w-icon-l .w-icon { font-size: 2.6em; }
+.theme-pulse .w-icon-xl .w-icon { font-size: 3.2em; }
+.theme-pulse .w-h2 .w-icon-s .w-icon { font-size: 2.2em; }
+.theme-pulse .w-h2 .w-icon-m .w-icon { font-size: 3.2em; }
+.theme-pulse .w-h2 .w-icon-l .w-icon { font-size: 4.2em; }
+.theme-pulse .w-h2 .w-icon-xl .w-icon { font-size: 5.4em; }
+
+.theme-pulse .w-button .w-icon .ui-svg,
+.theme-pulse .w-button .w-icon .w-icon-img {
+  margin: 0;
+}
+
+/* Alt kenarda butonun renginde çizgi (ikonun rengi = currentColor). Panel "position: relative". */
+.theme-pulse .w-button .w-icon:before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: currentColor;
+}
+
+/* Sağ üst köşe işareti. */
+.theme-pulse .w-button .w-icon:after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  opacity: 0.55;
+}
+
+.theme-pulse .w-button .w-label {
+  margin-top: 0;
+  color: #c9d6d1;
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.theme-pulse .w-button.no-label {
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+}
+
+.theme-pulse .w-button.is-pressed {
+  background-color: #151b1f;
+  -webkit-transform: scale(0.97);
+  transform: scale(0.97);
+}
+
+.theme-pulse .w-button.is-ok {
+  border-color: #c8ff3e !important;
+  box-shadow: inset 0 0 1.8em rgba(200, 255, 62, 0.18);
+}
+
+.theme-pulse .w-button.is-err {
+  border-color: #ff4d5e !important;
+  box-shadow: inset 0 0 1.8em rgba(255, 77, 94, 0.2);
+}
+
+/* ------------------------------------------------------------------ medya */
+
+.theme-pulse .w-media-art {
+  border-radius: 0.25em;
+  background-color: #151b1f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.theme-pulse .w-media-art-icon {
+  color: #2b3331;
+}
+
+.theme-pulse .w-media-title {
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+  color: #f4faf6;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.theme-pulse .w-media-artist {
+  color: #8b9a96;
+}
+
+.theme-pulse .w-media-bar {
+  height: 0.22em;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.theme-pulse .w-media-bar-fill {
+  border-radius: 0;
+  background: #c8ff3e;
+}
+
+.theme-pulse .w-media-times {
+  color: #56635f;
+}
+
+.theme-pulse .w-mbtn {
+  width: 2.7em;
+  height: 2.7em;
+  margin: 0 0.35em;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.38em;
+  background: none;
+  color: #c9d6d1;
+}
+
+.theme-pulse .w-mbtn-main {
+  width: 4.2em;
+  height: 2.7em;
+  border-color: #c8ff3e;
+  background: #c8ff3e;
+  color: #0b1004;
+  box-shadow: 0 0 1.2em rgba(200, 255, 62, 0.28);
+}
+
+.theme-pulse .w-mbtn.is-pressed {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.theme-pulse .w-mbtn-main.is-pressed {
+  background: #a5d82a;
+}
+
+.theme-pulse .w-vol-icon {
+  color: #8b9a96;
+}
+
+.theme-pulse .w-vol-track,
+.theme-pulse .w-fan-track {
+  height: 0.28em;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.theme-pulse .w-vol-fill,
+.theme-pulse .w-fan-fill {
+  border-radius: 0;
+  background: #c8ff3e;
+}
+
+/* Dikey "fader" tutamaç. */
+.theme-pulse .w-vol-knob,
+.theme-pulse .w-fan-knob {
+  width: 0.55em;
+  height: 1.5em;
+  margin: -0.75em 0 0 -0.275em;
+  border-radius: 0.14em;
+  background: #f4faf6;
+  box-shadow: 0 0 0 0.16em rgba(6, 8, 10, 0.9), 0 0.1em 0.5em rgba(0, 0, 0, 0.6);
+}
+
+.theme-pulse .w-media-volume.is-muted .w-vol-fill {
+  background: #3d4845;
+}
+
+.theme-pulse .w-vol-text {
+  color: #8b9a96;
+}
+
+/* ------------------------------------------------------------------ AI kota */
+
+.theme-pulse .w-ai-caption,
+.theme-pulse .w-ai-meter-head {
+  color: #8b9a96;
+}
+
+.theme-pulse .w-ai-track {
+  height: 0.5em;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.theme-pulse .w-ai-fill {
+  border-radius: 0;
+}
+
+/* ------------------------------------------------------------------ etiket düğmeleri (chip) */
+
+.theme-pulse .w-chip {
+  border-color: rgba(255, 255, 255, 0.1);
+  border-radius: 0.25em;
+  background: none;
+  color: #a9b8b3;
+  font-weight: 700;
+}
+
+.theme-pulse .w-chip.is-pressed {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.theme-pulse .w-chip.is-active {
+  border-color: #c8ff3e;
+  background: #c8ff3e;
+  color: #0b1004;
+}
+
+.theme-pulse .w-chip.is-partial.is-active {
+  border-color: rgba(200, 255, 62, 0.6);
+  background: rgba(200, 255, 62, 0.16);
+  color: #c8ff3e;
+}
+
+/* ------------------------------------------------------------------ fanlar */
+
+.theme-pulse .w-fans-group {
+  color: #56635f;
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.theme-pulse .w-fan-name {
+  color: #f4faf6;
+}
+
+.theme-pulse .w-fan-rpm {
+  color: #8b9a96;
+}
+
+.theme-pulse .w-fan-mode {
+  color: #c8ff3e;
+}
+
+.theme-pulse .w-fan.is-auto .w-fan-mode {
+  color: #8b9a96;
+}
+
+.theme-pulse .w-fan.is-failsafe .w-fan-mode {
+  color: #ff4d5e;
+}
+
+.theme-pulse .w-fan-floor {
+  border-radius: 0;
+}
+
+.theme-pulse .w-fan.is-auto .w-fan-fill {
+  background: #3d4845;
+}
+
+.theme-pulse .w-fan.is-failsafe .w-fan-fill {
+  background: #ff4d5e;
+}
+
+.theme-pulse .w-fan.is-auto .w-fan-knob {
+  background: #8b9a96;
+}
+
+.theme-pulse .w-fans-alert.is-on {
+  border-radius: 0.25em;
+}
+
+/* ------------------------------------------------------------------ ışıklar */
+
+.theme-pulse .w-rgb2-list {
+  border-right-color: rgba(255, 255, 255, 0.07);
+}
+
+.theme-pulse .w-rgb2.is-narrow .w-rgb2-list {
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+.theme-pulse .w-rgb2-row {
+  border-radius: 0.25em;
+}
+
+.theme-pulse .w-rgb2-row.is-selected {
+  border-color: rgba(200, 255, 62, 0.55);
+  background: rgba(200, 255, 62, 0.07);
+}
+
+.theme-pulse .w-rgb2-icon {
+  color: #56635f;
+}
+
+.theme-pulse .w-rgb2-title {
+  color: #eaf2ee;
+}
+
+.theme-pulse .w-rgb2-subtitle,
+.theme-pulse .w-rgb2-row.is-off .w-rgb2-title {
+  color: #56635f;
+}
+
+.theme-pulse .w-rgb2-link {
+  color: #3d4845;
+}
+
+.theme-pulse .w-rgb2-link.is-linked {
+  background: rgba(200, 255, 62, 0.14);
+  color: #c8ff3e;
+}
+
+/* Köşeli anahtar. */
+.theme-pulse .w-switch {
+  border-radius: 0.22em;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.theme-pulse .w-switch.is-on {
+  background: #c8ff3e;
+}
+
+.theme-pulse .w-switch-knob {
+  border-radius: 0.14em;
+  background: #f4faf6;
+}
+
+.theme-pulse .w-switch.is-on .w-switch-knob {
+  background: #0b1004;
+}
+
+.theme-pulse .w-rgb-power-title {
+  color: #f4faf6;
+}
+
+.theme-pulse .w-rgb-power-sub,
+.theme-pulse .w-rgb-value {
+  color: #8b9a96;
+}
+
+.theme-pulse .w-rgb-swatch {
+  border-radius: 0.25em;
+}
+
+.theme-pulse .w-rgb-swatch.is-active {
+  box-shadow: 0 0 0 0.14em #0d1114, 0 0 0 0.28em #f4faf6;
+}
+
+.theme-pulse .w-rgb-hue {
+  height: 0.6em;
+  border-radius: 0;
+}
+
+.theme-pulse .w-rgb-bright .w-fan-fill {
+  background: #f4faf6;
+}
+
+.theme-pulse .w-rgb2-controls {
+  padding-right: 0.5em;
+}
+
+/* ------------------------------------------------------------------ oyunlar */
+
+.theme-pulse .w-game-art {
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.theme-pulse .w-game.is-ok .w-game-art {
+  box-shadow: 0 0 0 2px #c8ff3e, 0 0 18px rgba(200, 255, 62, 0.45);
+}
+
+/* ------------------------------------------------------------------ bildirim ve eşleştirme */
+
+.theme-pulse .toast {
+  border-color: rgba(200, 255, 62, 0.35);
+  border-radius: 6px;
+  background: rgba(13, 17, 20, 0.97);
+  color: #eaf2ee;
+}
+
+.theme-pulse .pair-dialog {
+  border-color: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background-color: #0d1114;
+}
+
+.theme-pulse .pair-text,
+.theme-pulse .pair-timer {
+  color: #8b9a96;
+}
+
+.theme-pulse .pair-input {
+  border-color: rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  background: #06080a;
+  color: #f4faf6;
+}
+
+.theme-pulse .pair-input:focus {
+  border-color: #c8ff3e;
+}
+
+.theme-pulse .pair-btn-primary {
+  border-radius: 6px;
+  background: #c8ff3e;
+  color: #0b1004;
+}
+
+.theme-pulse .pair-btn-primary.is-pressed {
+  background: #a5d82a;
+}

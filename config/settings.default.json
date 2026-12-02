@@ -65,6 +65,16 @@
     "names": {}
   },
 
+  "games": {
+    // Oyunlar widget'ı: kurulu Steam ve Riot oyunları otomatik bulunur (afişler Steam'in yerel önbelleğinden).
+    "steam": true,
+    "riot": true,
+    // Gösterilmeyecek oyunlar (adın bir parçası yeter), ör. ["Playtest"].
+    "hidden": [],
+    // Elle eklenenler: { "name": "Oyun", "target": "C:\...\oyun.exe", "args": "", "image": "/icons/<yüklenen resim>" }
+    "custom": []
+  },
+
   "lianli": {
     // Lian Li kablosuz fanları (UNI FAN SL V3 / TL LCD Wireless) L-Connect yerine DeckOS yönetir:
     // Fanlar sayfasında devir, hız ve "hangi ısıya göre hızlansın" (CPU / GPU / ikisi).

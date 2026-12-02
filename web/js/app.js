@@ -44,7 +44,7 @@
     if (e.target && e.target.tagName === 'INPUT') { return; }
     for (var node = e.target; node && node !== document.body; node = node.parentNode) {
       if (typeof node.className === 'string' && /(^|\s)is-scroll(\s|$)/.test(node.className)
-          && node.scrollHeight > node.clientHeight + 1) {
+          && (node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1)) {
         return;
       }
     }

@@ -282,6 +282,92 @@ PC.widgets = (function () {
     g.fill();
   };
 
+  // ---------------------------------------------------------------- kadran
+
+  /**
+   * Yay kadran (270°): iz + çentikler + değer yayı. Yalnız kadranı gösteren temalarda görünür
+   * (diğerlerinde canvas display:none → ölçü 0 → çizilmez).
+   */
+  function Gauge(canvas) {
+    this.canvas = canvas;
+    this.context = canvas.getContext ? canvas.getContext('2d') : null;
+    this.pixelRatio = window.devicePixelRatio || 1;
+    this.width = 0;
+    this.height = 0;
+    this.size = 0;
+  }
+
+  Gauge.prototype.resize = function () {
+    var w = this.canvas.offsetWidth;
+    var h = this.canvas.offsetHeight;
+    if (!w || !h) { this.size = 0; return false; }
+    if (w !== this.width || h !== this.height) {
+      this.width = w;
+      this.height = h;
+      this.canvas.width = Math.round(w * this.pixelRatio);
+      this.canvas.height = Math.round(h * this.pixelRatio);
+    }
+    this.size = Math.min(w, h);
+    return true;
+  };
+
+  /** @param ratio 0..1 ya da null (ölçeği olmayan / okunamayan değer: yalnız iz). */
+  Gauge.prototype.draw = function (ratio, color) {
+    var g = this.context;
+    if (!g || !this.size) { return; }
+    var pr = this.pixelRatio;
+    var w = this.width * pr;
+    var h = this.height * pr;
+    var radius = this.size * pr / 2;
+    var line = radius * 0.1;
+    var r = radius - line * 0.5 - radius * 0.07;
+    var cx = w / 2;
+    // Yayın altı açık olduğu için merkezi biraz aşağı al: görsel olarak ortalı dursun.
+    var cy = h / 2 + radius * 0.06;
+    var start = Math.PI * 0.75;
+    var sweep = Math.PI * 1.5;
+    var TICKS = 30;
+
+    g.clearRect(0, 0, w, h);
+
+    g.lineCap = 'butt';
+    g.lineWidth = Math.max(1, radius * 0.018);
+    for (var i = 0; i <= TICKS; i++) {
+      var a = start + sweep * i / TICKS;
+      var lit = ratio !== null && i / TICKS <= ratio + 0.001;
+      var inner = r - line * (i % 5 === 0 ? 1.9 : 1.35);
+      var outer = r - line * 0.95;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+      g.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
+      g.strokeStyle = lit ? hexToRgba(color, 0.85) : 'rgba(255,255,255,0.13)';
+      g.stroke();
+    }
+
+    g.lineCap = 'round';
+    g.lineWidth = line;
+    g.beginPath();
+    g.arc(cx, cy, r, start, start + sweep, false);
+    g.strokeStyle = 'rgba(255,255,255,0.07)';
+    g.stroke();
+
+    if (ratio === null) { return; }
+    var end = start + sweep * Math.max(0.004, ratio);
+    g.save();
+    g.shadowColor = hexToRgba(color, 0.75);
+    g.shadowBlur = radius * 0.22;
+    g.beginPath();
+    g.arc(cx, cy, r, start, end, false);
+    g.strokeStyle = color;
+    g.stroke();
+    g.restore();
+
+    g.beginPath();
+    g.arc(cx + Math.cos(end) * r, cy + Math.sin(end) * r, line * 0.28, 0, Math.PI * 2, false);
+    g.fillStyle = '#ffffff';
+    g.fill();
+  };
+
   // ---------------------------------------------------------------- sensor
 
   /*
@@ -297,6 +383,9 @@ PC.widgets = (function () {
     var parts = header(root, null);
     var model = props.model ? el('span', 'w-sub', parts.head) : null;
     var body = el('div', 'w-body', root);
+    // Kadran: 2x2 ve büyük kartlarda (kadranlı temada rakam yayın ortasına oturur).
+    var gauge = def.w >= 2 && def.h >= 2 ? new Gauge(el('canvas', 'w-gauge', body)) : null;
+    if (gauge) { util.toggleClass(root, 'has-gauge', true); }
     var valueRow = el('div', 'w-value', body);
     var num = el('span', 'w-num', valueRow, '—');
     var unit = el('span', 'w-unit', valueRow);
@@ -382,7 +471,19 @@ PC.widgets = (function () {
       }
 
       if (stats) { stats.update(); }
+      if (gauge && gauge.size && ctx.isVisible()) { gauge.draw(format.ratio(v, sensor, props), color); }
       if (spark && ctx.isVisible()) { drawSpark(); }
+    }
+
+    function resizeGauge() {
+      if (!gauge) { return; }
+      if (gauge.resize()) {
+        // Rakam kadranın çapına göre ölçeklenir.
+        valueRow.style.fontSize = (gauge.size * 0.25).toFixed(1) + 'px';
+        gauge.draw(format.ratio(format.clean(store.value(index), sensor), sensor, props), color);
+      } else {
+        valueRow.style.fontSize = '';
+      }
     }
 
     function drawSpark() {
@@ -401,6 +502,7 @@ PC.widgets = (function () {
     return {
       topics: [],
       resize: function () {
+        resizeGauge();
         if (spark && spark.resize()) { drawSpark(); }
       },
       setVisible: noop,
