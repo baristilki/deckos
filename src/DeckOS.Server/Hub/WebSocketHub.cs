@@ -190,6 +190,15 @@ public sealed class WebSocketHub(
                     client.Enqueue(ProtocolJson.Serialize(pairing.Request(client, name)));
                     break;
 
+                case "pair.approve":
+                    // Yalnız PC'nin kendisindeki panel: bekleyen isteği kod yazmadan onayla.
+                    if (client.IsTrusted && root.TryGetProperty("id", out var idElement) && idElement.ValueKind == JsonValueKind.String)
+                    {
+                        pairing.Approve(idElement.GetString()!);
+                    }
+
+                    break;
+
                 case "pair.confirm":
                     var code = root.TryGetProperty("code", out var codeElement) ? codeElement.ToString() : null;
                     client.Enqueue(ProtocolJson.Serialize(pairing.Confirm(client, code)));

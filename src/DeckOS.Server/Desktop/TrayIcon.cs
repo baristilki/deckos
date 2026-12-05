@@ -116,6 +116,12 @@ public sealed class TrayIcon(
                 ContextMenuStrip = menu,
                 Visible = true,
             };
+            _icon.BalloonTipClicked += (_, _) =>
+            {
+                var action = _balloonClick;
+                _balloonClick = null;
+                action?.Invoke();
+            };
             _icon.MouseDoubleClick += (_, e) =>
             {
                 if (e.Button == MouseButtons.Left)
@@ -144,16 +150,20 @@ public sealed class TrayIcon(
             };
 
             // Konsol yokken eşleştirme kodu kaybolmasın: Windows bildirimi.
-            pairing.CodeIssued += (name, remote, code) => _invoker.BeginInvoke(() =>
-                _icon?.ShowBalloonTip(30000, $"Eşleştirme kodu: {code[..3]} {code[3..]}",
-                    $"{name} ({remote}) bağlanmak istiyor. Kodu o cihaza yazın; 2 dakika geçerli.", ToolTipIcon.Info));
+            // Bildirime tıklamak = izin ver (kod yazmaya gerek kalmaz).
+            pairing.CodeIssued += (id, name, remote, code) => _invoker.BeginInvoke(() =>
+                Balloon(60000, $"{name} bağlanmak istiyor",
+                    $"İzin vermek için bu bildirime tıklayın. Ya da kodu o cihaza yazın: {code[..3]} {code[3..]}  ({remote.Split(':')[0]})",
+                    ToolTipIcon.Info, () => pairing.Approve(id)));
+            pairing.Paired += name => _invoker.BeginInvoke(() =>
+                Balloon(5000, $"{name} bağlandı", "Bu cihaz artık DeckOS'u kontrol edebilir. Cihazlar sayfasından kaldırabilirsiniz.", ToolTipIcon.None));
 
             updates.Found += u => _invoker.BeginInvoke(() =>
-                _icon?.ShowBalloonTip(15000, $"DeckOS {u.Latest} çıktı",
+                Balloon(15000, $"DeckOS {u.Latest} çıktı",
                     settingsStore.Get<UpdateOptions>("update").AutoInstall && updates.AutoInstallable
                         ? "Güncelleme kuruluyor; DeckOS birkaç saniye içinde yeniden açılır."
                         : "Güncellemek için saatin yanındaki DeckOS simgesine sağ tıklayın.",
-                    ToolTipIcon.Info));
+                    ToolTipIcon.Info, () => Open(lan.LocalUrl("/admin/#updates"))));
 
             ShowIntroOnce();
             Application.Run();
@@ -181,6 +191,20 @@ public sealed class TrayIcon(
         }
     }
 
+    private Action? _balloonClick;
+
+    /// <summary>Windows bildirimi. onClick: bildirime tıklanınca (yalnız en son gösterilen için).</summary>
+    private void Balloon(int timeout, string title, string text, ToolTipIcon icon, Action? onClick = null)
+    {
+        if (_icon is null)
+        {
+            return;
+        }
+
+        _balloonClick = onClick;
+        _icon.ShowBalloonTip(timeout, title, text, icon);
+    }
+
     private void ShowIntroOnce()
     {
         if (state.Get<Intro>(IntroKey)?.Shown == true || _icon is null)
@@ -190,7 +214,7 @@ public sealed class TrayIcon(
 
         var ip = lan.PanelUrls().FirstOrDefault() ?? lan.LocalUrl();
         var url = lan.NameUrl() is { } name ? $"{name} (ya da {ip})" : ip;
-        _icon.ShowBalloonTip(10000, "DeckOS çalışıyor",
+        Balloon(10000, "DeckOS çalışıyor",
             $"Tablette ya da telefonda {url} adresini açın. Ayarlar için saatin yanındaki DeckOS simgesine çift tıklayın.",
             ToolTipIcon.Info);
         state.Set(IntroKey, new Intro { Shown = true });
@@ -207,7 +231,7 @@ public sealed class TrayIcon(
         try
         {
             Clipboard.SetText(url);
-            _icon?.ShowBalloonTip(4000, "Adres kopyalandı", url, ToolTipIcon.None);
+            Balloon(4000, "Adres kopyalandı", url, ToolTipIcon.None);
         }
         catch (System.Runtime.InteropServices.ExternalException)
         {
@@ -234,12 +258,12 @@ public sealed class TrayIcon(
             return;
         }
 
-        _icon?.ShowBalloonTip(8000, $"DeckOS {updates.Status.Latest} kuruluyor",
+        Balloon(8000, $"DeckOS {updates.Status.Latest} kuruluyor",
             updates.AutoInstallable ? "İndiriliyor; kurulumdan sonra kendiliğinden açılır." : "Kaynak güncelleniyor ve derleniyor; bitince kendiliğinden açılır.",
             ToolTipIcon.Info);
         if (await updates.InstallAsync() is { } error)
         {
-            _icon?.ShowBalloonTip(8000, "Güncellenemedi", error, ToolTipIcon.Warning);
+            Balloon(8000, "Güncellenemedi", error, ToolTipIcon.Warning);
         }
     }
 

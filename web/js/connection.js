@@ -221,6 +221,16 @@ PC.Connection = (function () {
     return this.send({ type: 'pair.request', name: name });
   };
 
+  /** PC'deki panelden: bekleyen isteği kod yazmadan onayla (sunucu yalnız güvenilir bağlantıdan kabul eder). */
+  Connection.prototype.approvePairing = function (id) {
+    return this.send({ type: 'pair.approve', id: id });
+  };
+
+  /** Bu tarayıcıda kayıtlı eşleştirme token'ı var mı (sunucu henüz doğrulamamış olabilir). */
+  Connection.prototype.hasToken = function () {
+    return !!util.storageGet(TOKEN_KEY);
+  };
+
   Connection.prototype.confirmPairing = function (code) {
     return this.send({ type: 'pair.confirm', code: code });
   };

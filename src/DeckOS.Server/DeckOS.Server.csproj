@@ -9,9 +9,10 @@
     <AssemblyName>DeckOS</AssemblyName>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>deckos.ico</ApplicationIcon>
-    <!-- Kurulum derlemesi (installer\build.ps1): konsol penceresi açmayan arka plan uygulaması.
+    <!-- Konsol penceresi açmayan arka plan uygulaması (kaynaktan çalışırken de): loglar logs\server.log'da,
+         kapatmak için tepsi simgesi > Kapat. Konsol isteyen geliştirici: -p:DeckOSConsole=true.
          -p:OutputType doğrudan verilseydi kütüphane projelerine de uygulanırdı. -->
-    <OutputType Condition="'$(DeckOSWindowless)' == 'true'">WinExe</OutputType>
+    <OutputType Condition="'$(DeckOSConsole)' != 'true'">WinExe</OutputType>
     <!-- Kurulu exe yönetici ister (sensörler, servisler); zamanlanmış görev UAC sorusu olmadan açar.
          Geliştirmede (baslat.bat) istemez: "dotnet run" yönetici olmayan konsoldan da çalışsın. -->
     <ApplicationManifest Condition="'$(DeckOSWindowless)' == 'true'">app.manifest</ApplicationManifest>

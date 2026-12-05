@@ -1,7 +1,8 @@
 /*
  * Cihaz eşleştirme. ES5.
- *  - Tablet: komut yetkisi yoksa (butona basınca) diyalog açılır → ad + "Kod iste" → PC'deki 6 haneli kod.
- *  - PC'nin kendisi (güvenilir bağlantı): bekleyen kodlar üstte büyük gösterilir (sunucu yalnız buraya gönderir).
+ *  - Tablet: eşleşmemişse açılır açılmaz istek gönderilir → PC'de Windows bildirimi çıkar. Bildirime tıklanınca
+ *    kod yazmadan eşleşir; istenirse bildirimdeki 6 haneli kod da yazılabilir. Vazgeçilirse butona basınca yine sorar.
+ *  - PC'nin kendisi (güvenilir bağlantı): bekleyen istekler üstte "İzin ver" ve kodla gösterilir.
  */
 PC.Pairing = (function () {
   'use strict';
@@ -24,11 +25,18 @@ PC.Pairing = (function () {
     this.notice = null;
     this.countdown = null;
     this.expiresAt = 0;
+    this.autoAsked = false;
 
     var self = this;
     conn.on('pair', function (msg) { self.onPair(msg); });
     conn.on('unauthorized', function () { self.open(); });
     conn.on('pairing', function (list) { self.showNotice(list); });
+    // Eşleşmemiş cihaz: sayfa açılınca bir kez kendiliğinden iste (kayıtlı token varsa sunucunun cevabını bekle).
+    conn.on('auth', function (auth) {
+      if (self.autoAsked || !auth.required || auth.trusted || auth.device || conn.hasToken()) { return; }
+      self.autoAsked = true;
+      self.open(true);
+    });
   }
 
   // ---------------------------------------------------------------- tablet diyaloğu
@@ -83,7 +91,8 @@ PC.Pairing = (function () {
     this.overlay = overlay;
   };
 
-  Pairing.prototype.open = function () {
+  /** request: ad sormadan hemen istek gönder (ilk açılış). */
+  Pairing.prototype.open = function (request) {
     if (this.conn.auth.trusted || this.conn.auth.device) { return; }
     if (!this.overlay) { this.build(); }
     this.nameInput.value = this.nameInput.value || defaultName();
@@ -92,6 +101,7 @@ PC.Pairing = (function () {
     util.setText(this.text, 'Butonları kullanmak için bu cihazın PC tarafından onaylanması gerekiyor. Bir kez yapılır.');
     this.setMessage('', false);
     util.toggleClass(this.overlay, 'is-open', true);
+    if (request === true) { this.conn.requestPairing(this.nameInput.value); }
   };
 
   Pairing.prototype.close = function () {
@@ -125,7 +135,7 @@ PC.Pairing = (function () {
     var self = this;
     if (msg.state === 'pending') {
       this.showStep(2);
-      util.setText(this.text, 'PC\'deki DeckOS penceresinde (veya PC\'de açık paneldeki) 6 haneli kodu girin.');
+      util.setText(this.text, 'Bilgisayarda bir bildirim çıktı: tıklayınca bu cihaz kendiliğinden eşleşir. İsterseniz bildirimdeki 6 haneli kodu buraya da yazabilirsiniz.');
       // expiresAt sunucu saatinde: geri sayım da sunucu saatine göre (iPad saati kayık olabilir).
       this.expiresAt = msg.expiresAt || (util.serverNow() + 120000);
       this.startCountdown();
@@ -179,9 +189,15 @@ PC.Pairing = (function () {
       var item = el('div', 'pair-notice-item', this.notice);
       var left = el('div', 'pair-notice-text', item);
       el('div', 'pair-notice-title', left, 'Eşleştirme isteği: ' + list[i].device);
-      el('div', 'pair-notice-sub', left, list[i].remote.replace(/:\d+$/, '') + ' · bu kodu o cihaza girin');
-      el('div', 'pair-notice-code', item, list[i].code.slice(0, 3) + ' ' + list[i].code.slice(3));
+      el('div', 'pair-notice-sub', left, list[i].remote.replace(/:\d+$/, '') + ' · kod: ' + list[i].code.slice(0, 3) + ' ' + list[i].code.slice(3));
+      this.approveButton(item, list[i].id);
     }
+  };
+
+  Pairing.prototype.approveButton = function (parent, id) {
+    var self = this;
+    var btn = el('div', 'pair-btn pair-btn-primary pair-notice-approve', parent, 'İzin ver');
+    util.onTap(btn, function () { self.conn.approvePairing(id); });
   };
 
   return Pairing;

@@ -58,7 +58,8 @@ public sealed record PairingNoticeMessage(IReadOnlyList<PairingNoticeItem> Pendi
     [JsonPropertyOrder(-1)] public string Type => "pairing";
 }
 
-public sealed record PairingNoticeItem(string Device, string Remote, string Code, long ExpiresAt);
+/// <param name="Id">İsteyen bağlantı: PC'deki panel "İzin ver" ile kodsuz onaylar.</param>
+public sealed record PairingNoticeItem(string Device, string Remote, string Code, long ExpiresAt, string Id);
 
 /// <summary>Komut dışı bir istemci mesajı işlenemediğinde gönderilir.</summary>
 public sealed record ErrorMessage(string Code, string Message)

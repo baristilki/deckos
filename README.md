@@ -81,7 +81,7 @@ Uygulama mağazası, hesap, bulut yok: her şey yerel ağında, kendi bilgisayar
 | **Temalar** | Pulse, Fable ve Klasik; tasarımcıdan tek tıkla. |
 | **Saatin yanında simge** | Ayarlar, tablet bağlama rehberi, adresi kopyala, kapat. Eşleştirme kodu Windows bildirimi olarak gelir. Uykudan dönünce ışıklar yeniden uygulanır. |
 | **Otomatik güncelleme** | Yeni sürüm GitHub'dan denetlenir, SHA-256 ile doğrulanıp sessizce kurulur (ayarlardan kapatılabilir). |
-| **Güvenlik** | Komutlar için 6 haneli eşleştirme; ayar ekranı yalnızca bilgisayarın kendisinden açılır. |
+| **Güvenlik** | Yeni cihaz bilgisayardaki bildirime tıklanarak (ya da 6 haneli kodla) eşleşir; ayar ekranı yalnızca bilgisayarın kendisinden açılır. |
 
 ## Desteklenen cihazlar
 
@@ -128,7 +128,7 @@ cd deckos
 .\installer\get-openrgb.ps1        # RGB için bir kez: OpenRGB'yi indirir ve özetini doğrular
 ```
 
-Sonra `baslat.bat`'a **sağ tık → Yönetici olarak çalıştır**. CPU ısısı, fan kontrolü ve RAM/anakart ışıkları
+Sonra `baslat.bat`'a **sağ tık → Yönetici olarak çalıştır**: derler ve arka planda başlatır (konsol penceresi kalmaz). CPU ısısı, fan kontrolü ve RAM/anakart ışıkları
 yönetici yetkisi ve [PawnIO](https://github.com/namazso/PawnIO.Setup) sürücüsü ister.
 
 Sunucu açılınca saatin yanında **DeckOS simgesi** çıkar:
@@ -144,8 +144,8 @@ Uykudan dönünce ışık ayarları kendiliğinden yeniden uygulanır.
 
 1. Tabletin tarayıcısında `http://deckos.local` adresini aç. Açılmazsa (bazı Android telefonlar `.local` adını tanımaz)
    `http://<bilgisayarın-IP>:8770/` adresini kullan. Güvenlik duvarı izni DeckOS açılırken kendiliğinden eklenir.
-2. Bir butona ilk dokunuşta **eşleştirme** istenir: tablette "Kod iste" → bilgisayarda bildirim olarak
-   görünen 6 haneli kodu gir. Bir kez yapılır.
+2. Cihaz ilk açılışta **eşleştirme** ister ve bilgisayarda bildirim çıkar: bildirime tıklayınca cihaz
+   kod yazmadan eşleşir (ya da bildirimdeki 6 haneli kodu cihaza yaz). Bir kez yapılır.
 3. Bilgisayarda `http://localhost:8770/admin/` → düzeni, ayarları ve kısayolları kendine göre düzenle.
 
 ### Üretici programlarıyla birlikte kullanım

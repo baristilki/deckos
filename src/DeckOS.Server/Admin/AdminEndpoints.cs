@@ -205,6 +205,13 @@ public static partial class AdminEndpoints
                 ? Results.Json(new { error }, statusCode: 409)
                 : Results.Json(new { ok = true }));
 
+        // Düzgün kapat (konsol penceresi yokken betiklerden): tepsi > Kapat ile aynı.
+        admin.MapPost("/shutdown", (IHostApplicationLifetime lifetime) =>
+        {
+            lifetime.StopApplication();
+            return Results.Json(new { ok = true });
+        });
+
         // "Bağlan" sayfası: tablet/telefonun açacağı adresler ve durum.
         admin.MapGet("/info", (ServerInfo info, DeckOS.Server.Desktop.LanInfo lan, DeckOS.Server.Hub.ConnectionManager connections,
             DeckOS.Server.Desktop.TakeoverService takeover) =>

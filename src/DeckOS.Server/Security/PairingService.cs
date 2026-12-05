@@ -6,10 +6,10 @@ using DeckOS.Server.Hub;
 namespace DeckOS.Server.Security;
 
 /// <summary>
-/// Tek seferlik 6 haneli kodla eşleştirme.
-///  1. Tablet "pair.request" gönderir → kod üretilir; sunucu konsoluna/loguna ve PC'nin kendi
-///     tarayıcısındaki panele (güvenilir bağlantılar) gösterilir. Ağa ASLA gönderilmez.
-///  2. Kullanıcı kodu tablete yazar → "pair.confirm" → cihaz token'ı verilir.
+/// Cihaz eşleştirme. Tablet açılınca kendiliğinden "pair.request" gönderir → PC'de Windows bildirimi çıkar.
+///  a) Bildirime (ya da PC'deki paneldeki "İzin ver"e) tıklanır → cihaz kod yazmadan onaylanır.
+///  b) Ya da bildirimdeki 6 haneli kod tablete yazılır → "pair.confirm".
+/// Kod ve onay yalnız PC'nin kendisinde görünür; ağa ASLA gönderilmez.
 /// Kod 2 dakika geçerli, yalnız isteyen bağlantı için, en fazla 5 yanlış deneme.
 /// </summary>
 public sealed class PairingService(DeviceRegistry devices, ConnectionManager connections, ILogger<PairingService> logger)
@@ -19,8 +19,11 @@ public sealed class PairingService(DeviceRegistry devices, ConnectionManager con
 
     private readonly ConcurrentDictionary<string, Pending> _pending = new();
 
-    /// <summary>Yeni kod üretildi (ad, adres, kod): tepsi simgesi Windows bildirimi olarak gösterir.</summary>
-    public event Action<string, string, string>? CodeIssued;
+    /// <summary>Yeni istek (bağlantı kimliği, ad, adres, kod): tepsi simgesi Windows bildirimi olarak gösterir.</summary>
+    public event Action<string, string, string, string>? CodeIssued;
+
+    /// <summary>Cihaz eşleşti (ad): tepsi bildirimi için.</summary>
+    public event Action<string>? Paired;
 
     public PairMessage Request(ClientConnection client, string? requestedName)
     {
@@ -33,7 +36,7 @@ public sealed class PairingService(DeviceRegistry devices, ConnectionManager con
         logger.LogWarning("EŞLEŞTİRME KODU: {Code}  ({Name}, {Remote}) — 2 dakika geçerli",
             code[..3] + " " + code[3..], name, client.Remote);
         BroadcastNotice();
-        CodeIssued?.Invoke(name, client.Remote, code);
+        CodeIssued?.Invoke(client.Id, name, client.Remote, code);
 
         return new PairMessage("pending", ExpiresAt: expires.ToUnixTimeMilliseconds());
     }
@@ -67,8 +70,34 @@ public sealed class PairingService(DeviceRegistry devices, ConnectionManager con
 
         _pending.TryRemove(client.Id, out _);
         BroadcastNotice();
+        return Complete(client, pending);
+    }
+
+    /// <summary>PC'den onay (bildirime tıklama / paneldeki "İzin ver"): kod yazılmadan eşleştirir.</summary>
+    public bool Approve(string clientId)
+    {
+        if (!_pending.TryRemove(clientId, out var pending))
+        {
+            return false;
+        }
+
+        BroadcastNotice();
+        if (pending.Expires < DateTimeOffset.UtcNow || connections.Find(clientId) is not { } client)
+        {
+            logger.LogInformation("Onaylanamadı: {Name} isteği zaman aşımına uğradı ya da bağlantı kapandı", pending.Name);
+            return false;
+        }
+
+        logger.LogInformation("Eşleştirme PC'den onaylandı: {Name} ({Remote})", pending.Name, pending.Remote);
+        client.Enqueue(ProtocolJson.Serialize(Complete(client, pending)));
+        return true;
+    }
+
+    private PairMessage Complete(ClientConnection client, Pending pending)
+    {
         var token = devices.Register(pending.Name, client.Remote);
         client.Authenticate(pending.Name);
+        Paired?.Invoke(pending.Name);
         return new PairMessage("paired", Token: token, Device: pending.Name);
     }
 
@@ -89,9 +118,9 @@ public sealed class PairingService(DeviceRegistry devices, ConnectionManager con
     private List<PairingNoticeItem> ActiveItems()
     {
         var now = DateTimeOffset.UtcNow;
-        return _pending.Values
-            .Where(p => p.Expires > now)
-            .Select(p => new PairingNoticeItem(p.Name, p.Remote, p.Code, p.Expires.ToUnixTimeMilliseconds()))
+        return _pending
+            .Where(p => p.Value.Expires > now)
+            .Select(p => new PairingNoticeItem(p.Value.Name, p.Value.Remote, p.Value.Code, p.Value.Expires.ToUnixTimeMilliseconds(), p.Key))
             .ToList();
     }
 

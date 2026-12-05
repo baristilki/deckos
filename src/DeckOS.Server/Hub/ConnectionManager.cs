@@ -12,6 +12,8 @@ public sealed class ConnectionManager
 
     public void Remove(string id) => _clients.TryRemove(id, out _);
 
+    public ClientConnection? Find(string id) => _clients.TryGetValue(id, out var client) ? client : null;
+
     /// <summary>Yalnızca PC'nin kendisindeki bağlantılara (ör. eşleştirme kodu).</summary>
     public void SendToTrusted(byte[] payload)
     {
