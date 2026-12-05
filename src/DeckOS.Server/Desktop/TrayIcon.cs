@@ -24,7 +24,9 @@ public sealed class TrayIcon(
     SystemPower power,
     ShellLauncher launcher,
     IStateStore state,
+    ISettingsStore settingsStore,
     PairingService pairing,
+    UpdateService updates,
     ILogger<TrayIcon> logger) : IHostedService
 {
     private const string IntroKey = "trayIntro";
@@ -91,7 +93,8 @@ public sealed class TrayIcon(
             var panel = new ToolStripMenuItem("Paneli bu bilgisayarda aç", null, (_, _) => Open(lan.LocalUrl("/")));
             var logs = new ToolStripMenuItem("Günlük klasörü", null, (_, _) => Open(paths.LogDir));
             var exit = new ToolStripMenuItem("Kapat", null, (_, _) => Exit());
-            menu.Items.AddRange([title, status, new ToolStripSeparator(), settings, connect, copy, panel, logs, new ToolStripSeparator(), exit]);
+            var update = new ToolStripMenuItem("", null, (_, _) => Update()) { Visible = false };
+            menu.Items.AddRange([title, status, update, new ToolStripSeparator(), settings, connect, copy, panel, logs, new ToolStripSeparator(), exit]);
             menu.Opening += (_, _) =>
             {
                 var clients = connections.Count;
@@ -100,6 +103,9 @@ public sealed class TrayIcon(
                 copy.Text = url is null ? "Ağ bağlantısı yok" : $"Adresi kopyala  ({url.TrimEnd('/')})";
                 copy.Enabled = url is not null;
                 var (services, apps) = takeover.Counts;
+                var u = updates.Status;
+                update.Visible = u.Available;
+                update.Text = u.CanInstall ? $"Güncelle → {u.Latest}" : $"Yeni sürüm var: {u.Latest} (GitHub)";
                 exit.Text = services + apps == 0 ? "Kapat" : $"Kapat  (durdurulan {services + apps} program geri açılır)";
             };
 
@@ -141,6 +147,13 @@ public sealed class TrayIcon(
             pairing.CodeIssued += (name, remote, code) => _invoker.BeginInvoke(() =>
                 _icon?.ShowBalloonTip(30000, $"Eşleştirme kodu: {code[..3]} {code[3..]}",
                     $"{name} ({remote}) bağlanmak istiyor. Kodu o cihaza yazın; 2 dakika geçerli.", ToolTipIcon.Info));
+
+            updates.Found += u => _invoker.BeginInvoke(() =>
+                _icon?.ShowBalloonTip(15000, $"DeckOS {u.Latest} çıktı",
+                    settingsStore.Get<UpdateOptions>("update").AutoInstall && u.CanInstall
+                        ? "Güncelleme kuruluyor; DeckOS birkaç saniye içinde yeniden açılır."
+                        : "Güncellemek için saatin yanındaki DeckOS simgesine sağ tıklayın.",
+                    ToolTipIcon.Info));
 
             ShowIntroOnce();
             Application.Run();
@@ -209,6 +222,21 @@ public sealed class TrayIcon(
         catch (Exception ex)
         {
             logger.LogWarning("Açılamadı: {Target}: {Message}", target, ex.Message);
+        }
+    }
+
+    private async void Update()
+    {
+        if (!updates.Status.CanInstall)
+        {
+            Open(updates.Status.ReleaseUrl ?? "https://github.com/baristilki/deckos/releases/latest");
+            return;
+        }
+
+        _icon?.ShowBalloonTip(8000, "DeckOS güncelleniyor", "İndiriliyor; kurulumdan sonra kendiliğinden açılır.", ToolTipIcon.Info);
+        if (await updates.InstallAsync() is { } error)
+        {
+            _icon?.ShowBalloonTip(8000, "Güncellenemedi", error, ToolTipIcon.Warning);
         }
     }
 

@@ -197,6 +197,14 @@ public static partial class AdminEndpoints
 
         admin.MapGet("/devices", (DeviceRegistry devices) => Results.Json(devices.List()));
 
+        admin.MapGet("/update", (DeckOS.Server.Desktop.UpdateService updates) => Results.Json(updates.Status, DeckOS.Core.Messaging.ProtocolJson.Options));
+        admin.MapPost("/update/check", async (DeckOS.Server.Desktop.UpdateService updates) =>
+            Results.Json(await updates.CheckAsync(), DeckOS.Core.Messaging.ProtocolJson.Options));
+        admin.MapPost("/update/install", async (DeckOS.Server.Desktop.UpdateService updates) =>
+            await updates.InstallAsync() is { } error
+                ? Results.Json(new { error }, statusCode: 409)
+                : Results.Json(new { ok = true }));
+
         // "Bağlan" sayfası: tablet/telefonun açacağı adresler ve durum.
         admin.MapGet("/info", (ServerInfo info, DeckOS.Server.Desktop.LanInfo lan, DeckOS.Server.Hub.ConnectionManager connections,
             DeckOS.Server.Desktop.TakeoverService takeover) =>

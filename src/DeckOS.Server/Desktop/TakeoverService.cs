@@ -123,7 +123,7 @@ public sealed class TakeoverService(
             return;
         }
 
-        if (!options.RestoreOnExit)
+        if (!options.RestoreOnExit || power.Updating)
         {
             return;
         }

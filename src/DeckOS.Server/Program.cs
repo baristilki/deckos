@@ -103,6 +103,10 @@ builder.Services.AddShortcutsModule();
 builder.Services.AddAiQuotaModule();
 builder.Services.AddLightingModule();
 
+// GitHub üzerinden güncelleme.
+builder.Services.AddSingleton<UpdateService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<UpdateService>());
+
 // Saatin yanındaki simge.
 builder.Services.AddHostedService<TrayIcon>();
 

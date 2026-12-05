@@ -1095,3 +1095,24 @@ body.admin {
 .ad-connect-guides + .ad-card {
   max-width: 980px;
 }
+
+.ad-connect-update {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+
+.ad-connect-update:empty {
+  display: none;
+}
+
+.ad-update-text {
+  color: var(--muted);
+}
+
+.ad-update-text.is-new {
+  color: var(--accent);
+  font-weight: 600;
+}

@@ -106,6 +106,12 @@
     "conflictingApps": ["LEDKeeper2", "lghub_agent", "lghub_system_tray", "lghub"]
   },
 
+  // Güncelleme: GitHub'daki son sürüme bakılır; kurulu sürümde kendiliğinden indirilip kurulur.
+  "update": {
+    "check": true,
+    "autoInstall": true
+  },
+
   // Üretici yazılımları (MSI Center, Mystic Light, G HUB, L-Connect) DeckOS açıkken durdur, kapanınca geri aç.
   // Servisler yalnız çalışıyorsa durdurulur; başlangıç türüne dokunulmaz. Windows kapanırken geri açılmaz.
   "takeover": {

@@ -23,6 +23,11 @@ public sealed class SystemPower
     }
 
     public void MarkSessionEnding() => SessionEnding = true;
+
+    /// <summary>Güncelleme kuruluyor: kapanışta durdurulan programları geri açma (yeni sürüm yine durdurur).</summary>
+    public bool Updating { get; private set; }
+
+    public void MarkUpdating() => Updating = true;
 }
 
 /// <summary>

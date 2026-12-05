@@ -1200,6 +1200,15 @@
         conflictingApps: ['Kapatılacak programlar', 'Süreç adları, virgülle ayır', 'list']
       }
     },
+    update: {
+      title: 'Güncelleme', desc: 'Yeni sürümler GitHub\'dan denetlenir. Kurulu sürümde indirilip sessizce kurulur; DeckOS birkaç saniye içinde yeniden açılır.',
+      fields: {
+        check: ['Güncellemeleri denetle', '6 saatte bir'],
+        autoInstall: ['Kendiliğinden kur', 'Kapalıysa yalnız bildirir; simgeden "Güncelle" ile kurulur'],
+        repository: ['GitHub deposu'],
+        intervalHours: ['Denetleme aralığı (saat)']
+      }
+    },
     takeover: {
       title: 'Üretici yazılımları', desc: 'MSI Center, Mystic Light, G HUB, L-Connect gibi programlar ışıkları ve fanları geri ezer. DeckOS açıkken durdurulur, saatin yanındaki simgeden "Kapat" deyince geri açılır. Kaydedince hemen uygulanır.',
       fields: {
@@ -1504,6 +1513,35 @@
     const stopped = info.stopped.services + info.stopped.apps;
     if (stopped) chip('Durdurulan üretici yazılımı: ' + stopped + ' (kapanışta geri açılır)');
     chip('DeckOS ' + info.version);
+    renderUpdate(await api('GET', '/update').catch(() => null));
+  }
+
+  function renderUpdate(u) {
+    const box = $('#connect-update');
+    box.innerHTML = '';
+    if (!u) return;
+    const check = h('button', { class: 'ad-btn ad-btn-ghost' }, 'Güncellemeleri denetle');
+    check.addEventListener('click', async () => {
+      check.disabled = true; check.textContent = 'Denetleniyor…';
+      renderUpdate(await api('POST', '/update/check').catch((e) => { toast(e.message, 'error'); return u; }));
+    });
+    let text = 'DeckOS ' + u.current + (u.latest ? ' · güncel' : '');
+    if (u.error) text = 'DeckOS ' + u.current + ' · ' + u.error;
+    if (u.available) text = 'Yeni sürüm hazır: ' + u.latest + ' (şu an ' + u.current + ')';
+    box.appendChild(h('span', { class: 'ad-update-text' + (u.available ? ' is-new' : '') }, text));
+    if (u.available && u.canInstall) {
+      const install = h('button', { class: 'ad-btn ad-btn-primary' }, 'Şimdi güncelle');
+      install.addEventListener('click', async () => {
+        install.disabled = true; install.textContent = 'İndiriliyor…';
+        try { await api('POST', '/update/install'); toast('Kuruluyor; DeckOS birkaç saniye içinde yeniden açılır', 'ok'); }
+        catch (e) { toast(e.message, 'error'); install.disabled = false; install.textContent = 'Şimdi güncelle'; }
+      });
+      box.appendChild(install);
+    } else if (u.available && u.releaseUrl) {
+      box.appendChild(h('a', { class: 'ad-btn ad-btn-ghost', href: u.releaseUrl, target: '_blank', rel: 'noopener' }, 'GitHub\'da aç'));
+    } else {
+      box.appendChild(check);
+    }
   }
 
   async function loadDevices() {

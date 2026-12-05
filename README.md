@@ -9,6 +9,40 @@
   Sensörler, fanlar, RGB ışıklar, medya, ses, kısayollar — tek panelde, uygulama kurmadan, tarayıcıdan.
 </p>
 
+<p align="center">
+  <a href="https://github.com/baristilki/deckos/releases/latest"><img src="https://img.shields.io/github/v/release/baristilki/deckos?label=s%C3%BCr%C3%BCm&color=c8ff3e&labelColor=0d1114" alt="Sürüm"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-4f8cff?labelColor=0d1114" alt="Windows 10 | 11">
+  <img src="https://img.shields.io/badge/panel-iPad%20%C2%B7%20Android%20%C2%B7%20taray%C4%B1c%C4%B1-a78bfa?labelColor=0d1114" alt="Panel">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-MIT-3ecf8e?labelColor=0d1114" alt="MIT"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/baristilki/deckos/releases/latest"><b>⬇ DeckOS-Setup.exe indir</b></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/pulse-sistem.png" alt="DeckOS paneli — Sistem sayfası (Pulse teması)" width="900">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/pulse-kontrol.png" alt="Kontrol: medya, oyunlar, kısayollar"><br><sub><b>Kontrol</b> — çalan şarkı, afişli oyun başlatıcı, mikrofon / Discord / kısayol tuşları</sub></td>
+    <td width="50%"><img src="docs/screenshots/pulse-fanlar.png" alt="Fanlar"><br><sub><b>Fanlar</b> — anakart, ekran kartı ve Lian Li kablosuz fanlar; hazır ayarlar ve ısıya göre eğri</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/pulse-isiklar.png" alt="Işıklar"><br><sub><b>Işıklar</b> — RAM, ekran kartı, anakart, klavye, fare ve Lian Li fanlar tek yerden</sub></td>
+    <td><img src="docs/screenshots/admin-tasarimci.png" alt="Tasarımcı"><br><sub><b>Tasarımcı</b> — bilgisayarda sürükle-bırak ile kendi sayfalarını kur</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/fable-sistem.png" alt="Fable teması"><br><sub><b>Fable</b> teması</sub></td>
+    <td><img src="docs/screenshots/classic-sistem.png" alt="Klasik tema"><br><sub><b>Klasik</b> tema</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/admin-baglan.png" alt="Bağlan sayfası"><br><sub><b>Bağlan</b> — tablet adresi, iPad ve Android için tam ekran rehberi, güncelleme</sub></td>
+    <td align="center"><img src="docs/screenshots/telefon-sistem.png" alt="Telefonda" width="260"><br><sub><b>Telefonda</b> — dikey ekranda düzen kendiliğinden döner</sub></td>
+  </tr>
+</table>
+
 > **English summary:** DeckOS turns any old tablet or phone into a Stream-Deck-like control panel for a
 > Windows PC. A small .NET server on the PC exposes hardware sensors, fan control (motherboard, NVIDIA GPU,
 > Lian Li wireless fans), RGB lighting (OpenRGB + Lian Li wireless), media/audio controls and shortcuts over
@@ -43,6 +77,10 @@ Uygulama mağazası, hesap, bulut yok: her şey yerel ağında, kendi bilgisayar
 | **Saat ve hava durumu** | Tarih/saat, konuma göre hava durumu (Open-Meteo, anahtar gerekmez). |
 | **AI kota** | Claude Code (saatlik/haftalık limit ya da yerel tahmin) ve Codex kullanımı. |
 | **Tasarımcı ve ayarlar** | `http://localhost:8770/admin/`: widget ekle/taşı/boyutlandır, sayfaları aç/kapat, buton ikonu (60 hazır ikon ya da kendi resmin), ikon boyutu ve eylemi; tüm ayarlar formdan; eşleştirilmiş cihazlar. |
+| **Oyunlar** | Steam ve Riot oyunları kendiliğinden bulunur; afişleriyle tek dokunuşta başlatma. |
+| **Temalar** | Pulse, Fable ve Klasik; tasarımcıdan tek tıkla. |
+| **Saatin yanında simge** | Ayarlar, tablet bağlama rehberi, adresi kopyala, kapat. Eşleştirme kodu Windows bildirimi olarak gelir. Uykudan dönünce ışıklar yeniden uygulanır. |
+| **Otomatik güncelleme** | Yeni sürüm GitHub'dan denetlenir, SHA-256 ile doğrulanıp sessizce kurulur (ayarlardan kapatılabilir). |
 | **Güvenlik** | Komutlar için 6 haneli eşleştirme; ayar ekranı yalnızca bilgisayarın kendisinden açılır. |
 
 ## Desteklenen cihazlar
