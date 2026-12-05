@@ -19,8 +19,10 @@
       <button data-view="settings">Ayarlar</button>
       <button data-view="devices">Cihazlar</button>
       <button data-view="connect">Bağlan</button>
+      <button data-view="updates">Güncellemeler<span id="nav-update-dot" class="ad-nav-dot" hidden></span></button>
     </nav>
     <div class="ad-top-right">
+      <button id="top-update" class="ad-btn ad-btn-primary ad-top-update" hidden></button>
       <span id="conn" class="ad-conn">Bağlanıyor…</span>
       <a class="ad-link" href="/" target="_blank" rel="noopener">Paneli aç ↗</a>
     </div>
@@ -107,7 +109,6 @@
       <div class="ad-connect-label">Tablet ya da telefonun tarayıcısına bu adresi yaz</div>
       <div id="connect-urls" class="ad-connect-urls"></div>
       <div id="connect-status" class="ad-connect-status"></div>
-      <div id="connect-update" class="ad-connect-update"></div>
       <p class="ad-muted"><b>.local</b> adresi iPhone, iPad, Mac ve Windows'ta çalışır; bazı Android telefonlar
         tanımaz, o zaman alttaki rakamlı adresi kullanın. Cihaz bu bilgisayarla aynı Wi-Fi'ye bağlı olmalı. İlk bağlanışta 6 haneli eşleştirme kodu
         istenir: kod bu bilgisayarda, saatin yanında bildirim olarak çıkar.</p>
@@ -161,6 +162,17 @@
         <li>Birden çok adres görünüyorsa önce ilkini dene (diğerleri sanal bağdaştırıcı olabilir).</li>
       </ul>
     </section>
+  </main>
+
+  <!-- ============================================================ Güncellemeler -->
+  <main id="view-updates" class="ad-view ad-scroll">
+    <div class="ad-page-head"><h2>Güncellemeler</h2></div>
+    <section id="upd-hero" class="ad-card ad-upd-hero"></section>
+    <div class="ad-upd-head">
+      <h3>Yenilikler</h3>
+      <span class="ad-muted">GitHub'da yayınlanan sürümler</span>
+    </div>
+    <div id="upd-notes" class="ad-upd-notes"></div>
   </main>
 
   <div id="toast" class="ad-toast"></div>

@@ -193,6 +193,7 @@
     if (name === 'settings') renderSettings();
     if (name === 'devices') loadDevices();
     if (name === 'connect') loadConnect();
+    if (name === 'updates') loadUpdates();
     try { localStorage.setItem('pc.admin.view', name); } catch { /* yok say */ }
   }
 
@@ -1521,35 +1522,170 @@
     const stopped = info.stopped.services + info.stopped.apps;
     if (stopped) chip('Durdurulan üretici yazılımı: ' + stopped + ' (kapanışta geri açılır)');
     chip('DeckOS ' + info.version);
-    renderUpdate(await api('GET', '/update').catch(() => null));
   }
 
-  function renderUpdate(u) {
-    const box = $('#connect-update');
+  // ================================================================ güncellemeler
+
+  let update = null;
+  let updating = false;
+
+  async function refreshUpdate(check) {
+    try { update = await api(check ? 'POST' : 'GET', check ? '/update/check' : '/update'); } catch (e) { if (check) toast(e.message, 'err'); }
+    renderTopUpdate();
+    return update;
+  }
+
+  // Üst çubuk: yeni sürüm varken her sekmede görünen "Güncelle" düğmesi.
+  function renderTopUpdate() {
+    const btn = $('#top-update');
+    const show = !!(update && update.available && update.canInstall);
+    btn.hidden = !show;
+    $('#nav-update-dot').hidden = !(update && update.available);
+    if (show && !updating) btn.textContent = 'Güncelle → ' + update.latest;
+  }
+
+  $('#top-update').addEventListener('click', () => { showView('updates'); installUpdate(); });
+
+  async function loadUpdates() {
+    renderUpdateHero();
+    renderNotes();
+    if (!update || !update.checkedAt) await refreshUpdate(true);
+    renderUpdateHero();
+    renderNotes();
+  }
+
+  function renderUpdateHero() {
+    const box = $('#upd-hero');
     box.innerHTML = '';
-    if (!u) return;
-    const check = h('button', { class: 'ad-btn ad-btn-ghost' }, 'Güncellemeleri denetle');
+    const u = update;
+    if (!u) { box.appendChild(h('div', { class: 'ad-muted' }, 'Yükleniyor…')); return; }
+    const info = h('div', { class: 'ad-upd-info' });
+    const actions = h('div', { class: 'ad-upd-actions' });
+    box.appendChild(info);
+    box.appendChild(actions);
+
+    if (updating) {
+      info.appendChild(h('div', { class: 'ad-upd-kicker' }, 'Güncelleniyor'));
+      info.appendChild(h('div', { class: 'ad-upd-title' }, 'DeckOS ' + u.latest + ' kuruluyor'));
+      info.appendChild(h('p', { class: 'ad-upd-sub' }, u.mode === 'source'
+        ? 'Kaynak güncelleniyor ve derleniyor. Bitince DeckOS kendiliğinden açılır, bu sayfa yenilenir (1-2 dakika).'
+        : 'İndirilip doğrulandı, sessizce kuruluyor. DeckOS birkaç saniye içinde yeniden açılır, bu sayfa yenilenir.'));
+      actions.appendChild(h('div', { class: 'ad-upd-spinner' }));
+      return;
+    }
+
+    if (u.available) {
+      info.appendChild(h('div', { class: 'ad-upd-kicker is-new' }, 'Yeni sürüm hazır'));
+      info.appendChild(h('div', { class: 'ad-upd-title' }, 'DeckOS ' + u.latest));
+      info.appendChild(h('p', { class: 'ad-upd-sub' }, 'Şu an ' + u.current + '. ' + (u.mode === 'source'
+        ? 'Kaynaktan çalışıyor: güncelleme git pull + derleme ile yapılır.'
+        : u.mode === 'installer' ? 'İndirilir, SHA-256 ile doğrulanır ve sessizce kurulur. Ayarlar ve düzen korunur.'
+          : 'Bu kopya kendini güncelleyemiyor; kurulumu GitHub\'dan indirin.')));
+      if (u.canInstall) {
+        const go = h('button', { class: 'ad-btn ad-btn-primary ad-upd-go' }, 'Şimdi güncelle');
+        go.addEventListener('click', installUpdate);
+        actions.appendChild(go);
+      } else if (u.releaseUrl) {
+        actions.appendChild(h('a', { class: 'ad-btn ad-btn-primary ad-upd-go', href: u.releaseUrl, target: '_blank', rel: 'noopener' }, 'GitHub\'dan indir'));
+      }
+    } else {
+      info.appendChild(h('div', { class: 'ad-upd-kicker' + (u.error ? ' is-err' : ' is-ok') }, u.error ? 'Denetlenemedi' : 'Güncel'));
+      info.appendChild(h('div', { class: 'ad-upd-title' }, 'DeckOS ' + u.current));
+      info.appendChild(h('p', { class: 'ad-upd-sub' }, u.error ? u.error
+        : u.checkedAt ? 'Son denetim: ' + new Date(u.checkedAt).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) : 'Henüz denetlenmedi'));
+    }
+
+    const check = h('button', { class: 'ad-btn ad-btn-ghost' }, 'Denetle');
     check.addEventListener('click', async () => {
       check.disabled = true; check.textContent = 'Denetleniyor…';
-      renderUpdate(await api('POST', '/update/check').catch((e) => { toast(e.message, 'error'); return u; }));
+      await refreshUpdate(true);
+      renderUpdateHero();
+      renderNotes();
     });
-    let text = 'DeckOS ' + u.current + (u.latest ? ' · güncel' : '');
-    if (u.error) text = 'DeckOS ' + u.current + ' · ' + u.error;
-    if (u.available) text = 'Yeni sürüm hazır: ' + u.latest + ' (şu an ' + u.current + ')';
-    box.appendChild(h('span', { class: 'ad-update-text' + (u.available ? ' is-new' : '') }, text));
-    if (u.available && u.canInstall) {
-      const install = h('button', { class: 'ad-btn ad-btn-primary' }, 'Şimdi güncelle');
-      install.addEventListener('click', async () => {
-        install.disabled = true; install.textContent = 'İndiriliyor…';
-        try { await api('POST', '/update/install'); toast('Kuruluyor; DeckOS birkaç saniye içinde yeniden açılır', 'ok'); }
-        catch (e) { toast(e.message, 'error'); install.disabled = false; install.textContent = 'Şimdi güncelle'; }
-      });
-      box.appendChild(install);
-    } else if (u.available && u.releaseUrl) {
-      box.appendChild(h('a', { class: 'ad-btn ad-btn-ghost', href: u.releaseUrl, target: '_blank', rel: 'noopener' }, 'GitHub\'da aç'));
-    } else {
-      box.appendChild(check);
+    actions.appendChild(check);
+  }
+
+  function renderNotes() {
+    const box = $('#upd-notes');
+    box.innerHTML = '';
+    const notes = (update && update.notes) || [];
+    if (!notes.length) {
+      box.appendChild(h('div', { class: 'ad-muted' }, update && update.checkedAt ? 'Sürüm notu bulunamadı.' : 'Sürüm notları GitHub\'dan alınıyor…'));
+      return;
     }
+    for (const n of notes) {
+      const current = update && n.version === update.current;
+      const title = n.title.replace(/^DeckOS\s*/i, '').replace(/^v?[\d.]+\s*[:·-]?\s*/, '');
+      const head = h('div', { class: 'ad-note-head' },
+        h('span', { class: 'ad-note-ver' }, n.version),
+        title && title !== n.version ? h('span', { class: 'ad-note-title' }, title) : null,
+        n.isNew ? h('span', { class: 'ad-chip is-new' }, 'Yeni') : null,
+        current ? h('span', { class: 'ad-chip is-ok' }, 'Kurulu') : null,
+        h('span', { class: 'ad-note-date' }, n.publishedAt ? new Date(n.publishedAt).toLocaleDateString('tr-TR', { dateStyle: 'medium' }) : ''),
+        n.url ? h('a', { class: 'ad-note-link', href: n.url, target: '_blank', rel: 'noopener' }, 'GitHub ↗') : null);
+      const body = h('div', { class: 'ad-note-body' });
+      body.innerHTML = markdown(n.body);
+      box.appendChild(h('article', { class: 'ad-note' + (n.isNew ? ' is-new' : '') + (current ? ' is-current' : '') }, head, body));
+    }
+  }
+
+  // Sürüm notları için küçük Markdown: başlık, madde, kalın, kod, bağlantı. Önce HTML kaçırılır.
+  function markdown(text) {
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const inline = (t) => esc(t)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/!\[([^\]]*)\]\((https:\/\/[^)\s]+)\)/g, '<img src="$2" alt="$1" loading="lazy">')
+      .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    const out = [];
+    let list = false;
+    for (const raw of (text || '').replace(/\r/g, '').split('\n')) {
+      const line = raw.trim();
+      const item = /^[-*]\s+(.*)$/.exec(line);
+      if (item) {
+        if (!list) { out.push('<ul>'); list = true; }
+        out.push('<li>' + inline(item[1]) + '</li>');
+        continue;
+      }
+      if (list && raw.startsWith('  ') && line) { out[out.length - 1] = out[out.length - 1].replace(/<\/li>$/, ' ' + inline(line) + '</li>'); continue; }
+      if (list) { out.push('</ul>'); list = false; }
+      const head = /^#{1,6}\s+(.*)$/.exec(line);
+      if (head) out.push('<h4>' + inline(head[1]) + '</h4>');
+      else if (line) out.push('<p>' + inline(line) + '</p>');
+    }
+    if (list) out.push('</ul>');
+    return out.join('');
+  }
+
+  async function installUpdate() {
+    if (updating || !update || !update.available) return;
+    updating = true;
+    const old = update.current;
+    $('#top-update').disabled = true;
+    $('#top-update').textContent = 'Güncelleniyor…';
+    renderUpdateHero();
+    try {
+      await api('POST', '/update/install');
+    } catch (e) {
+      updating = false;
+      $('#top-update').disabled = false;
+      renderTopUpdate();
+      renderUpdateHero();
+      toast('Güncellenemedi: ' + e.message, 'err');
+      return;
+    }
+    // Sunucu kapanıp yeni sürümle açılınca sayfayı yenile (en çok 5 dakika bekle).
+    const started = Date.now();
+    const poll = async () => {
+      try {
+        const r = await fetch('/api/health', { cache: 'no-store' });
+        const health = await r.json();
+        if (health.version && health.version !== old) { location.hash = 'updates'; location.reload(); return; }
+      } catch { /* sunucu kapalı: bekle */ }
+      if (Date.now() - started < 300000) setTimeout(poll, 3000);
+      else { updating = false; renderUpdateHero(); toast('DeckOS yeniden açılmadı: günlük klasörüne bakın', 'err'); }
+    };
+    setTimeout(poll, 5000);
   }
 
   async function loadDevices() {
@@ -1602,6 +1738,8 @@
     const hash = location.hash.replace('#', '');
     if (document.getElementById('view-' + hash)) view = hash;
     showView(view);
+    refreshUpdate(false);
+    setInterval(() => { if (!updating) refreshUpdate(false); }, 5 * 60 * 1000);
     window.addEventListener('hashchange', () => {
       const name = location.hash.replace('#', '');
       if (document.getElementById('view-' + name)) showView(name);

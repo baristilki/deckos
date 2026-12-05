@@ -1096,23 +1096,241 @@ body.admin {
   max-width: 980px;
 }
 
-.ad-connect-update {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 14px;
-  font-size: 13px;
+/* ---------------------------------------------------------------- güncellemeler */
+
+.ad-nav button {
+  position: relative;
 }
 
-.ad-connect-update:empty {
+.ad-nav-dot {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg), 0 0 8px rgba(79, 140, 255, 0.8);
+}
+
+.ad-nav-dot[hidden],
+.ad-top-update[hidden] {
   display: none;
 }
 
-.ad-update-text {
-  color: var(--muted);
+.ad-top-update {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 0 0 1px rgba(79, 140, 255, 0.4), 0 4px 18px rgba(79, 140, 255, 0.35);
 }
 
-.ad-update-text.is-new {
-  color: var(--accent);
+.ad-upd-hero {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  max-width: 980px;
+  padding: 24px 26px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(79, 140, 255, 0.14), transparent 55%),
+    radial-gradient(90% 120% at 100% 100%, rgba(167, 139, 250, 0.1), transparent 60%),
+    var(--panel);
+}
+
+.ad-upd-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ad-upd-kicker {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 11.5px;
   font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ad-upd-kicker.is-new {
+  color: var(--accent);
+}
+
+.ad-upd-kicker.is-ok {
+  color: var(--ok);
+}
+
+.ad-upd-kicker.is-err {
+  color: var(--err);
+}
+
+.ad-upd-title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ad-upd-sub {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ad-upd-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.ad-upd-go {
+  padding: 10px 22px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ad-upd-spinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid rgba(79, 140, 255, 0.2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: ad-spin 0.9s linear infinite;
+}
+
+@keyframes ad-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ad-upd-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  max-width: 980px;
+  margin: 28px 0 12px;
+}
+
+.ad-upd-head h3 {
+  font-size: 16px;
+}
+
+.ad-upd-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 980px;
+}
+
+.ad-note {
+  padding: 16px 20px 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.ad-note.is-new {
+  border-color: rgba(79, 140, 255, 0.35);
+}
+
+.ad-note-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.ad-note-ver {
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--panel-2);
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ad-note.is-new .ad-note-ver {
+  background: rgba(79, 140, 255, 0.16);
+  color: var(--accent);
+}
+
+.ad-note-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ad-chip.is-new {
+  border-color: rgba(79, 140, 255, 0.4);
+  color: var(--accent);
+}
+
+.ad-note-date {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ad-note-link {
+  color: var(--accent);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.ad-note-body {
+  color: #c9d1de;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ad-note-body h4 {
+  margin: 12px 0 6px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ad-note-body h4:first-child {
+  margin-top: 0;
+}
+
+.ad-note-body p,
+.ad-note-body ul {
+  margin: 0 0 10px;
+}
+
+.ad-note-body ul {
+  padding-left: 20px;
+}
+
+.ad-note-body li {
+  margin-bottom: 4px;
+}
+
+.ad-note-body b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ad-note-body code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 12px;
+}
+
+.ad-note-body a {
+  color: var(--accent);
+}
+
+.ad-note-body img {
+  display: block;
+  max-width: min(100%, 640px);
+  margin: 4px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
 }

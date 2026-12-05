@@ -105,7 +105,7 @@ public sealed class TrayIcon(
                 var (services, apps) = takeover.Counts;
                 var u = updates.Status;
                 update.Visible = u.Available;
-                update.Text = u.CanInstall ? $"Güncelle → {u.Latest}" : $"Yeni sürüm var: {u.Latest} (GitHub)";
+                update.Text = u.CanInstall ? $"Güncelle → {u.Latest}" : $"Yeni sürüm var: {u.Latest}";
                 exit.Text = services + apps == 0 ? "Kapat" : $"Kapat  (durdurulan {services + apps} program geri açılır)";
             };
 
@@ -150,7 +150,7 @@ public sealed class TrayIcon(
 
             updates.Found += u => _invoker.BeginInvoke(() =>
                 _icon?.ShowBalloonTip(15000, $"DeckOS {u.Latest} çıktı",
-                    settingsStore.Get<UpdateOptions>("update").AutoInstall && u.CanInstall
+                    settingsStore.Get<UpdateOptions>("update").AutoInstall && updates.AutoInstallable
                         ? "Güncelleme kuruluyor; DeckOS birkaç saniye içinde yeniden açılır."
                         : "Güncellemek için saatin yanındaki DeckOS simgesine sağ tıklayın.",
                     ToolTipIcon.Info));
@@ -230,11 +230,13 @@ public sealed class TrayIcon(
     {
         if (!updates.Status.CanInstall)
         {
-            Open(updates.Status.ReleaseUrl ?? "https://github.com/baristilki/deckos/releases/latest");
+            Open(lan.LocalUrl("/admin/#updates"));
             return;
         }
 
-        _icon?.ShowBalloonTip(8000, "DeckOS güncelleniyor", "İndiriliyor; kurulumdan sonra kendiliğinden açılır.", ToolTipIcon.Info);
+        _icon?.ShowBalloonTip(8000, $"DeckOS {updates.Status.Latest} kuruluyor",
+            updates.AutoInstallable ? "İndiriliyor; kurulumdan sonra kendiliğinden açılır." : "Kaynak güncelleniyor ve derleniyor; bitince kendiliğinden açılır.",
+            ToolTipIcon.Info);
         if (await updates.InstallAsync() is { } error)
         {
             _icon?.ShowBalloonTip(8000, "Güncellenemedi", error, ToolTipIcon.Warning);
