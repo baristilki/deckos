@@ -298,11 +298,18 @@
   padding: 0.26em;
 }
 
-/* Yuva ikonun çevresine eklendiği için ikonlar biraz küçülür: etiket (iki satır) kartta sığsın. */
-.theme-fable .w-icon-s .w-icon { font-size: 1.3em; }
-.theme-fable .w-icon-m .w-icon { font-size: 1.75em; }
-.theme-fable .w-icon-l .w-icon { font-size: 2.2em; }
-.theme-fable .w-icon-xl .w-icon { font-size: 2.7em; }
+/* Yuva ikonun çevresine eklendiği için ikonlar biraz küçülür: etiket (iki satır) kartta sığsın.
+   Hesap (1 satırlık kart, kart ≈ 6.1em yüksek): dikey boşluk 0.6em×2 → içerik ≈ 4.9em;
+   orta ikon yuvası 1.6×1.52 = 2.43em + boşluk 0.32em + iki satır etiket 1.84em = 4.6em. */
+.theme-fable .w-button {
+  padding-top: 0.6em;
+  padding-bottom: 0.6em;
+}
+
+.theme-fable .w-icon-s .w-icon { font-size: 1.25em; }
+.theme-fable .w-icon-m .w-icon { font-size: 1.6em; }
+.theme-fable .w-icon-l .w-icon { font-size: 1.85em; }
+.theme-fable .w-icon-xl .w-icon { font-size: 2.2em; }
 .theme-fable .w-h2 .w-icon-s .w-icon { font-size: 2em; }
 .theme-fable .w-h2 .w-icon-m .w-icon { font-size: 2.9em; }
 .theme-fable .w-h2 .w-icon-l .w-icon { font-size: 3.8em; }
@@ -330,7 +337,11 @@
 }
 
 .theme-fable .w-button .w-label {
-  margin-top: 0.5em;
+  /* Sığmazsa etiket değil ikon payı sıkışsın: yazı yarım kesilmesin. */
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+  margin-top: 0.4em;
+  line-height: 1.22;
   color: #e3dcd2;
   font-family: "Avenir Next", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 0.8em;
@@ -378,6 +389,9 @@
 }
 
 .theme-fable .w-media-artist {
+  /* Sıkışıp yarım kesilmesin: taşarsa medya kartı sıkı düzene (is-compact) geçer. */
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
   color: #a9a1b3;
 }
 
