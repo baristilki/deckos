@@ -106,6 +106,15 @@
     "conflictingApps": ["LEDKeeper2", "lghub_agent", "lghub_system_tray", "lghub"]
   },
 
+  // Ağ: tablet/telefon kullanıcı hiçbir şey yapmadan bağlansın.
+  "network": {
+    // Açılışta Windows Güvenlik Duvarı izni (yalnız yerel ağ, tüm ağ türleri) eklenir/onarılır.
+    "firewall": true,
+    // Tablette IP yerine http://deckos.local yazılır (iPhone/iPad, Mac, Windows; Android'de sürüme bağlı).
+    // Ağda birden çok DeckOS varsa her birine farklı ad verin. Boş = kapalı.
+    "name": "deckos"
+  },
+
   // Güncelleme: GitHub'daki son sürüme bakılır; kurulu sürümde kendiliğinden indirilip kurulur.
   "update": {
     "check": true,

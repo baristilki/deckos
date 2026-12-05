@@ -46,7 +46,11 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 
 var serverSection = builder.Configuration.GetSection("Server");
 var serverOptions = serverSection.Get<ServerOptions>() ?? new ServerOptions();
-builder.WebHost.UseUrls(serverOptions.Urls);
+// 80 de boşsa dinlenir: tablette port yazmadan http://deckos.local açılsın.
+var http80 = serverOptions.Port80 && !serverOptions.Urls.Contains(":80;") && !serverOptions.Urls.EndsWith(":80")
+             && ListenPorts.IsFree(80);
+builder.WebHost.UseUrls(http80 ? serverOptions.Urls + ";http://0.0.0.0:80" : serverOptions.Urls);
+builder.Services.AddSingleton(new ListenPorts(http80));
 
 var paths = AppPaths.Resolve(serverOptions);
 builder.Logging.AddProvider(new FileLoggerProvider(Path.Combine(paths.LogDir, "server.log")));
@@ -87,6 +91,11 @@ builder.Services.AddSingleton<DeviceRegistry>();
 builder.Services.AddSingleton<PairingService>();
 builder.Services.AddSingleton<SystemPower>();
 builder.Services.AddSingleton<LanInfo>();
+
+// Ağ: güvenlik duvarı izni ve "deckos.local" adı (kullanıcı hiçbir ayar yapmadan tabletten bağlansın).
+builder.Services.AddHostedService<FirewallSetup>();
+builder.Services.AddSingleton<MdnsResponder>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<MdnsResponder>());
 
 // Üretici servis/programlarını durdurma: modüllerden önce kayıtlı, böylece kapanışta en son durur
 // (OpenRGB kapandıktan sonra programlar geri açılır).
@@ -165,7 +174,13 @@ app.Lifetime.ApplicationStarted.Register(() =>
     var info = app.Services.GetRequiredService<ServerInfo>();
     app.Logger.LogInformation("DeckOS {Version} hazır. Yönetici: {Elevated}. Web: {WebRoot}. Ayarlar: {ConfigDir}",
         info.Version, info.Elevated, webRoot ?? "(yok)", paths.ConfigDir);
-    foreach (var url in app.Services.GetRequiredService<LanInfo>().PanelUrls())
+    var lan = app.Services.GetRequiredService<LanInfo>();
+    if (!http80 && serverOptions.Port80)
+    {
+        app.Logger.LogInformation("80 portu başka bir programda: ad ile açarken port da yazılmalı (:{Port})", lan.Port);
+    }
+
+    foreach (var url in lan.PanelUrls())
     {
         app.Logger.LogInformation("Tablet tarayıcısında aç: {Url}", url);
     }

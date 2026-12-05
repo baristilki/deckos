@@ -74,9 +74,9 @@ Name: "{autoprograms}\{#AppName}\Ayarlar klasörü"; Filename: "{commonappdata}\
 [Run]
 ; 1) PawnIO (indirildiyse)
 Filename: "{tmp}\PawnIO_setup.exe"; Parameters: "-install -silent"; StatusMsg: "PawnIO sürücüsü kuruluyor..."; Flags: waituntilterminated; Check: ShouldInstallPawnIO
-; 2) Güvenlik duvarı: önce eski kuralı sil (güncellemede çift kayıt olmasın), sonra ekle.
+; 2) Güvenlik duvarı (yalnız yerel ağ, her ağ türü; DeckOS açılışta da denetler): önce eski kuralı sil (güncellemede çift kayıt olmasın), sonra ekle.
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#AppName}"""; Flags: runhidden waituntilterminated
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#AppName}"" dir=in action=allow program=""{app}\{#ExeName}"" enable=yes profile=private,domain"; StatusMsg: "Güvenlik duvarı izni ekleniyor..."; Flags: runhidden waituntilterminated
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#AppName}"" dir=in action=allow program=""{app}\{#ExeName}"" enable=yes profile=any remoteip=localsubnet"; StatusMsg: "Güvenlik duvarı izni ekleniyor..."; Flags: runhidden waituntilterminated
 ; 3) Otomatik başlatma görevi
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\tools\register-task.ps1"" -ExePath ""{app}\{#ExeName}"""; StatusMsg: "Otomatik başlatma ayarlanıyor..."; Flags: runhidden waituntilterminated
 ; 4) Şimdi başlat

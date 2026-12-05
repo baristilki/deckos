@@ -6,6 +6,9 @@ public sealed class ServerOptions
     /// <summary>0.0.0.0 = tüm ağ arayüzleri (Wi-Fi istemcileri için gerekli).</summary>
     public string Urls { get; set; } = "http://0.0.0.0:8770";
 
+    /// <summary>80 portu boşsa onu da dinle: http://deckos.local port yazmadan açılır.</summary>
+    public bool Port80 { get; set; } = true;
+
     /// <summary>Statik web istemcisi klasörü. Boşsa çalıştırılabilir dosyadan yukarı doğru "web" klasörü aranır.</summary>
     public string? WebRoot { get; set; }
 

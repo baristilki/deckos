@@ -99,7 +99,7 @@ public sealed class TrayIcon(
             {
                 var clients = connections.Count;
                 status.Text = clients == 0 ? "Bağlı cihaz yok" : $"Bağlı cihaz: {clients}";
-                var url = lan.PanelUrls().FirstOrDefault();
+                var url = lan.NameUrl() ?? lan.PanelUrls().FirstOrDefault();
                 copy.Text = url is null ? "Ağ bağlantısı yok" : $"Adresi kopyala  ({url.TrimEnd('/')})";
                 copy.Enabled = url is not null;
                 var (services, apps) = takeover.Counts;
@@ -188,7 +188,8 @@ public sealed class TrayIcon(
             return;
         }
 
-        var url = lan.PanelUrls().FirstOrDefault() ?? lan.LocalUrl();
+        var ip = lan.PanelUrls().FirstOrDefault() ?? lan.LocalUrl();
+        var url = lan.NameUrl() is { } name ? $"{name} (ya da {ip})" : ip;
         _icon.ShowBalloonTip(10000, "DeckOS çalışıyor",
             $"Tablette ya da telefonda {url} adresini açın. Ayarlar için saatin yanındaki DeckOS simgesine çift tıklayın.",
             ToolTipIcon.Info);
@@ -197,7 +198,7 @@ public sealed class TrayIcon(
 
     private void CopyAddress()
     {
-        var url = lan.PanelUrls().FirstOrDefault();
+        var url = lan.NameUrl() ?? lan.PanelUrls().FirstOrDefault();
         if (url is null)
         {
             return;

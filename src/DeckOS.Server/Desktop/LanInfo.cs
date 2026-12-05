@@ -5,13 +5,35 @@ using Microsoft.Extensions.Options;
 
 namespace DeckOS.Server.Desktop;
 
-/// <summary>Tablet/telefonun bağlanacağı adresler (yerel ağdaki IPv4'ler).</summary>
-public sealed class LanInfo(IOptions<ServerOptions> options)
+/// <summary>Sunucunun 80 portunu da dinleyip dinlemediği (Program.cs'de, başlamadan önce belirlenir).</summary>
+public sealed record ListenPorts(bool Http80)
+{
+    public static bool IsFree(int port)
+    {
+        try
+        {
+            var probe = new TcpListener(System.Net.IPAddress.Any, port);
+            probe.Start();
+            probe.Stop();
+            return true;
+        }
+        catch (SocketException)
+        {
+            return false;
+        }
+    }
+}
+
+/// <summary>Tablet/telefonun bağlanacağı adresler (yerel ağdaki IPv4'ler ve deckos.local).</summary>
+public sealed class LanInfo(IOptions<ServerOptions> options, ListenPorts ports, MdnsResponder mdns)
 {
     public int Port { get; } = int.TryParse(Regex.Match(options.Value.Urls, @":(\d+)").Groups[1].Value, out var p) ? p : 8770;
 
     /// <summary>Panel adresleri, en olası olan (varsayılan ağ geçidi olan kart) önce.</summary>
     public IReadOnlyList<string> PanelUrls() => Addresses().Select(ip => $"http://{ip}:{Port}/").ToList();
+
+    /// <summary>Ad ile adres (http://deckos.local/). mDNS çalışmıyorsa null.</summary>
+    public string? NameUrl() => mdns.HostName is { } host ? (ports.Http80 ? $"http://{host}/" : $"http://{host}:{Port}/") : null;
 
     public string LocalUrl(string path = "/") => $"http://localhost:{Port}{path}";
 

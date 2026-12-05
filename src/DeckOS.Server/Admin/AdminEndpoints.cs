@@ -217,6 +217,7 @@ public static partial class AdminEndpoints
                 machine = info.Machine,
                 port = lan.Port,
                 urls = lan.PanelUrls(),
+                nameUrl = lan.NameUrl(),
                 clients = connections.Count,
                 stopped = new { services, apps },
             });

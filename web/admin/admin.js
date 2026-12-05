@@ -1144,6 +1144,13 @@
         allowGuestView: ['Eşleşmemiş cihazlar izleyebilir', 'Sensör ve medya bilgisini görür, komut gönderemez']
       }
     },
+    network: {
+      title: 'Ağ', desc: 'Tablet ve telefonların bu bilgisayara ulaşması için.',
+      fields: {
+        firewall: ['Güvenlik duvarı iznini kendiliğinden ekle', 'Yalnız aynı ağdaki cihazlar; açılışta denetlenir'],
+        name: ['Yerel ağ adı', 'Tablette http://<ad>.local yazılır. Ağda iki DeckOS varsa farklı ad verin; boş = kapalı']
+      }
+    },
     discord: {
       title: 'Discord', desc: 'Discord → Ayarlar → Tuş Atamaları\'ndaki kısayollarla aynı olmalı.',
       fields: { muteHotkey: ['Sessiz kısayolu', 'ör. Ctrl+Shift+M'], deafenHotkey: ['Sağırlaştır kısayolu', 'ör. Ctrl+Shift+D'] }
@@ -1494,10 +1501,11 @@
     let info;
     try { info = await api('GET', '/info'); } catch (e) { urlsBox.textContent = 'Okunamadı: ' + e.message; return; }
     urlsBox.innerHTML = '';
-    if (!info.urls.length) {
+    if (!info.urls.length && !info.nameUrl) {
       urlsBox.appendChild(h('div', { class: 'ad-connect-url is-none' }, 'Ağ bağlantısı yok'));
     }
-    info.urls.forEach((url, i) => {
+    const urls = (info.nameUrl ? [info.nameUrl] : []).concat(info.urls);
+    urls.forEach((url, i) => {
       const text = url.replace(/\/$/, '');
       const copy = h('button', { class: 'ad-btn ' + (i === 0 ? 'ad-btn-primary' : 'ad-btn-ghost') }, 'Kopyala');
       copy.addEventListener('click', async () => {

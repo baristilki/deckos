@@ -135,14 +135,15 @@ Sunucu açılınca saatin yanında **DeckOS simgesi** çıkar:
 
 - **Çift tık / Ayarlar:** ayar ekranını tarayıcıda açar.
 - **Tablet / telefon bağla:** bağlanma adresi, iPad ve Android için tam ekran rehberi.
-- **Adresi kopyala:** tabletinde açacağın `http://<bilgisayarın-IP>:8770/` adresi.
+- **Adresi kopyala:** tabletinde açacağın `http://deckos.local` adresi.
 - **Kapat:** sunucuyu kapatır; durdurduğu üretici servis ve programlarını geri açar.
 
 Uykudan dönünce ışık ayarları kendiliğinden yeniden uygulanır.
 
 ### İlk kullanım
 
-1. Tabletin tarayıcısında `http://<bilgisayarın-IP>:8770/` adresini aç.
+1. Tabletin tarayıcısında `http://deckos.local` adresini aç. Açılmazsa (bazı Android telefonlar `.local` adını tanımaz)
+   `http://<bilgisayarın-IP>:8770/` adresini kullan. Güvenlik duvarı izni DeckOS açılırken kendiliğinden eklenir.
 2. Bir butona ilk dokunuşta **eşleştirme** istenir: tablette "Kod iste" → bilgisayarda bildirim olarak
    görünen 6 haneli kodu gir. Bir kez yapılır.
 3. Bilgisayarda `http://localhost:8770/admin/` → düzeni, ayarları ve kısayolları kendine göre düzenle.

@@ -60,7 +60,7 @@ public sealed partial class UpdateService(
     public event Action<UpdateStatus>? Found;
 
     /// <summary>Kurulu sürüm: Program Files altında. Kaynaktan çalışırken (bin\...) kurulum yapılmaz.</summary>
-    private static bool Installed()
+    internal static bool Installed()
     {
         var dir = AppContext.BaseDirectory;
         return dir.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), StringComparison.OrdinalIgnoreCase)
