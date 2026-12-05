@@ -192,6 +192,7 @@
     if (name === 'designer') requestAnimationFrame(renderPage);
     if (name === 'settings') renderSettings();
     if (name === 'devices') loadDevices();
+    if (name === 'connect') loadConnect();
     try { localStorage.setItem('pc.admin.view', name); } catch { /* yok say */ }
   }
 
@@ -1199,6 +1200,15 @@
         conflictingApps: ['Kapatılacak programlar', 'Süreç adları, virgülle ayır', 'list']
       }
     },
+    takeover: {
+      title: 'Üretici yazılımları', desc: 'MSI Center, Mystic Light, G HUB, L-Connect gibi programlar ışıkları ve fanları geri ezer. DeckOS açıkken durdurulur, saatin yanındaki simgeden "Kapat" deyince geri açılır. Kaydedince hemen uygulanır.',
+      fields: {
+        enabled: ['DeckOS açıkken durdur'],
+        restoreOnExit: ['DeckOS kapanınca geri aç', 'Windows kapanırken açılmaz; açılışta kendileri başlar'],
+        services: ['Servisler', 'services.msc\'deki hizmet adı, virgülle ayır', 'list'],
+        processes: ['Programlar', 'Süreç adı (.exe\'siz), virgülle ayır', 'list']
+      }
+    },
     ai: {
       title: 'AI kota', desc: 'Claude Code ve Codex kullanım bilgisi.', restart: true,
       fields: {
@@ -1467,6 +1477,35 @@
 
   // ================================================================ cihazlar
 
+  // ================================================================ bağlan
+
+  async function loadConnect() {
+    const urlsBox = $('#connect-urls');
+    const statusBox = $('#connect-status');
+    let info;
+    try { info = await api('GET', '/info'); } catch (e) { urlsBox.textContent = 'Okunamadı: ' + e.message; return; }
+    urlsBox.innerHTML = '';
+    if (!info.urls.length) {
+      urlsBox.appendChild(h('div', { class: 'ad-connect-url is-none' }, 'Ağ bağlantısı yok'));
+    }
+    info.urls.forEach((url, i) => {
+      const text = url.replace(/\/$/, '');
+      const copy = h('button', { class: 'ad-btn ' + (i === 0 ? 'ad-btn-primary' : 'ad-btn-ghost') }, 'Kopyala');
+      copy.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(text); toast('Adres kopyalandı', 'ok'); } catch { toast(text); }
+      });
+      urlsBox.appendChild(h('div', { class: 'ad-connect-url' + (i === 0 ? ' is-main' : '') },
+        h('span', { class: 'ad-connect-addr' }, text), copy));
+    });
+    statusBox.innerHTML = '';
+    const chip = (label, kind) => statusBox.appendChild(h('span', { class: 'ad-chip' + (kind ? ' is-' + kind : '') }, label));
+    chip(info.clients ? 'Bağlı cihaz: ' + info.clients : 'Bağlı cihaz yok', info.clients ? 'ok' : '');
+    chip(info.elevated ? 'Yönetici olarak çalışıyor' : 'Yönetici değil: sensörler eksik olabilir', info.elevated ? 'ok' : 'warn');
+    const stopped = info.stopped.services + info.stopped.apps;
+    if (stopped) chip('Durdurulan üretici yazılımı: ' + stopped + ' (kapanışta geri açılır)');
+    chip('DeckOS ' + info.version);
+  }
+
   async function loadDevices() {
     const box = $('#device-list');
     box.textContent = 'Yükleniyor…';
@@ -1513,6 +1552,13 @@
     }
     let view = 'designer';
     try { view = localStorage.getItem('pc.admin.view') || 'designer'; } catch { /* yok say */ }
+    // Tepsi menüsü "Tablet / telefon bağla": /admin/#connect
+    const hash = location.hash.replace('#', '');
+    if (document.getElementById('view-' + hash)) view = hash;
     showView(view);
+    window.addEventListener('hashchange', () => {
+      const name = location.hash.replace('#', '');
+      if (document.getElementById('view-' + name)) showView(name);
+    });
   })();
 })();

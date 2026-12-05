@@ -106,6 +106,18 @@
     "conflictingApps": ["LEDKeeper2", "lghub_agent", "lghub_system_tray", "lghub"]
   },
 
+  // Üretici yazılımları (MSI Center, Mystic Light, G HUB, L-Connect) DeckOS açıkken durdur, kapanınca geri aç.
+  // Servisler yalnız çalışıyorsa durdurulur; başlangıç türüne dokunulmaz. Windows kapanırken geri açılmaz.
+  "takeover": {
+    "enabled": false,
+    "restoreOnExit": true,
+    // services.msc'deki "Hizmet adı". Bekçi servisleri (Watcher) önce yazın.
+    "services": ["LConnectServiceWatcher", "LConnectService", "MSI_Center_Service", "Mystic_Light_Service",
+                 "LightKeeperService", "MSI_Case_Service", "LGHUBUpdaterService", "logi_lamparray_service"],
+    // Süreç adları (.exe'siz).
+    "processes": ["L-Connect 3", "MSI Center", "LEDKeeper2", "lghub_system_tray", "lghub_agent", "lghub"]
+  },
+
   "ai": {
     "claudeDir": "%USERPROFILE%\\.claude",
     "codexDir": "%USERPROFILE%\\.codex",

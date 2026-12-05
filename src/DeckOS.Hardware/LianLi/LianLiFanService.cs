@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using DeckOS.Core.Hardware;
 using DeckOS.Core.Lighting;
 using DeckOS.Core.Settings;
 using DeckOS.Hardware.Fans;
@@ -35,6 +36,7 @@ public sealed class LianLiFanService(
     FanService fans,
     ISettingsStore settings,
     IStateStore state,
+    IAppTakeover takeover,
     ILogger<LianLiFanService> logger) : BackgroundService, IExternalLights
 {
     // ------------------------------------------------------------------ ışıklar (IExternalLights)
@@ -263,30 +265,8 @@ public sealed class LianLiFanService(
         }
     }
 
-    private static bool StopLConnect()
-    {
-        var stopped = false;
-        foreach (var name in LConnectProcesses)
-        {
-            foreach (var process in Process.GetProcessesByName(name))
-            {
-                try
-                {
-                    process.Kill();
-                    stopped = true;
-                }
-                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
-                {
-                }
-                finally
-                {
-                    process.Dispose();
-                }
-            }
-        }
-
-        return stopped;
-    }
+    /// <summary>Alıcıyı tutan L-Connect'i kapatır; DeckOS kapanınca (ayar açıksa) geri açılır.</summary>
+    private bool StopLConnect() => takeover.StopProcesses(LConnectProcesses, "ayar: lianli.takeOver") > 0;
 
     /// <summary>Ana alıcının MAC'i: önce kanal 8 (üreticinin varsayılanı), sonra 1..39.</summary>
     private byte[]? FindMaster()

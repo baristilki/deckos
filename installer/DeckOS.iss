@@ -16,7 +16,7 @@
 #endif
 
 #define AppName "DeckOS"
-#define ExeName "DeckOS.Server.exe"
+#define ExeName "DeckOS.exe"
 #define TaskName "DeckOS"
 #define PawnIOUrl "https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe"
 #define PawnIOSha256 "1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032"
@@ -53,6 +53,10 @@ Source: "register-task.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 ; (sunucu ilk açılışta varsayılandan kopyalar).
 Source: "..\config\layout.default.json"; DestDir: "{commonappdata}\{#AppName}\config"; Flags: ignoreversion
 Source: "..\config\settings.default.json"; DestDir: "{commonappdata}\{#AppName}\config"; Flags: ignoreversion
+
+[InstallDelete]
+; 0.1.0'ın exe adı (artık DeckOS.exe).
+Type: files; Name: "{app}\DeckOS.Server.exe"
 
 [Dirs]
 ; Ayarları Not Defteri ile yönetici olmadan düzenleyebilmek için.
@@ -141,6 +145,7 @@ var
 begin
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/End /TN "{#TaskName}"', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#ExeName}', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM DeckOS.Server.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   // Sunucunun başlattığı OpenRGB de dosyalarını kilitler.
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM OpenRGB.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Result := '';

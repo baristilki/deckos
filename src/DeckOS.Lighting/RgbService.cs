@@ -57,8 +57,13 @@ public sealed class RgbService(
     IStateStore state,
     IHardwareReady hardware,
     IEnumerable<IExternalLights> externalSources,
+    SystemPower power,
+    IAppTakeover takeover,
     ILogger<RgbService> logger) : BackgroundService
 {
+    /// <summary>Uykudan dönüş zamanı + bekleme; dolunca bağlantı yenilenir ve tüm kayıtlı ayarlar yeniden uygulanır.</summary>
+    private DateTime? _reapplyAt;
+
     public const string Topic = "rgb";
     private const string StateKey = "rgb";
 
@@ -267,6 +272,9 @@ public sealed class RgbService(
         _speed = Math.Clamp(state.Get<SpeedState>(SpeedKey)?.Value ?? 1, 0.25, 4);
         var startAttempted = false;
         _ = Task.Run(() => AnimateAsync(stoppingToken), stoppingToken);
+        // Uykudan (S3) dönüşte RAM, ekran kartı, anakart ve USB cihazları üretici ışığına döner.
+        // USB aygıtları yeniden tanınsın diye birkaç saniye beklenir.
+        power.Resumed += () => _reapplyAt = DateTime.UtcNow.AddSeconds(6);
         foreach (var source in _externals)
         {
             source.Changed += () =>
@@ -284,6 +292,12 @@ public sealed class RgbService(
                 await SetDisconnected("RGB ayarlarda kapalı");
                 await Delay(TimeSpan.FromSeconds(10), stoppingToken);
                 continue;
+            }
+
+            if (_reapplyAt is { } due && DateTime.UtcNow >= due)
+            {
+                _reapplyAt = null;
+                await ResetAfterResumeAsync();
             }
 
             if (_client is not { Connected: true })
@@ -320,8 +334,6 @@ public sealed class RgbService(
 
     /// <summary>Uygulandığı bilinen cihazlar; bağlantı kopunca sıfırlanır (OpenRGB yeniden başlarsa tekrar uygula).</summary>
     private readonly HashSet<string> _restored = new(StringComparer.Ordinal);
-
-    private readonly HashSet<string> _killLogged = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// ARGB bölgelerini boyutlandırır ve kayıtlı ışık ayarlarını yeni görünen cihazlara uygular.
@@ -418,6 +430,26 @@ public sealed class RgbService(
         }
     }
 
+    /// <summary>Uykudan dönüş: OpenRGB bağlantısını yenile, tüm cihazlara kayıtlı ayarı yeniden yaz.</summary>
+    private async Task ResetAfterResumeAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            _client?.Dispose();
+            _client = null;
+            _devices = [];
+            _restored.Clear();
+            _reason = "Uykudan dönüldü, yeniden bağlanıyor";
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        logger.LogInformation("Uykudan dönüş: ışık ayarları yeniden uygulanıyor");
+    }
+
     /// <summary>Ayarda açıksa ışıkları geri ezen üretici programlarını kapatır (her turda: kendilerini yeniden açarlar).</summary>
     private void StopConflictingApps(RgbOptions options)
     {
@@ -426,28 +458,7 @@ public sealed class RgbService(
             return;
         }
 
-        foreach (var name in options.ConflictingApps)
-        {
-            foreach (var process in Process.GetProcessesByName(name))
-            {
-                try
-                {
-                    process.Kill();
-                    if (_killLogged.Add(name))
-                    {
-                        logger.LogInformation("Işıkları ezen program kapatıldı: {Name} (ayar: rgb.stopConflictingApps)", name);
-                    }
-                }
-                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
-                {
-                    logger.LogDebug("{Name} kapatılamadı: {Message}", name, ex.Message);
-                }
-                finally
-                {
-                    process.Dispose();
-                }
-            }
-        }
+        takeover.StopProcesses(options.ConflictingApps, "ayar: rgb.stopConflictingApps");
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)

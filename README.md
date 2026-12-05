@@ -90,13 +90,20 @@ cd deckos
 Sonra `baslat.bat`'a **sağ tık → Yönetici olarak çalıştır**. CPU ısısı, fan kontrolü ve RAM/anakart ışıkları
 yönetici yetkisi ve [PawnIO](https://github.com/namazso/PawnIO.Setup) sürücüsü ister.
 
-Sunucu açılınca konsolda tabletinde açacağın adres yazar: `http://<bilgisayarın-IP>:8770/`
+Sunucu açılınca saatin yanında **DeckOS simgesi** çıkar:
+
+- **Çift tık / Ayarlar:** ayar ekranını tarayıcıda açar.
+- **Tablet / telefon bağla:** bağlanma adresi, iPad ve Android için tam ekran rehberi.
+- **Adresi kopyala:** tabletinde açacağın `http://<bilgisayarın-IP>:8770/` adresi.
+- **Kapat:** sunucuyu kapatır; durdurduğu üretici servis ve programlarını geri açar.
+
+Uykudan dönünce ışık ayarları kendiliğinden yeniden uygulanır.
 
 ### İlk kullanım
 
 1. Tabletin tarayıcısında `http://<bilgisayarın-IP>:8770/` adresini aç.
-2. Bir butona ilk dokunuşta **eşleştirme** istenir: tablette "Kod iste" → bilgisayarda görünen 6 haneli
-   kodu gir. Bir kez yapılır.
+2. Bir butona ilk dokunuşta **eşleştirme** istenir: tablette "Kod iste" → bilgisayarda bildirim olarak
+   görünen 6 haneli kodu gir. Bir kez yapılır.
 3. Bilgisayarda `http://localhost:8770/admin/` → düzeni, ayarları ve kısayolları kendine göre düzenle.
 
 ### Üretici programlarıyla birlikte kullanım
@@ -105,9 +112,11 @@ Aynı donanımı aynı anda iki program yönetemez:
 
 - **Lian Li L-Connect 3:** DeckOS kablosuz alıcıyı kullanırken kapalı olmalı.
   `tools\rgb-conflicts\lconnect.ps1 kapat` / `ac`.
-- **MSI Center (Mystic Light), Logitech G HUB:** ışıkları geri ezer. Ayarlar → Işıklar →
-  "Işıkları ezen programları kapat". MSI Center'ı güncelleme için geçici açmak:
-  `tools\rgb-conflicts\msi-center.ps1 ac` / `kapat`.
+- **MSI Center (Mystic Light), Logitech G HUB:** ışıkları geri ezer.
+
+En kolayı: Ayarlar → **Üretici yazılımları** → "DeckOS açıkken durdur". Listedeki servis ve programlar
+DeckOS açıkken durur, simgeden "Kapat" deyince geri açılır (Windows kapanırken açılmaz; açılışta kendileri
+başlar). Elle yönetmek için: `tools\rgb-conflicts\lconnect.ps1` ve `msi-center.ps1` (`ac` / `kapat`).
 
 ### Claude limitleri (isteğe bağlı)
 

@@ -18,6 +18,7 @@
       <button data-view="designer" class="is-active">Tasarımcı</button>
       <button data-view="settings">Ayarlar</button>
       <button data-view="devices">Cihazlar</button>
+      <button data-view="connect">Bağlan</button>
     </nav>
     <div class="ad-top-right">
       <span id="conn" class="ad-conn">Bağlanıyor…</span>
@@ -96,6 +97,67 @@
     <p class="ad-muted">Eşleştirmesi kaldırılan cihaz, bir sonraki bağlanışında yeniden 6 haneli kod ister.
       Bu bilgisayar ve USB'deki Android her zaman yetkilidir.</p>
     <div id="device-list"></div>
+  </main>
+
+  <!-- ============================================================ Bağlan -->
+  <main id="view-connect" class="ad-view ad-scroll">
+    <div class="ad-page-head"><h2>Tablet ve telefon bağla</h2></div>
+
+    <section class="ad-card ad-connect-hero">
+      <div class="ad-connect-label">Tablet ya da telefonun tarayıcısına bu adresi yaz</div>
+      <div id="connect-urls" class="ad-connect-urls"></div>
+      <div id="connect-status" class="ad-connect-status"></div>
+      <p class="ad-muted">Cihaz bu bilgisayarla aynı Wi-Fi'ye bağlı olmalı. İlk bağlanışta 6 haneli eşleştirme kodu
+        istenir: kod bu bilgisayarda, saatin yanında bildirim olarak çıkar.</p>
+    </section>
+
+    <div class="ad-connect-guides">
+      <section class="ad-card ad-guide">
+        <div class="ad-guide-tag">iPad · iPhone</div>
+        <h3>Safari ile tam ekran</h3>
+        <ol>
+          <li>Safari'de yukarıdaki adresi aç.</li>
+          <li><b>Paylaş</b> düğmesi (kare ve yukarı ok) → <b>Ana Ekrana Ekle</b> → <b>Ekle</b>.</li>
+          <li>Paneli ana ekrandaki <b>DeckOS</b> simgesinden aç: adres çubuğu olmadan, tam ekran açılır.</li>
+          <li>Ekran kapanmasın: <b>Ayarlar → Ekran ve Parlaklık → Otomatik Kilit → Hiçbir Zaman</b>.</li>
+        </ol>
+        <small>Panelden yanlışlıkla çıkılmasın: Ayarlar → Erişilebilirlik → <b>Rehberli Erişim</b>.</small>
+      </section>
+
+      <section class="ad-card ad-guide">
+        <div class="ad-guide-tag">Android</div>
+        <h3>Chrome ile tam ekran</h3>
+        <ol>
+          <li>Chrome'da yukarıdaki adresi aç.</li>
+          <li>Ekrana ilk dokunuşta panel <b>kendiliğinden tam ekrana</b> geçer. Geri hareketiyle çıkarsan bir dokunuş yeter.</li>
+          <li><b>⋮ → Ana ekrana ekle</b>: sonra simgeden tek dokunuşla açılır.</li>
+          <li>Ekran kapanmasın: <b>Ayarlar → Ekran → Ekran zaman aşımı</b> en uzun. Şarjdayken hep açık için
+            Geliştirici seçenekleri → <b>Uyanık kal</b>.</li>
+        </ol>
+        <small>Tam ekranı kapatmak için adresin sonuna bir kez <code>?fullscreen=0</code> ekle (açmak için <code>=1</code>).</small>
+      </section>
+
+      <section class="ad-card ad-guide">
+        <div class="ad-guide-tag">Bu bilgisayar</div>
+        <h3>İkinci ekranda panel</h3>
+        <ol>
+          <li><a id="connect-local" href="/" target="_blank" rel="noopener">Paneli aç</a>, pencereyi küçük ekrana taşı.</li>
+          <li><b>F11</b> ile tam ekran.</li>
+        </ol>
+        <small>Bu bilgisayardan açılan panel eşleştirme istemez.</small>
+      </section>
+    </div>
+
+    <section class="ad-card">
+      <h3>Bağlanamıyor musun?</h3>
+      <ul class="ad-trouble">
+        <li>Adresi <b>http://</b> ile yaz (https değil) ve sondaki <b>:8770</b>'i unutma.</li>
+        <li>Windows'ta ağ profili <b>Özel</b> olmalı: Ayarlar → Ağ ve İnternet → Wi-Fi/Ethernet → Ağ profili türü.
+          Güvenlik duvarı izni yalnız özel ağlar için açıktır.</li>
+        <li>Modemde misafir ağı ya da "AP/istemci yalıtımı" açıksa cihazlar birbirini göremez.</li>
+        <li>Birden çok adres görünüyorsa önce ilkini dene (diğerleri sanal bağdaştırıcı olabilir).</li>
+      </ul>
+    </section>
   </main>
 
   <div id="toast" class="ad-toast"></div>

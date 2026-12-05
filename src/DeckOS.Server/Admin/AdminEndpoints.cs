@@ -197,6 +197,23 @@ public static partial class AdminEndpoints
 
         admin.MapGet("/devices", (DeviceRegistry devices) => Results.Json(devices.List()));
 
+        // "Bağlan" sayfası: tablet/telefonun açacağı adresler ve durum.
+        admin.MapGet("/info", (ServerInfo info, DeckOS.Server.Desktop.LanInfo lan, DeckOS.Server.Hub.ConnectionManager connections,
+            DeckOS.Server.Desktop.TakeoverService takeover) =>
+        {
+            var (services, apps) = takeover.Counts;
+            return Results.Json(new
+            {
+                version = info.Version,
+                elevated = info.Elevated,
+                machine = info.Machine,
+                port = lan.Port,
+                urls = lan.PanelUrls(),
+                clients = connections.Count,
+                stopped = new { services, apps },
+            });
+        });
+
         admin.MapDelete("/devices/{id}", (string id, DeviceRegistry devices) =>
             devices.Remove(id) ? Results.Json(new { ok = true }) : Results.NotFound());
 

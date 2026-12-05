@@ -504,3 +504,4 @@ config/*.bak
 config/*.tmp
 !tools/claude-statusline.ps1
 !tools/make-icons.ps1
+!tools/make-ico.ps1

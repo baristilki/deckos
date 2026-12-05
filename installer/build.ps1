@@ -33,7 +33,7 @@ if (Test-Path $openRgb) {
     Write-Warning 'tools\openrgb yok: kurulum RGB kontrolü olmadan hazırlanacak (README: OpenRGB indirme).'
 }
 # Kurulu sürümde gereksiz: IIS dosyası ve geliştirme ayarları.
-'web.config', 'appsettings.Development.json', 'DeckOS.Server.staticwebassets.endpoints.json' |
+'web.config', 'appsettings.Development.json', 'DeckOS.staticwebassets.endpoints.json' |
     ForEach-Object { Join-Path $publish $_ } | Where-Object { Test-Path $_ } | Remove-Item
 Get-ChildItem $publish -Filter '*.xml' | Remove-Item
 

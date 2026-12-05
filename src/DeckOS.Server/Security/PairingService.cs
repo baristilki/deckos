@@ -19,6 +19,9 @@ public sealed class PairingService(DeviceRegistry devices, ConnectionManager con
 
     private readonly ConcurrentDictionary<string, Pending> _pending = new();
 
+    /// <summary>Yeni kod üretildi (ad, adres, kod): tepsi simgesi Windows bildirimi olarak gösterir.</summary>
+    public event Action<string, string, string>? CodeIssued;
+
     public PairMessage Request(ClientConnection client, string? requestedName)
     {
         var name = Sanitize(requestedName) ?? "Cihaz";
@@ -30,6 +33,7 @@ public sealed class PairingService(DeviceRegistry devices, ConnectionManager con
         logger.LogWarning("EŞLEŞTİRME KODU: {Code}  ({Name}, {Remote}) — 2 dakika geçerli",
             code[..3] + " " + code[3..], name, client.Remote);
         BroadcastNotice();
+        CodeIssued?.Invoke(name, client.Remote, code);
 
         return new PairMessage("pending", ExpiresAt: expires.ToUnixTimeMilliseconds());
     }

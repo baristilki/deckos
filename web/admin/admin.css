@@ -957,3 +957,141 @@ body.admin {
   color: #9cbcff;
   font-weight: 700;
 }
+
+/* ---------------------------------------------------------------- bağlan */
+
+.ad-connect-hero {
+  max-width: 980px;
+  padding: 24px 26px 20px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(79, 140, 255, 0.14), transparent 55%),
+    var(--panel);
+}
+
+.ad-connect-label {
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ad-connect-urls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ad-connect-url {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ad-connect-addr {
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 18px;
+  color: var(--muted);
+  user-select: all;
+}
+
+.ad-connect-url.is-main .ad-connect-addr {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.ad-connect-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 12px;
+}
+
+.ad-chip {
+  padding: 4px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ad-chip.is-ok {
+  border-color: rgba(62, 207, 142, 0.35);
+  color: var(--ok);
+}
+
+.ad-chip.is-warn {
+  border-color: rgba(255, 176, 32, 0.4);
+  color: #ffb020;
+}
+
+.ad-connect-guides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0 18px;
+  max-width: 980px;
+}
+
+.ad-guide {
+  display: flex;
+  flex-direction: column;
+}
+
+.ad-guide-tag {
+  align-self: flex-start;
+  margin-bottom: 10px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(79, 140, 255, 0.12);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ad-guide h3 {
+  margin-bottom: 12px;
+}
+
+.ad-guide ol,
+.ad-trouble {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ad-guide li,
+.ad-trouble li {
+  margin-bottom: 6px;
+}
+
+.ad-guide b,
+.ad-trouble b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ad-guide small {
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ad-guide code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 11.5px;
+}
+
+.ad-guide a {
+  color: var(--accent);
+}
+
+.ad-connect-guides + .ad-card {
+  max-width: 980px;
+}

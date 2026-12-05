@@ -1,7 +1,6 @@
-using System.Net.NetworkInformation;
-using System.Net.Sockets;
 using Microsoft.Extensions.FileProviders;
 using DeckOS.Core.Commands;
+using DeckOS.Core.Hardware;
 using DeckOS.Core.Messaging;
 using DeckOS.Core.Settings;
 using DeckOS.AiQuota;
@@ -15,10 +14,28 @@ using DeckOS.Server.Diagnostics;
 using DeckOS.Weather;
 using DeckOS.Server;
 using DeckOS.Server.Admin;
+using DeckOS.Server.Desktop;
 using DeckOS.Server.Hub;
 using DeckOS.Server.Layout;
 using DeckOS.Server.Logging;
 using DeckOS.Server.Security;
+
+// Tek kopya: ikinci kez açılırsa (ör. kısayola tekrar tıklandı) yalnız ayar ekranını aç.
+using var single = new Mutex(true, @"Global\DeckOS.Server", out var firstInstance);
+if (!firstInstance)
+{
+    try
+    {
+        new DeckOS.Shortcuts.ShellLauncher(Microsoft.Extensions.Logging.Abstractions.NullLogger<DeckOS.Shortcuts.ShellLauncher>.Instance)
+            .Open("http://localhost:8770/admin/");
+    }
+    catch (Exception)
+    {
+        // tarayıcı açılamadı: yapacak bir şey yok
+    }
+
+    return;
+}
 
 // İçerik kökü exe'nin yanı: appsettings.json, sunucu hangi klasörden başlatılırsa başlatılsın bulunur.
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -33,6 +50,19 @@ builder.WebHost.UseUrls(serverOptions.Urls);
 
 var paths = AppPaths.Resolve(serverOptions);
 builder.Logging.AddProvider(new FileLoggerProvider(Path.Combine(paths.LogDir, "server.log")));
+
+// Beklenmeyen çökme: konsol yokken (kurulu sürüm) iz kalsın.
+AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+{
+    try
+    {
+        File.AppendAllText(Path.Combine(paths.LogDir, "server.log"),
+            $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} crit ÇÖKTÜ: {e.ExceptionObject}{Environment.NewLine}");
+    }
+    catch (IOException)
+    {
+    }
+};
 
 builder.Services.Configure<ServerOptions>(serverSection);
 builder.Services.AddSingleton(paths);
@@ -55,6 +85,14 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<LayoutService>());
 builder.Services.AddSingleton<SecurityPolicy>();
 builder.Services.AddSingleton<DeviceRegistry>();
 builder.Services.AddSingleton<PairingService>();
+builder.Services.AddSingleton<SystemPower>();
+builder.Services.AddSingleton<LanInfo>();
+
+// Üretici servis/programlarını durdurma: modüllerden önce kayıtlı, böylece kapanışta en son durur
+// (OpenRGB kapandıktan sonra programlar geri açılır).
+builder.Services.AddSingleton<TakeoverService>();
+builder.Services.AddSingleton<IAppTakeover>(sp => sp.GetRequiredService<TakeoverService>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<TakeoverService>());
 
 // Modüller. Yeni özellik = yeni satır.
 builder.Services.AddHardwareModule(builder.Configuration);
@@ -64,6 +102,9 @@ builder.Services.AddAudioModule();
 builder.Services.AddShortcutsModule();
 builder.Services.AddAiQuotaModule();
 builder.Services.AddLightingModule();
+
+// Saatin yanındaki simge.
+builder.Services.AddHostedService<TrayIcon>();
 
 var app = builder.Build();
 
@@ -118,12 +159,11 @@ app.Map("/ws", (HttpContext context, WebSocketHub hub) => hub.HandleAsync(contex
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     var info = app.Services.GetRequiredService<ServerInfo>();
-    var port = System.Text.RegularExpressions.Regex.Match(serverOptions.Urls, @":(\d+)").Groups[1].Value;
     app.Logger.LogInformation("DeckOS {Version} hazır. Yönetici: {Elevated}. Web: {WebRoot}. Ayarlar: {ConfigDir}",
         info.Version, info.Elevated, webRoot ?? "(yok)", paths.ConfigDir);
-    foreach (var ip in LanAddresses())
+    foreach (var url in app.Services.GetRequiredService<LanInfo>().PanelUrls())
     {
-        app.Logger.LogInformation("Tablet tarayıcısında aç: http://{Ip}:{Port}/", ip, port);
+        app.Logger.LogInformation("Tablet tarayıcısında aç: {Url}", url);
     }
 
     if (!info.Elevated)
@@ -132,13 +172,6 @@ app.Lifetime.ApplicationStarted.Register(() =>
     }
 });
 
-app.Run();
+app.Lifetime.ApplicationStopping.Register(() => app.Logger.LogInformation("DeckOS kapanıyor"));
 
-static IEnumerable<string> LanAddresses() =>
-    NetworkInterface.GetAllNetworkInterfaces()
-        .Where(n => n.OperationalStatus == OperationalStatus.Up
-                    && n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel))
-        .SelectMany(n => n.GetIPProperties().UnicastAddresses)
-        .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork)
-        .Select(a => a.Address.ToString())
-        .Distinct();
+app.Run();
