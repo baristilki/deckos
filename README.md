@@ -71,11 +71,14 @@ Uygulama mağazası, hesap, bulut yok: her şey yerel ağında, kendi bilgisayar
 
 ## Kurulum
 
-### Hazır kurulum (yakında)
+### Hazır kurulum
 
-Tek bir `DeckOS-Setup.exe`: sunucu + web arayüzü, PawnIO sürücüsü (CPU ısısı için), OpenRGB, güvenlik
-duvarı izni ve oturum açılınca yönetici olarak arka planda başlatma. Kurulum paketi
-`installer/build.ps1` ile üretilir (Inno Setup gerekir).
+**[Son sürümü indir → DeckOS-Setup.exe](https://github.com/baristilki/deckos/releases/latest)**
+
+Tek kurulum: sunucu + web arayüzü, PawnIO sürücüsü (CPU ısısı için), OpenRGB, güvenlik duvarı izni ve
+oturum açılınca yönetici olarak arka planda başlatma. Kurulumdan sonra DeckOS saatin yanında simge olarak
+çalışır. Paket imzasız olduğu için Windows SmartScreen uyarabilir: **Ek bilgi → Yine de çalıştır**.
+Kurulum paketini kendin üretmek için: `installer/build.ps1` (Inno Setup gerekir).
 
 ### Kaynaktan çalıştırma
 
