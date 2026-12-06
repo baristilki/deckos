@@ -14,6 +14,9 @@ public sealed class ConnectionManager
 
     public ClientConnection? Find(string id) => _clients.TryGetValue(id, out var client) ? client : null;
 
+    /// <summary>Topic'i izleyen bağlı istemci var mı: pahalı veriler yalnız ekranda gösterilirken toplansın.</summary>
+    public bool HasSubscriber(string topic) => _clients.Values.Any(c => c.IsSubscribed(topic));
+
     /// <summary>Yalnızca PC'nin kendisindeki bağlantılara (ör. eşleştirme kodu).</summary>
     public void SendToTrusted(byte[] payload)
     {

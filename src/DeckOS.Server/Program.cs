@@ -112,6 +112,12 @@ builder.Services.AddShortcutsModule();
 builder.Services.AddAiQuotaModule();
 builder.Services.AddLightingModule();
 
+// Çalışan programlar (CPU / RAM / GPU): yalnız widget'ı gösteren bir istemci varken ölçer.
+builder.Services.AddSingleton<ProcessMonitor>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ProcessMonitor>());
+builder.Services.AddSingleton<ProcessIcons>();
+builder.Services.AddSingleton<ICommandHandler, ProcessCommandHandler>();
+
 // GitHub üzerinden güncelleme.
 builder.Services.AddSingleton<UpdateService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<UpdateService>());
@@ -164,6 +170,7 @@ app.MapGet("/api/topics/{topic}", (string topic, IEventBus bus) =>
 
 app.MapMediaEndpoints();
 app.MapGameEndpoints();
+app.MapProcessEndpoints();
 app.MapClientLog();
 app.MapAdmin();
 

@@ -2582,3 +2582,373 @@ body {
 .w-gauge {
   display: none;
 }
+
+/* ------------------------------------------------------------------ işlemler (çalışan programlar) */
+
+.w-procs-sum {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  margin: 0.6em -0.2em 0.35em;
+}
+
+.w-procs-stat {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-width: 0;
+  margin: 0 0.2em;
+  padding: 0.45em 0.6em 0.5em;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.6em;
+  background: rgba(255, 255, 255, 0.035);
+  cursor: pointer;
+  -webkit-transition: border-color 0.2s, background-color 0.2s;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.w-procs-stat.is-active {
+  border-color: rgba(34, 211, 238, 0.45);
+  background: rgba(34, 211, 238, 0.08);
+}
+
+.w-procs-stat.is-pressed {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.w-procs-stat-top {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.1;
+}
+
+.w-procs-stat-label {
+  margin-right: 0.45em;
+  color: #8790a3;
+  font-size: 0.62em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.w-procs-stat.is-active .w-procs-stat-label {
+  color: #22d3ee;
+}
+
+.w-procs-stat-value {
+  color: #f3f6fb;
+  font-size: 1.05em;
+  font-weight: 500;
+  -webkit-font-feature-settings: "tnum";
+  font-feature-settings: "tnum";
+  font-variant-numeric: tabular-nums;
+}
+
+.w-procs-stat-unit {
+  margin-left: 0.2em;
+  color: #6f788b;
+  font-size: 0.7em;
+}
+
+.w-procs-meter {
+  height: 0.22em;
+  margin-top: 0.4em;
+  overflow: hidden;
+  border-radius: 0.22em;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.w-procs-meter-fill {
+  width: 0;
+  height: 100%;
+  border-radius: 0.22em;
+  background: #5b6476;
+  -webkit-transition: width 0.6s ease;
+  transition: width 0.6s ease;
+}
+
+.w-procs-stat.is-active .w-procs-meter-fill {
+  background: #22d3ee;
+}
+
+.w-procs-list {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.w-proc {
+  position: relative;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  height: 2.35em;
+  padding: 0 0.45em;
+  overflow: hidden;
+  border-radius: 0.55em;
+  font-size: 0.9em;
+  -webkit-transition: background-color 0.15s;
+  transition: background-color 0.15s;
+}
+
+.w-proc.is-hidden {
+  display: none;
+}
+
+.w-proc.can-kill {
+  cursor: pointer;
+}
+
+.w-proc.is-pressed {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* Satırın arkasında seçili sütunun oranı kadar ince dolgu. */
+.w-proc-fill {
+  position: absolute;
+  top: 0.3em;
+  bottom: 0.3em;
+  left: 0;
+  width: 0;
+  border-radius: 0 0.4em 0.4em 0;
+  background: -webkit-linear-gradient(left, rgba(34, 211, 238, 0), rgba(34, 211, 238, 0.13));
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0), rgba(34, 211, 238, 0.13));
+  -webkit-transition: width 0.6s ease;
+  transition: width 0.6s ease;
+}
+
+.w-proc-icon {
+  position: relative;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+  width: 1.6em;
+  height: 1.6em;
+  margin-right: 0.65em;
+  overflow: hidden;
+  border-radius: 0.4em;
+}
+
+/* İkon yüklendiyse renkli zemin görünmesin (şeffaf ikonların arkası). */
+.w-proc-icon:not(.no-icon) {
+  background-color: transparent !important;
+}
+
+.w-proc-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.w-proc-icon.no-icon .w-proc-img {
+  display: none;
+}
+
+.w-proc-initial {
+  display: none;
+  color: #ffffff;
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1.88em;
+  text-align: center;
+}
+
+.w-proc-icon.no-icon .w-proc-initial {
+  display: block;
+}
+
+.w-proc-text {
+  position: relative;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.w-proc-name {
+  color: #dfe4ee;
+  font-weight: 500;
+}
+
+.w-proc-count {
+  margin-left: 0.4em;
+  color: #6f788b;
+  font-size: 0.8em;
+}
+
+.w-proc-val {
+  position: relative;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+  width: 3.4em;
+  margin-left: 0.35em;
+  color: #8790a3;
+  text-align: right;
+  white-space: nowrap;
+  -webkit-font-feature-settings: "tnum";
+  font-feature-settings: "tnum";
+  font-variant-numeric: tabular-nums;
+}
+
+.w-proc-ram {
+  width: 4.6em;
+}
+
+.sort-cpu .w-proc-cpu,
+.sort-ram .w-proc-ram,
+.sort-gpu .w-proc-gpu {
+  color: #f3f6fb;
+  font-weight: 600;
+}
+
+.w-proc-val.tone-warn {
+  color: #ffb547;
+}
+
+.w-proc-val.tone-crit {
+  color: #ff5c6c;
+}
+
+/* GPU ölçülemiyorsa sütunu ve özet kutusunu gizle. */
+.w-procs.no-gpu .w-proc-gpu,
+.w-procs.no-gpu .w-procs-stat:last-child {
+  display: none;
+}
+
+/* Dar kart: yalnız sıralanan sütun. */
+.w-procs.is-narrow .w-proc-val {
+  display: none;
+}
+
+.w-procs.is-narrow.sort-cpu .w-proc-cpu,
+.w-procs.is-narrow.sort-ram .w-proc-ram,
+.w-procs.is-narrow.sort-gpu .w-proc-gpu {
+  display: block;
+}
+
+.w-procs.is-narrow .w-procs-stat-unit {
+  display: none;
+}
+
+/* Dar kartta etiket değerin üstünde: üç kutuya da sığsın. */
+.w-procs.is-narrow .w-procs-stat {
+  padding: 0.35em 0.45em 0.4em;
+}
+
+.w-procs.is-narrow .w-procs-stat-label {
+  display: block;
+  margin: 0 0 0.15em;
+}
+
+/* Geniş kart: sütunlar biraz daha ferah. */
+.w-procs.is-wide .w-proc-val {
+  width: 4em;
+  margin-left: 0.6em;
+}
+
+.w-procs.is-wide .w-proc-ram {
+  width: 5.2em;
+}
+
+/* Görevi sonlandır onayı: kartın üstünde. */
+.w-procs-confirm {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  padding: 0.8em;
+  background: rgba(6, 8, 12, 0.78);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+.w-procs-confirm-panel {
+  width: 100%;
+  max-width: 19em;
+  text-align: center;
+}
+
+.w-procs-confirm-icon {
+  width: 2.6em;
+  height: 2.6em;
+  margin: 0 auto 0.6em;
+  border-radius: 0.65em;
+}
+
+.w-procs-confirm-icon .w-proc-initial {
+  font-size: 1.3em;
+  line-height: 2em;
+}
+
+.w-procs-confirm-title {
+  overflow: hidden;
+  color: #f3f6fb;
+  font-size: 1.05em;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.w-procs-confirm-text {
+  margin-top: 0.35em;
+  color: #8790a3;
+  font-size: 0.75em;
+  line-height: 1.35;
+}
+
+.w-procs-confirm-buttons {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  margin: 0.9em -0.25em 0;
+}
+
+.w-procs-btn {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  margin: 0 0.25em;
+  padding: 0.7em 0.4em;
+  border-radius: 0.6em;
+  background: rgba(255, 255, 255, 0.08);
+  color: #dfe4ee;
+  font-size: 0.82em;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.w-procs-btn.is-pressed {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.w-procs-btn-danger {
+  background: #e5484d;
+  color: #ffffff;
+}
+
+.w-procs-btn-danger.is-pressed {
+  background: #c23a3f;
+}
+
+.w-procs-btn-danger.is-busy {
+  opacity: 0.6;
+}

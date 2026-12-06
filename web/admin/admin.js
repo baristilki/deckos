@@ -135,6 +135,7 @@
     rgb: { name: 'Işıklar', desc: 'RGB kontrolü', w: 4, h: 4, props: () => ({}) },
     ai: { name: 'AI kota', desc: 'Claude / Codex', w: 3, h: 2, props: () => ({ provider: 'claude' }) },
     games: { name: 'Oyunlar', desc: 'Afişli oyun başlatıcı', w: 4, h: 1, props: () => ({}) },
+    processes: { name: 'İşlemler', desc: 'Programların CPU / RAM / GPU kullanımı', w: 4, h: 4, props: () => ({}) },
     label: { name: 'Yazı', desc: 'Başlık, not', w: 2, h: 1, props: () => ({ text: 'Başlık', size: 'm' }) }
   };
 
@@ -1081,6 +1082,13 @@
       body.appendChild(h('small', { class: 'ad-help' }, 'Oyun gizleme ve elle ekleme: Ayarlar → Oyunlar.'));
     },
 
+    processes(body, def, props) {
+      body.appendChild(h('div', { class: 'ad-section-title' }, 'İşlemler'));
+      body.appendChild(textField(props, 'label', 'Başlık'));
+      body.appendChild(segField(props, 'sort', 'Sıralama', [['cpu', 'CPU'], ['ram', 'RAM'], ['gpu', 'GPU']], 'cpu'));
+      body.appendChild(h('small', { class: 'ad-help' }, 'Panelde CPU / RAM / GPU kutusuna dokununca sıralama değişir. Satıra dokununca "Görevi sonlandır" sorulur. Gizlenecek programlar ve sonlandırma izni: Ayarlar → İşlemler.'));
+    },
+
     label(body, def, props) {
       body.appendChild(h('div', { class: 'ad-section-title' }, 'Yazı'));
       body.appendChild(textField(props, 'text', 'Metin'));
@@ -1182,6 +1190,13 @@
         riot: ['Riot oyunlarını otomatik bul', 'League of Legends, Valorant, TFT'],
         hidden: ['Gizlenecek oyunlar', 'Adın bir parçası yeter, virgülle ayır (ör. Playtest, ROB RUN)', 'list'],
         custom: ['Elle eklenenler', '[{"name": "Oyun", "target": "C:\\...\\oyun.exe", "image": "/icons/…"}]', 'json']
+      }
+    },
+    processes: {
+      title: 'İşlemler', desc: 'İşlemler widget\x27ında görünen programlar. Arka plandaki Windows hizmetleri zaten gösterilmez. Kaydedince hemen uygulanır.',
+      fields: {
+        allowKill: ['Görevi sonlandırmaya izin ver', 'Satıra dokununca onay sorulur, onaylanınca programın tüm işlemleri kapanır'],
+        hidden: ['Gizlenecek programlar', 'Exe adı ya da adın bir parçası, virgülle ayır (ör. Steam, Discord)', 'list']
       }
     },
     lianli: {

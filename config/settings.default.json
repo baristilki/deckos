@@ -75,6 +75,13 @@
     "custom": []
   },
 
+  "processes": {
+    // İşlemler widget'ı: satıra dokununca "Görevi sonlandır" sorulsun (onaylanınca programın tüm işlemleri kapanır).
+    "allowKill": true,
+    // Listede gösterilmeyecek programlar (exe adı ya da adın bir parçası), ör. ["Steam", "Discord"].
+    "hidden": []
+  },
+
   "lianli": {
     // Lian Li kablosuz fanları (UNI FAN SL V3 / TL LCD Wireless) L-Connect yerine DeckOS yönetir:
     // Fanlar sayfasında devir, hız ve "hangi ısıya göre hızlansın" (CPU / GPU / ikisi).

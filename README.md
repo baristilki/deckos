@@ -78,6 +78,7 @@ Uygulama mağazası, hesap, bulut yok: her şey yerel ağında, kendi bilgisayar
 | **AI kota** | Claude Code (saatlik/haftalık limit ya da yerel tahmin) ve Codex kullanımı. |
 | **Tasarımcı ve ayarlar** | `http://localhost:8770/admin/`: widget ekle/taşı/boyutlandır, sayfaları aç/kapat, buton ikonu (60 hazır ikon ya da kendi resmin), ikon boyutu ve eylemi; tüm ayarlar formdan; eşleştirilmiş cihazlar. |
 | **Oyunlar** | Steam ve Riot oyunları kendiliğinden bulunur; afişleriyle tek dokunuşta başlatma. |
+| **İşlemler** | Çalışan programlar kendi ikonlarıyla; program başına CPU, RAM ve GPU (Görev Yöneticisi ile aynı ölçüm). Aynı programın işlemleri tek satırda; arka plandaki Windows hizmetleri gizli. Dokununca onaylı "Görevi sonlandır". |
 | **Temalar** | Pulse, Fable ve Klasik; tasarımcıdan tek tıkla. |
 | **Saatin yanında simge** | Ayarlar, tablet bağlama rehberi, adresi kopyala, kapat. Eşleştirme kodu Windows bildirimi olarak gelir. Uykudan dönünce ışıklar yeniden uygulanır. |
 | **Otomatik güncelleme** | Yeni sürüm GitHub'dan denetlenir, SHA-256 ile doğrulanıp sessizce kurulur (ayarlardan kapatılabilir). |
