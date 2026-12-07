@@ -83,35 +83,85 @@ public sealed class TrayIcon(
             _invoker = new Control();
             _invoker.CreateControl();
 
-            var menu = new ContextMenuStrip { ShowImageMargin = false };
-            var title = new ToolStripMenuItem($"DeckOS {info.Version}") { Enabled = false };
-            var status = new ToolStripMenuItem("") { Enabled = false };
-            var settings = new ToolStripMenuItem("Ayarlar", null, (_, _) => Open(lan.LocalUrl("/admin/")));
-            settings.Font = new Font(settings.Font, FontStyle.Bold);
-            var connect = new ToolStripMenuItem("Tablet / telefon bağla", null, (_, _) => Open(lan.LocalUrl("/admin/#connect")));
-            var copy = new ToolStripMenuItem("", null, (_, _) => CopyAddress());
-            var panel = new ToolStripMenuItem("Paneli bu bilgisayarda aç", null, (_, _) => Open(lan.LocalUrl("/")));
-            var logs = new ToolStripMenuItem("Günlük klasörü", null, (_, _) => Open(paths.LogDir));
-            var exit = new ToolStripMenuItem("Kapat", null, (_, _) => Exit());
-            var update = new ToolStripMenuItem("", null, (_, _) => Update()) { Visible = false };
-            menu.Items.AddRange([title, status, update, new ToolStripSeparator(), settings, connect, copy, panel, logs, new ToolStripSeparator(), exit]);
+            var trayIcon = LoadIcon();
+            var menu = TrayMenu.Create();
+            var header = new TrayMenu.Header(trayIcon) { Title = $"DeckOS {info.Version}" };
+            var update = TrayMenu.Item("", TrayMenu.GlyphDownload, (_, _) => Update(), Color.White);
+            update.Tag = "accent";
+            update.Visible = false;
+            var panel = TrayMenu.Item("Paneli aç", TrayMenu.GlyphHome, (_, _) => Open(lan.LocalUrl("/")));
+            panel.ShortcutKeyDisplayString = "bu bilgisayarda";
+            var settings = TrayMenu.Item("Ayarlar", TrayMenu.GlyphSettings, (_, _) => Open(lan.LocalUrl("/admin/")));
+            settings.Font = new Font(menu.Font, FontStyle.Bold);
+            var devices = TrayMenu.Item("Bağlı cihazlar", TrayMenu.GlyphDevices);
+            TrayMenu.Round(devices.DropDown);
+            devices.DropDown.BackColor = TrayMenu.Back;
+            devices.DropDown.Renderer = menu.Renderer;
+            devices.DropDown.Padding = menu.Padding;
+            devices.DropDown.Font = menu.Font;
+            var connect = TrayMenu.Item("Tablet / telefon bağla", TrayMenu.GlyphPhone, (_, _) => Open(lan.LocalUrl("/admin/#connect")));
+            var copy = TrayMenu.Item("Adresi kopyala", TrayMenu.GlyphCopy, (_, _) => CopyAddress());
+            var updatesItem = TrayMenu.Item("Güncellemeler", TrayMenu.GlyphUpdate, (_, _) => Open(lan.LocalUrl("/admin/#updates")));
+            var logs = TrayMenu.Item("Günlük klasörü", TrayMenu.GlyphFolder, (_, _) => Open(paths.LogDir));
+            var exit = TrayMenu.Item("Kapat", TrayMenu.GlyphPower, (_, _) => Exit());
+            exit.Tag = "danger";
+            foreach (var item in new[] { panel, settings, devices, connect, copy, updatesItem, logs, exit })
+            {
+                item.ShowShortcutKeys = true;
+            }
+
+            menu.Items.AddRange([
+                header, update, new ToolStripSeparator(),
+                panel, settings, devices, connect, copy, updatesItem,
+                new ToolStripSeparator(), logs, exit,
+            ]);
+
+            // Menü açılırken hiçbir şey hesaplanmaz (ağ kartlarını taramak yavaş): bilgiler arka planda hazır tutulur.
+            RefreshSnapshot();
+            using var refresher = new System.Threading.Timer(_ => RefreshSnapshot(), null, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3));
             menu.Opening += (_, _) =>
             {
-                var clients = connections.Count;
-                status.Text = clients == 0 ? "Bağlı cihaz yok" : $"Bağlı cihaz: {clients}";
-                var url = lan.NameUrl() ?? lan.PanelUrls().FirstOrDefault();
-                copy.Text = url is null ? "Ağ bağlantısı yok" : $"Adresi kopyala  ({url.TrimEnd('/')})";
-                copy.Enabled = url is not null;
-                var (services, apps) = takeover.Counts;
-                var u = updates.Status;
-                update.Visible = u.Available;
-                update.Text = u.CanInstall ? $"Güncelle → {u.Latest}" : $"Yeni sürüm var: {u.Latest}";
-                exit.Text = services + apps == 0 ? "Kapat" : $"Kapat  (durdurulan {services + apps} program geri açılır)";
+                var snap = _snapshot;
+                var count = snap.Devices.Count;
+                header.Status = snap.Url is null ? "Ağ bağlantısı yok" : count == 0 ? "Çalışıyor · bağlı cihaz yok" : $"Çalışıyor · {count} cihaz bağlı";
+                header.Online = snap.Url is not null;
+                copy.Enabled = snap.Url is not null;
+                copy.ShortcutKeyDisplayString = snap.Url is null ? "ağ yok" : Short(snap.Url);
+                devices.ShortcutKeyDisplayString = count == 0 ? "yok" : count.ToString();
+                devices.DropDownItems.Clear();
+                foreach (var device in snap.Devices)
+                {
+                    var row = TrayMenu.Item(device.Name, device.Pc ? TrayMenu.GlyphPc : TrayMenu.GlyphTablet, (_, _) => Open(lan.LocalUrl("/admin/#devices")));
+                    row.ShortcutKeyDisplayString = device.Address;
+                    row.ShowShortcutKeys = true;
+                    devices.DropDownItems.Add(row);
+                }
+
+                if (count == 0)
+                {
+                    devices.DropDownItems.Add(new ToolStripMenuItem("Şu an bağlı cihaz yok") { Enabled = false });
+                }
+
+                devices.DropDownItems.Add(new ToolStripSeparator());
+                devices.DropDownItems.Add(TrayMenu.Item("Cihazları yönet", TrayMenu.GlyphSettings, (_, _) => Open(lan.LocalUrl("/admin/#devices"))));
+                devices.DropDownItems.Add(TrayMenu.Item("Yeni cihaz bağla", TrayMenu.GlyphPhone, (_, _) => Open(lan.LocalUrl("/admin/#connect"))));
+
+                var status = snap.Update;
+                update.Visible = status.Available;
+                update.Text = status.CanInstall ? $"Güncelle → {status.Latest}" : $"Yeni sürüm: {status.Latest}";
+                updatesItem.ShortcutKeyDisplayString = status.Available ? "yeni sürüm var" : $"{status.Current} · güncel";
+                var stopped = snap.Stopped;
+                exit.ShortcutKeyDisplayString = stopped == 0 ? "" : $"{stopped} program geri açılır";
+                header.Invalidate();
             };
+
+            // Pencere ve yerleşim baştan hazır olsun: ilk sağ tıkta beklemesin.
+            _ = menu.Handle;
+            menu.PerformLayout();
 
             _icon = new NotifyIcon
             {
-                Icon = LoadIcon(),
+                Icon = trayIcon,
                 Text = "DeckOS",
                 ContextMenuStrip = menu,
                 Visible = true,
@@ -177,6 +227,48 @@ public sealed class TrayIcon(
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         }
     }
+
+    private sealed record MenuDevice(string Name, string Address, bool Pc);
+
+    private sealed record MenuSnapshot(string? Url, IReadOnlyList<MenuDevice> Devices, UpdateStatus Update, int Stopped);
+
+    private volatile MenuSnapshot _snapshot = null!;
+
+    /// <summary>Menünün gösterdiği bilgiler. Zamanlayıcıdan (arka planda) çağrılır.</summary>
+    private void RefreshSnapshot()
+    {
+        try
+        {
+            var url = lan.NameUrl() ?? lan.PanelUrls().FirstOrDefault();
+            // Aynı cihazın birden çok bağlantısı (ör. iki sekme) tek satır.
+            var devices = connections.All
+                .Select(c => new MenuDevice(
+                    c.DeviceName ?? (c.IsTrusted ? "Bu bilgisayar" : "Eşleşmemiş cihaz"),
+                    Address(c.Remote),
+                    c.IsTrusted))
+                .DistinctBy(d => (d.Name, d.Address))
+                .OrderBy(d => d.Pc)
+                .ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+            var (services, apps) = takeover.Counts;
+            _snapshot = new MenuSnapshot(url, devices, updates.Status, services + apps);
+        }
+        catch (Exception ex) when (ex is System.Net.NetworkInformation.NetworkInformationException or InvalidOperationException)
+        {
+            logger.LogDebug("Menü bilgisi yenilenemedi: {Message}", ex.Message);
+        }
+    }
+
+    /// <summary>"::ffff:192.168.1.5:51234" → "192.168.1.5"; kendi bilgisayarı → "localhost".</summary>
+    private static string Address(string remote)
+    {
+        var colon = remote.LastIndexOf(':');
+        var ip = colon > 0 ? remote[..colon] : remote;
+        ip = ip.Replace("::ffff:", "").Trim('[', ']');
+        return ip is "127.0.0.1" or "::1" ? "localhost" : ip;
+    }
+
+    private static string Short(string url) => url.Replace("http://", "").TrimEnd('/');
 
     private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
     {

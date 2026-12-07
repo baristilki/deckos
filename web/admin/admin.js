@@ -1086,7 +1086,8 @@
       body.appendChild(h('div', { class: 'ad-section-title' }, 'İşlemler'));
       body.appendChild(textField(props, 'label', 'Başlık'));
       body.appendChild(segField(props, 'sort', 'Sıralama', [['cpu', 'CPU'], ['ram', 'RAM'], ['gpu', 'GPU']], 'cpu'));
-      body.appendChild(h('small', { class: 'ad-help' }, 'Panelde CPU / RAM / GPU kutusuna dokununca sıralama değişir. Satıra dokununca "Görevi sonlandır" sorulur. Gizlenecek programlar ve sonlandırma izni: Ayarlar → İşlemler.'));
+      body.appendChild(segField(props, 'columns', 'Görünüm', [['1', 'Tek sütun'], ['2', 'Çift sütun']], '1'));
+      body.appendChild(h('small', { class: 'ad-help' }, 'Değerler programın tüm işlemlerinin toplamıdır (ör. Chrome\x27un bütün sekmeleri). Panelde CPU / RAM / GPU kutusuna dokununca sıralama, başlıktaki "1 sütun / 2 sütun" düğmesiyle görünüm değişir (çift sütunda iki kat program sığar). Satıra dokununca "Görevi sonlandır" sorulur. Gizlenecek programlar ve sonlandırma izni: Ayarlar → İşlemler.'));
     },
 
     label(body, def, props) {

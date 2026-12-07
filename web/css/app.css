@@ -2952,3 +2952,224 @@ body {
 .w-procs-btn-danger.is-busy {
   opacity: 0.6;
 }
+
+/* İşlemler: "1 satır / 2 satır" düğmesi (başlığın sağında). */
+.w-procs-mode {
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+  margin-left: 0.6em;
+  padding: 0.25em 0.6em;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1em;
+  color: #a9b1c2;
+  font-size: 0.62em;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.w-procs-mode.is-pressed {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.w-procs .w-head .w-sub {
+  margin-left: auto;
+}
+
+/* Tek satır: sütun başlıkları. Satırla aynı iç boşluk ve ikon payı. */
+.w-procs-cols {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  padding: 0.15em 0.45em 0.3em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.9em;
+}
+
+.w-procs-cols-name {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  padding-left: 3.31em;
+}
+
+.w-procs-cols-name,
+.w-procs-cols .w-proc-val {
+  color: #6f788b;
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Yazı küçüldüğü için sütun genişliği aynı kalsın (em yazı boyutuna göre). */
+.w-procs-cols .w-proc-val {
+  width: 5em;
+  margin-left: 0.51em;
+}
+
+.w-procs-cols .w-proc-ram {
+  width: 6.76em;
+}
+
+.w-procs.is-wide .w-procs-cols .w-proc-val {
+  width: 5.88em;
+  margin-left: 0.88em;
+}
+
+.w-procs.is-wide .w-procs-cols .w-proc-ram {
+  width: 7.65em;
+}
+
+.sort-cpu .w-procs-cols .w-proc-cpu,
+.sort-ram .w-procs-cols .w-proc-ram,
+.sort-gpu .w-procs-cols .w-proc-gpu {
+  color: #22d3ee;
+  font-weight: 700;
+}
+
+.w-proc-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Çift satırda: adın altındaki etiketli değerler. Tek satırda gizli. */
+.w-proc-meta {
+  display: none;
+  margin-top: 0.2em;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.82em;
+}
+
+.w-proc-meta-cell {
+  margin-right: 1em;
+}
+
+.w-proc-meta-label {
+  margin-right: 0.35em;
+  color: #6f788b;
+  font-size: 0.85em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.w-proc-meta-value {
+  color: #a9b1c2;
+  font-weight: 500;
+  -webkit-font-feature-settings: "tnum";
+  font-feature-settings: "tnum";
+  font-variant-numeric: tabular-nums;
+}
+
+.sort-cpu .w-proc-meta-cpu .w-proc-meta-value,
+.sort-ram .w-proc-meta-ram .w-proc-meta-value,
+.sort-gpu .w-proc-meta-gpu .w-proc-meta-value {
+  color: #f3f6fb;
+  font-weight: 600;
+}
+
+.w-proc-meta-value.tone-warn {
+  color: #ffb547;
+}
+
+.w-proc-meta-value.tone-crit {
+  color: #ff5c6c;
+}
+
+.w-procs.no-gpu .w-proc-meta-gpu {
+  display: none;
+}
+
+.w-procs.is-double .w-procs-cols,
+.w-procs.is-double .w-proc .w-proc-val {
+  display: none;
+}
+
+.w-procs.is-double .w-proc-meta {
+  display: block;
+}
+
+.w-procs.is-double .w-proc {
+  height: 3.3em;
+}
+
+.w-procs.is-double .w-proc-icon {
+  width: 2.1em;
+  height: 2.1em;
+  border-radius: 0.5em;
+}
+
+.w-procs.is-double .w-proc-initial {
+  font-size: 1em;
+  line-height: 2.1em;
+}
+
+/* Dar kart, tek satır: yalnız sıralanan sütunun başlığı. */
+.w-procs.is-narrow .w-procs-cols .w-proc-val {
+  display: none;
+}
+
+.w-procs.is-narrow.sort-cpu .w-procs-cols .w-proc-cpu,
+.w-procs.is-narrow.sort-ram .w-procs-cols .w-proc-ram,
+.w-procs.is-narrow.sort-gpu .w-procs-cols .w-proc-gpu {
+  display: block;
+}
+
+.w-procs.is-narrow .w-proc-meta-cell {
+  margin-right: 0.6em;
+}
+
+/* İşlemler: sütunlar. Tek sütunda ikincisi gizli; çift sütunda yan yana, aralarında ince çizgi. */
+.w-procs-list {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+}
+
+.w-procs-col {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.w-procs-col-2 {
+  display: none;
+}
+
+.w-procs.is-double .w-procs-col-2 {
+  display: block;
+  margin-left: 0.5em;
+  padding-left: 0.5em;
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Yarım genişlikte değerler sığsın. */
+.w-procs.is-double .w-proc-meta-cell {
+  margin-right: 0.7em;
+}
+
+.w-procs.is-double .w-proc {
+  padding: 0 0.35em;
+}
+
+.w-procs.is-double .w-proc-icon {
+  margin-right: 0.55em;
+}
+
+/* Dar kartta çift sütun: her satırda yalnız sıralanan değer. */
+.w-procs.is-narrow.is-double .w-proc-meta-cell {
+  display: none;
+}
+
+.w-procs.is-narrow.is-double.sort-cpu .w-proc-meta-cpu,
+.w-procs.is-narrow.is-double.sort-ram .w-proc-meta-ram,
+.w-procs.is-narrow.is-double.sort-gpu .w-proc-meta-gpu {
+  display: inline;
+}

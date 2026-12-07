@@ -12,6 +12,8 @@ public sealed class ConnectionManager
 
     public void Remove(string id) => _clients.TryRemove(id, out _);
 
+    public IReadOnlyList<ClientConnection> All => _clients.Values.ToList();
+
     public ClientConnection? Find(string id) => _clients.TryGetValue(id, out var client) ? client : null;
 
     /// <summary>Topic'i izleyen bağlı istemci var mı: pahalı veriler yalnız ekranda gösterilirken toplansın.</summary>

@@ -2,7 +2,11 @@
  * İşlemler: bu bilgisayarda çalışan programlar, kendi ikonlarıyla; CPU / RAM / GPU kullanımı.
  * Aynı programın işlemleri sunucuda tek satırda toplanır (Chrome ×32). Arka plandaki Windows hizmetleri gösterilmez.
  * Başlıktaki CPU / RAM / GPU'ya dokununca o sütuna göre sıralar. Satıra dokununca "Görevi sonlandır" sorulur.
- * props: label, sort ("cpu" | "ram" | "gpu")
+ * Görünüm: tek sütun (her satırda ad + CPU/RAM/GPU, üstte sütun başlıkları) ya da çift sütun
+ * (iki kat program: ilkler solda, sonrakiler sağda; her satırda ad ve altında etiketli değerler).
+ * Başlıktaki "1 sütun / 2 sütun" düğmesi değiştirir; seçim bu cihazda saklanır.
+ * Değerler programın TÜM işlemlerinin toplamıdır (Chrome'un 100 işlemi → tek toplam RAM).
+ * props: label, sort ("cpu" | "ram" | "gpu"), columns ("1" | "2")
  * Topic "processes": { cpu, ram, ramTotal, gpu, cores, allowKill, items: [{ key, name, count, cpu, ram, gpu, icon, kill }] }
  * Komut: process.kill { key }. ES5.
  */
@@ -49,6 +53,15 @@
     var parts = h.header(root, ACCENT);
     util.setText(parts.label, props.label || 'İşlemler');
     var count = el('span', 'w-sub', parts.head);
+    var defaultMode = String(props.columns) === '2' ? 'double' : 'single';
+    var modeKey = 'deckos.procs.cols.' + (ctx.def.id || 'w') + '.' + defaultMode;
+    var mode = util.storageGet(modeKey) || defaultMode;
+    var modeBtn = el('span', 'w-procs-mode no-swipe', parts.head);
+    util.onTap(modeBtn, function () {
+      mode = mode === 'double' ? 'single' : 'double';
+      util.storageSet(modeKey, mode);
+      applyMode();
+    });
 
     // Özet: üç sütun başlığı aynı zamanda sıralama düğmesi.
     var summary = el('div', 'w-procs-sum', root);
@@ -70,17 +83,25 @@
       })(COLUMNS[c]);
     }
 
+    // Tek satır görünümünde sütun başlıkları (sütunlarla aynı genişlikte).
+    var cols = el('div', 'w-procs-cols', root);
+    el('span', 'w-procs-cols-name', cols, 'Program');
+    el('span', 'w-proc-val w-proc-cpu', cols, 'CPU');
+    el('span', 'w-proc-val w-proc-ram', cols, 'RAM');
+    el('span', 'w-proc-val w-proc-gpu', cols, 'GPU');
+
     var list = el('div', 'w-procs-list', root);
+    var columns = [el('div', 'w-procs-col', list), el('div', 'w-procs-col w-procs-col-2', list)];
     var empty = el('div', 'w-note', root);
-    var rows = [];
+    var pools = [[], []];
     var data = null;
     var capacity = 0;
     var confirmBox = null;
     var confirmTimer = null;
 
-    function makeRow() {
+    function makeRow(column) {
       var row = { key: null, item: null, icon: '' };
-      row.el = el('div', 'w-proc', list);
+      row.el = el('div', 'w-proc', columns[column]);
       row.fill = el('div', 'w-proc-fill', row.el);
       var badge = el('div', 'w-proc-icon', row.el);
       row.img = el('img', 'w-proc-img', badge);
@@ -88,8 +109,14 @@
       row.initial = el('span', 'w-proc-initial', badge);
       row.badge = badge;
       var text = el('div', 'w-proc-text', row.el);
-      row.name = el('span', 'w-proc-name', text);
-      row.count = el('span', 'w-proc-count', text);
+      var line = el('div', 'w-proc-line', text);
+      row.name = el('span', 'w-proc-name', line);
+      row.count = el('span', 'w-proc-count', line);
+      // Çift sütun görünümünde adın altında: etiketli değerler.
+      var meta = el('div', 'w-proc-meta', text);
+      row.mCpu = metaCell(meta, 'CPU', 'cpu');
+      row.mRam = metaCell(meta, 'RAM', 'ram');
+      row.mGpu = metaCell(meta, 'GPU', 'gpu');
       row.cpu = el('span', 'w-proc-val w-proc-cpu', row.el);
       row.ram = el('span', 'w-proc-val w-proc-ram', row.el);
       row.gpu = el('span', 'w-proc-val w-proc-gpu', row.el);
@@ -97,6 +124,20 @@
       util.on(row.img, 'load', function () { util.toggleClass(row.badge, 'no-icon', false); });
       util.onTap(row.el, function () { if (row.item) { ask(row.item); } });
       return row;
+    }
+
+    function metaCell(parent, label, key) {
+      var cell = el('span', 'w-proc-meta-cell w-proc-meta-' + key, parent);
+      el('span', 'w-proc-meta-label', cell, label);
+      return el('span', 'w-proc-meta-value', cell);
+    }
+
+    function applyMode() {
+      util.toggleClass(root, 'is-double', mode === 'double');
+      util.setText(modeBtn, mode === 'double' ? '2 sütun' : '1 sütun');
+      capacity = 0;
+      resize();
+      render();
     }
 
     function sorted(items) {
@@ -125,11 +166,19 @@
         row.icon = src;
         if (src) { row.img.src = src; } else { row.img.removeAttribute('src'); }
       }
-      util.setText(row.count, item.count > 1 ? '×' + item.count : '');
-      util.setText(row.cpu, percent(item.cpu) + '%');
+      // Birden çok işlem: değerler hepsinin toplamı.
+      util.setText(row.count, item.count > 1 ? item.count + ' işlem' : '');
+      var cpuText = percent(item.cpu) + '%';
       var m = memory(item.ram);
+      var gpuText = item.gpu === null || item.gpu === undefined ? '—' : percent(item.gpu) + '%';
+      util.setText(row.cpu, cpuText);
       util.setText(row.ram, m.text + ' ' + m.unit);
-      util.setText(row.gpu, item.gpu === null || item.gpu === undefined ? '—' : percent(item.gpu) + '%');
+      util.setText(row.gpu, gpuText);
+      util.setText(row.mCpu, cpuText);
+      util.setText(row.mRam, m.text + ' ' + m.unit);
+      util.setText(row.mGpu, gpuText);
+      row.mCpu.className = 'w-proc-meta-value tone-' + tone(item.cpu, 25, 60);
+      row.mGpu.className = 'w-proc-meta-value tone-' + tone(item.gpu || 0, 40, 80);
       row.cpu.className = 'w-proc-val w-proc-cpu tone-' + tone(item.cpu, 25, 60);
       row.gpu.className = 'w-proc-val w-proc-gpu tone-' + tone(item.gpu || 0, 40, 80);
       // Satırın arkasındaki ince doluluk: seçili sütunun oranı (RAM'de listedeki en büyüğe göre).
@@ -171,14 +220,20 @@
       var maxRam = 0;
       for (var i = 0; i < items.length; i++) { if (items[i].ram > maxRam) { maxRam = items[i].ram; } }
 
-      var shown = Math.min(items.length, capacity || 8);
-      while (rows.length < shown) { rows.push(makeRow()); }
-      for (var j = 0; j < rows.length; j++) {
-        if (j < shown) {
-          fillRow(rows[j], items[j], j, maxRam);
-        } else {
-          rows[j].item = null;
-          util.toggleClass(rows[j].el, 'is-hidden', true);
+      // Sütun başına "capacity" satır; çift sütunda sol sütun dolunca sağa geçer.
+      var per = capacity || 8;
+      var colCount = mode === 'double' ? 2 : 1;
+      for (var c = 0; c < 2; c++) {
+        var pool = pools[c];
+        var shownInCol = c < colCount ? Math.max(0, Math.min(per, items.length - c * per)) : 0;
+        while (pool.length < shownInCol) { pool.push(makeRow(c)); }
+        for (var j = 0; j < pool.length; j++) {
+          if (j < shownInCol) {
+            fillRow(pool[j], items[c * per + j], c * per + j, maxRam);
+          } else {
+            pool[j].item = null;
+            util.toggleClass(pool[j].el, 'is-hidden', true);
+          }
         }
       }
     }
@@ -246,9 +301,13 @@
       util.toggleClass(root, 'is-wide', cw >= 520);
       var available = list.clientHeight;
       if (!available) { return; }
-      // Satır yüksekliği yazı boyutuna bağlı: geçici bir satırla ölç.
-      if (!rows.length) { rows.push(makeRow()); util.toggleClass(rows[0].el, 'is-hidden', false); }
-      var rowHeight = rows[0].el.offsetHeight || 32;
+      // Satır yüksekliği yazı boyutuna ve görünüme bağlı: sol sütundaki bir satırla ölç.
+      var rows = pools[0];
+      if (!rows.length) { rows.push(makeRow(0)); }
+      var visible = null;
+      for (var i = 0; i < rows.length && !visible; i++) { if (rows[i].el.offsetHeight) { visible = rows[i]; } }
+      if (!visible) { util.toggleClass(rows[0].el, 'is-hidden', false); visible = rows[0]; }
+      var rowHeight = visible.el.offsetHeight || 32;
       var next = Math.max(1, Math.floor(available / rowHeight));
       if (next !== capacity) {
         capacity = next;
@@ -262,7 +321,8 @@
     }
 
     var off = store.on('state:processes', apply);
-    if (store.states.hasOwnProperty('processes')) { apply(store.states.processes); } else { render(); }
+    if (store.states.hasOwnProperty('processes')) { data = store.states.processes || null; }
+    applyMode();
 
     return {
       topics: ['processes'],

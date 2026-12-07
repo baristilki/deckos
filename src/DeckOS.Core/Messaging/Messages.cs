@@ -16,6 +16,12 @@ public sealed record HelloMessage(ServerIdentity Server, IReadOnlyCollection<str
     [JsonPropertyOrder(-2)] public string Type => "hello";
     [JsonPropertyOrder(-1)] public int V => ProtocolJson.Version;
 
+    /// <summary>
+    /// Web dosyalarının parmak izi: yeniden bağlanınca değişmişse panel sayfayı yeniler
+    /// (tablet günlerce açık kalır; güncellemeden sonra eski JavaScript'le kalmasın).
+    /// </summary>
+    public string? Web { get; init; }
+
     /// <summary>Sunucu saati (unix ms): istemci kendi saatiyle farkını hesaplar.</summary>
     public long Time { get; } = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 }

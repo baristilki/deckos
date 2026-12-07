@@ -19,6 +19,7 @@ public sealed class WebSocketHub(
     DeviceRegistry devices,
     IOptions<ServerOptions> options,
     IHostApplicationLifetime lifetime,
+    WebVersion webVersion,
     ILogger<WebSocketHub> logger)
 {
     private const int MaxTopicsPerMessage = 64;
@@ -50,7 +51,7 @@ public sealed class WebSocketHub(
 
         var sendLoop = client.RunSendLoopAsync(cts.Token);
         var auth = new AuthInfo(security.RequirePairing, trusted, security.GuestView);
-        client.Enqueue(ProtocolJson.Serialize(new HelloMessage(info.ToIdentity(), bus.StateTopics, auth)));
+        client.Enqueue(ProtocolJson.Serialize(new HelloMessage(info.ToIdentity(), bus.StateTopics, auth) { Web = webVersion.Current }));
         if (trusted)
         {
             client.Enqueue(pairing.CurrentNotice());

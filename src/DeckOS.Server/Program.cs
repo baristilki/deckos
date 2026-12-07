@@ -77,6 +77,7 @@ builder.Services.AddSingleton<EventBus>();
 builder.Services.AddSingleton<IEventBus>(sp => sp.GetRequiredService<EventBus>());
 builder.Services.AddSingleton<CommandRouter>();
 builder.Services.AddSingleton<WebSocketHub>();
+builder.Services.AddSingleton<WebVersion>();
 builder.Services.AddSingleton<ICommandHandler, ServerCommandHandler>();
 
 // Ayarlar ilk sırada: sonra başlayan modüller settings.json'u okunmuş bulur.

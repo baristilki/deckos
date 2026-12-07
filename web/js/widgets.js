@@ -15,6 +15,10 @@ PC.widgets = (function () {
     registry[type] = factory;
   }
 
+  function has(type) {
+    return registry.hasOwnProperty(type);
+  }
+
   function create(type, ctx) {
     var factory = registry[type] || unknownWidget;
     return factory(ctx);
@@ -937,6 +941,7 @@ PC.widgets = (function () {
 
   return {
     register: register,
+    has: has,
     create: create,
     // Diğer widget dosyaları (widgets-control.js) için ortak yardımcılar.
     helpers: {

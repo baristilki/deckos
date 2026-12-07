@@ -108,6 +108,31 @@
     return;
   }
 
+  var webVersion = null;
+
+  function hasUnknownWidget(data) {
+    var pages = (data && data.pages) || [];
+    for (var i = 0; i < pages.length; i++) {
+      var widgets = pages[i].widgets || [];
+      for (var j = 0; j < widgets.length; j++) {
+        if (widgets[j].type && !PC.widgets.has(widgets[j].type)) { return true; }
+      }
+    }
+    return false;
+  }
+
+  /** Sayfayı yeniler; döngüye girmesin diye 2 dakikada en fazla bir kez. Yenilemediyse false. */
+  function reloadForUpdate(reason) {
+    var key = 'deckos.reloadedAt';
+    var last = 0;
+    try { last = parseInt(window.sessionStorage.getItem(key), 10) || 0; } catch (e) { /* gizli mod */ }
+    if (util.now() - last < 120000) { return false; }
+    try { window.sessionStorage.setItem(key, String(util.now())); } catch (e2) { /* gizli mod */ }
+    util.report('info', 'Sayfa yenileniyor: ' + reason);
+    window.location.reload();
+    return true;
+  }
+
   var store = new PC.Store();
   var conn = new PC.Connection(url);
   var layout = new PC.Layout(
@@ -127,6 +152,8 @@
         store.setValues(msg.data);
         break;
       case 'layout':
+        // Düzende bu sayfanın tanımadığı bir widget var: sunucu güncellenmiş, sayfa eski. Yenile.
+        if (hasUnknownWidget(msg.data) && reloadForUpdate('yeni widget tipi')) { return; }
         // Yeniden bağlanınca saklı düzen tekrar gelir; değişmediyse ekranı baştan çizme.
         var json = JSON.stringify(msg.data);
         if (json !== lastLayoutJson) {
@@ -159,6 +186,14 @@
   });
 
   conn.on('hello', function (msg) {
+    // Web dosyaları değiştiyse (güncelleme) yeniden bağlanınca sayfayı yenile: tablet günlerce açık kalır.
+    if (msg.web) {
+      if (webVersion === null) {
+        webVersion = msg.web;
+      } else if (msg.web !== webVersion && reloadForUpdate('web dosyaları güncellendi')) {
+        return;
+      }
+    }
     if (!msg.server) { return; }
     store.server = msg.server;
     setStatus('open', 'Bağlı · ' + msg.server.machine);
