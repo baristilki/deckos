@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NAudio.CoreAudioApi;
@@ -7,13 +8,15 @@ using DeckOS.Core.Messaging;
 namespace DeckOS.Audio;
 
 /// <summary>"audio" topic'i. Volume 0–100.</summary>
+/// <param name="MutedApps">Ses karıştırıcıda sesi kapalı programlar (küçük harf işlem adı, ör. "chrome").</param>
 public sealed record AudioSnapshot(
     int Volume,
     bool Muted,
     string? Output,
     bool MicAvailable,
     bool MicMuted,
-    string? Input);
+    string? Input,
+    string[] MutedApps);
 
 /// <summary>
 /// Varsayılan hoparlör ve mikrofonu izler; Windows'ta (klavye, ses karışımı) yapılan değişiklikler de
@@ -87,6 +90,105 @@ public sealed class AudioService : BackgroundService, IMMNotificationClient
     });
 
     public void SetMuted(bool? muted) => WithOutput(d => d.AudioEndpointVolume.Mute = muted ?? !d.AudioEndpointVolume.Mute);
+
+    /// <summary>
+    /// Tek bir programın sesi (Windows ses karıştırıcısındaki satırı): ör. yalnız videoyu çalan Chrome susar,
+    /// oyun ve Discord duyulmaya devam eder. Programın tüm ses oturumlarına (Chrome'da birkaç tane olur) ve
+    /// tüm çıkış cihazlarına uygulanır: SteelSeries Sonar gibi sürücüler programları farklı sanal cihazlara dağıtır.
+    /// </summary>
+    /// <param name="app">İşlem adı, küçük harf, .exe'siz (ör. "chrome", "spotify").</param>
+    /// <param name="muted">null = tersine çevir.</param>
+    /// <returns>Yeni durum; programın açık ses oturumu yoksa null.</returns>
+    public bool? SetAppMuted(string app, bool? muted)
+    {
+        lock (_lock)
+        {
+            var sessions = AppSessions().Where(s => s.Process == app).ToList();
+            if (sessions.Count == 0)
+            {
+                return null;
+            }
+
+            var target = muted ?? !sessions.All(s => s.Session.SimpleAudioVolume.Mute);
+            foreach (var (session, _) in sessions)
+            {
+                session.SimpleAudioVolume.Mute = target;
+            }
+
+            ScheduleBroadcast();
+            return target;
+        }
+    }
+
+    /// <summary>Tüm etkin çıkış cihazlarındaki program ses oturumları (sistem sesleri hariç).</summary>
+    private List<(AudioSessionControl Session, string Process)> AppSessions()
+    {
+        var list = new List<(AudioSessionControl, string)>();
+        if (_enumerator is null)
+        {
+            return list;
+        }
+
+        var names = new Dictionary<uint, string?>();
+        foreach (var device in _enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+        {
+            using (device)
+            {
+                var manager = device.AudioSessionManager;
+                manager.RefreshSessions();
+                var sessions = manager.Sessions;
+                for (var i = 0; i < sessions.Count; i++)
+                {
+                    var session = sessions[i];
+                    var pid = session.GetProcessID;
+                    if (pid == 0 || session.IsSystemSoundsSession)
+                    {
+                        continue;
+                    }
+
+                    if (!names.TryGetValue(pid, out var name))
+                    {
+                        try
+                        {
+                            using var process = Process.GetProcessById((int)pid);
+                            name = process.ProcessName.ToLowerInvariant();
+                        }
+                        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+                        {
+                            name = null;
+                        }
+
+                        names[pid] = name;
+                    }
+
+                    if (name is not null)
+                    {
+                        list.Add((session, name));
+                    }
+                }
+            }
+        }
+
+        return list;
+    }
+
+    private string[] MutedApps()
+    {
+        try
+        {
+            // Bir programın birden çok oturumu varsa hepsi sessizse "kapalı" say.
+            return AppSessions()
+                .GroupBy(s => s.Process)
+                .Where(g => g.All(s => s.Session.SimpleAudioVolume.Mute))
+                .Select(g => g.Key)
+                .ToArray();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Program sesleri okunamadı");
+            return [];
+        }
+    }
 
     /// <param name="muted">null = tersine çevir.</param>
     /// <returns>Yeni durum; mikrofon yoksa null.</returns>
@@ -208,7 +310,8 @@ public sealed class AudioService : BackgroundService, IMMNotificationClient
                     Output: _output?.FriendlyName,
                     MicAvailable: _inputs.Count > 0,
                     MicMuted: _inputs.Count > 0 && _inputs.All(d => d.AudioEndpointVolume.Mute),
-                    Input: _inputs.Count > 0 ? _inputs[0].FriendlyName : null);
+                    Input: _inputs.Count > 0 ? _inputs[0].FriendlyName : null,
+                    MutedApps: MutedApps());
             }
             catch (Exception ex)
             {

@@ -1055,6 +1055,88 @@ body {
   display: none;
 }
 
+/* Buton içeriğinin hizası (props.align / props.valign). Üç sınıf: temaların .theme-x .w-button kuralını geçer. */
+.w-card.w-button.w-ha-left {
+  -webkit-box-align: start;
+  -webkit-align-items: flex-start;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.w-card.w-button.w-ha-center {
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  text-align: center;
+}
+
+.w-card.w-button.w-ha-right {
+  -webkit-box-align: end;
+  -webkit-align-items: flex-end;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.w-card.w-button.w-va-top {
+  -webkit-box-pack: start;
+  -webkit-justify-content: flex-start;
+  justify-content: flex-start;
+}
+
+.w-card.w-button.w-va-middle {
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+
+.w-card.w-button.w-va-bottom {
+  -webkit-box-pack: end;
+  -webkit-justify-content: flex-end;
+  justify-content: flex-end;
+}
+
+.w-ha-left .w-icon .ui-svg,
+.w-ha-left .w-icon-img {
+  margin-left: 0;
+}
+
+.w-ha-right .w-icon .ui-svg,
+.w-ha-right .w-icon-img {
+  margin-right: 0;
+}
+
+.w-icon-txt {
+  display: inline-block;
+}
+
+/* Yazı ikondan bağımsız (props.labelAlign / labelValign ya da ikon konumu ayarlıysa):
+   kartın kendi köşesine yerleşir; ikon kalan alanda durur. Dört sınıf: temaların etiket kurallarını geçer. */
+.w-card.w-button .w-label.w-label-abs {
+  position: absolute;
+  right: 0.9em;
+  left: 0.9em;
+  margin: 0;
+  text-align: center;
+}
+
+.w-card.w-button .w-label.w-lh-left { text-align: left; }
+.w-card.w-button .w-label.w-lh-right { text-align: right; }
+.theme-pulse .w-card.w-button .w-label.w-lh-auto { text-align: left; }
+
+.w-card.w-button .w-label.w-lv-top { top: 0.7em; }
+.w-card.w-button .w-label.w-lv-bottom { bottom: 0.7em; }
+
+.w-card.w-button .w-label.w-lv-middle {
+  top: 50%;
+  -webkit-transform: translateY(-50%);
+  transform: translateY(-50%);
+}
+
+/* İkon yazının üstüne binmesin: yazının durduğu kenarda yer ayır. */
+.w-card.w-button.w-lab-bottom { padding-bottom: 2.5em; }
+.w-card.w-button.w-lab-top { padding-top: 2.5em; }
+.w-h2 .w-card.w-button.w-lab-bottom { padding-bottom: 2.8em; }
+
 /* ------------------------------------------------------------------ medya */
 
 .w-frame .w-media {
@@ -2550,6 +2632,19 @@ body {
   font-size: 34px;
   font-weight: 200;
   text-align: center;
+}
+
+/* Afiş yerine oyunun ikonu: kutunun üst-ortasında, adın üstünde. */
+.w-game-icon {
+  position: absolute;
+  top: 14%;
+  right: 18%;
+  bottom: 34%;
+  left: 18%;
+  background-position: center;
+  background-repeat: no-repeat;
+  -webkit-background-size: contain;
+  background-size: contain;
 }
 
 .w-game.no-cover .w-game-art {

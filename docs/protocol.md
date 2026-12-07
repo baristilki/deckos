@@ -78,6 +78,8 @@ Değeri `null` olan alanlar gönderilmez (ör. `ok:true` olan `result` mesajınd
 | `audio.stepVolume` | `{"delta":-5}` |
 | `audio.toggleMute` `audio.toggleMic` | — |
 | `audio.setMute` `audio.setMic` | `{"muted":true}` |
+| `audio.toggleAppMute` | `{"app":"chrome"}` — yalnız o programın sesi (işlem adı; medya durumundaki `audioApp`) |
+| `audio.setAppMute` | `{"app":"chrome","muted":true}` |
 | `discord.toggleMute` `discord.toggleDeafen` | — |
 | `discord.reset` | `{"muted":false,"deafened":false}` (takip edilen durumu eşitler, tuş göndermez) |
 | `shortcut.run` | `{"id":"steam"}` — yalnız settings.json'da tanımlı kısayollar |

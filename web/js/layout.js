@@ -37,6 +37,7 @@ PC.Layout = (function () {
     util.storageSet(THEME_KEY, layout.theme || "");
     this.grid = layout.grid || { cols: 6, rows: 4 };
     this.autoRotate = layout.autoRotate !== false;
+    if (PC.keepAwake) { PC.keepAwake.set(layout.keepAwake !== false); }
     this.rotated = null;
 
     var pages = layout.pages || [];

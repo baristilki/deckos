@@ -806,7 +806,8 @@ PC.widgets = (function () {
       }
     } else {
       node.removeAttribute('data-icon');
-      util.setText(node, name || '●');
+      node.innerHTML = '';
+      util.setText(el('span', 'w-icon-txt', node), name || '●');
     }
   }
 
@@ -815,8 +816,15 @@ PC.widgets = (function () {
    *        shortcut: "id" → settings.json'daki kısayolu çalıştırır (etiket/ikon oradan gelir),
    *        state: { topic, path, equals? } → durum true ise "aktif" görünüm (ör. mikrofon kapalı),
    *        activeLabel, activeIcon, activeColor,
-   *        iconSize: "s" | "m" | "l" | "xl" (varsayılan m), showLabel: false → yalnız ikon
+   *        iconSize: "s" | "m" | "l" | "xl" (varsayılan m), showLabel: false → yalnız ikon,
+   *        iconScale: ikonu ince ayar büyüt/küçült (1 = normal, 0.5…2), labelScale: yazıyı ayrıca büyüt/küçült,
+   *        align / valign: ikonun yeri ("left" | "center" | "right", "top" | "middle" | "bottom"),
+   *        labelAlign / labelValign: yazının yeri (aynı değerler). Biri verilince yazı ikondan bağımsız konumlanır.
    */
+  function pickOf(value, allowed) {
+    return util.indexOf(allowed, value) >= 0 ? value : null;
+  }
+
   register('button', function (ctx) {
     var props = ctx.props;
     var store = ctx.store;
@@ -824,9 +832,23 @@ PC.widgets = (function () {
     var activeColor = props.activeColor || color;
     var action = props.action || (props.shortcut ? 'shortcut.run' : null);
     var args = props.shortcut ? { id: props.shortcut } : (props.args || {});
-    var root = card(ctx, 'w-button w-icon-' + (props.iconSize || 'm') + (props.showLabel === false ? ' no-label' : ''));
+    var hAlign = pickOf(props.align, ['left', 'center', 'right']);
+    var vAlign = pickOf(props.valign, ['top', 'middle', 'bottom']);
+    var labelH = pickOf(props.labelAlign, ['left', 'center', 'right']);
+    var labelV = pickOf(props.labelValign, ['top', 'middle', 'bottom']);
+    // Bir konum ayarlandıysa yazı ikondan ayrılır: kendi köşesinde durur, ikon kalan alanda yerleşir.
+    // Böylece ikonu taşımak yazıyı, yazıyı taşımak ikonu oynatmaz.
+    var labelFree = props.showLabel !== false && !!(hAlign || vAlign || labelH || labelV);
+    var root = card(ctx, 'w-button w-icon-' + (props.iconSize || 'm') + (props.showLabel === false ? ' no-label' : '')
+      + (hAlign ? ' w-ha-' + hAlign : '') + (vAlign ? ' w-va-' + vAlign : '')
+      + (labelFree ? ' w-lab-' + (labelV || 'bottom') : ''));
+    var scale = typeof props.iconScale === 'number' && props.iconScale > 0 ? Math.max(0.4, Math.min(2.5, props.iconScale)) : 1;
     var icon = el('div', 'w-icon', root);
-    var label = el('div', 'w-label', root);
+    var label = el('div', 'w-label' + (labelFree ? ' w-label-abs w-lh-' + (labelH || 'auto') + ' w-lv-' + (labelV || 'bottom') : ''), root);
+    // Yazı boyutu ayrı ayarlanır (props.labelScale): metin içteki span'de, temanın boyutuna göre ölçeklenir.
+    var labelText = el('span', 'w-label-txt', label);
+    var labelScale = typeof props.labelScale === 'number' && props.labelScale > 0 ? Math.max(0.4, Math.min(2.5, props.labelScale)) : 1;
+    if (labelScale !== 1) { labelText.style.fontSize = labelScale + 'em'; }
     var flashTimer = null;
     var busy = false;
     var active = false;
@@ -842,7 +864,9 @@ PC.widgets = (function () {
       var baseLabel = props.label || fallback.label || props.shortcut || props.action || 'Buton';
       var baseIcon = props.icon || fallback.icon;
       setIcon(icon, active && props.activeIcon ? props.activeIcon : baseIcon);
-      util.setText(label, active && props.activeLabel ? props.activeLabel : baseLabel);
+      // İnce boyut ayarı: ikonun içindeki öğe (SVG, resim, yazı) 1em'e göre ölçeklenir.
+      if (icon.firstChild && icon.firstChild.style) { icon.firstChild.style.fontSize = scale === 1 ? '' : scale + 'em'; }
+      util.setText(labelText, active && props.activeLabel ? props.activeLabel : baseLabel);
       icon.style.color = active ? activeColor : color;
       root.style.backgroundColor = active ? hexToRgba(activeColor, 0.2) : '';
       root.style.borderColor = hexToRgba(active ? activeColor : color, active ? 0.5 : 0.22);

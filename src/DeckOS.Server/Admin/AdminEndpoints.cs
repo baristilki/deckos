@@ -230,6 +230,20 @@ public static partial class AdminEndpoints
             });
         });
 
+        // Buton → "Program aç": kurulu programlar, ikonları ve Windows'un dosya seçme penceresi.
+        admin.MapGet("/apps", () =>Results.Json(AppPicker.InstalledApps(), DeckOS.Core.Messaging.ProtocolJson.Options));
+        admin.MapGet("/apps/icon", (string path, HttpContext context) =>
+        {
+            if (AppPicker.Icon(path) is not { } png)
+            {
+                return Results.NotFound();
+            }
+
+            context.Response.Headers.CacheControl = "private, max-age=3600";
+            return Results.Bytes(png, "image/png");
+        });
+        admin.MapPost("/pick-file", async () => Results.Json(new { path = await AppPicker.PickFileAsync() }));
+
         admin.MapDelete("/devices/{id}", (string id, DeviceRegistry devices) =>
             devices.Remove(id) ? Results.Json(new { ok = true }) : Results.NotFound());
 

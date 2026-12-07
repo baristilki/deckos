@@ -3,6 +3,36 @@ namespace DeckOS.Media;
 /// <summary>GSMTC uygulama kimliğini (AppUserModelId / exe adı) okunur ada çevirir.</summary>
 public static class AppNames
 {
+    /// <summary>
+    /// Medya oturumunun ses karıştırıcıdaki işlem adı tahmini (küçük harf, .exe'siz): "chrome", "spotify"...
+    /// Yalnız o programın sesini kapatmak için kullanılır.
+    /// </summary>
+    public static string? ProcessName(string? appId)
+    {
+        if (string.IsNullOrWhiteSpace(appId))
+        {
+            return null;
+        }
+
+        var id = appId.ToLowerInvariant();
+        if (id.Contains("spotify")) return "spotify";
+        if (id.Contains("msedge")) return "msedge";
+        if (id.Contains("chrome")) return "chrome";
+        if (id.Contains("firefox") || id == "308046b0af4a39cb") return "firefox";
+        if (id.Contains("opera")) return "opera";
+        if (id.Contains("brave")) return "brave";
+        if (id.Contains("vlc")) return "vlc";
+        if (id.Contains("zunemusic") || id.Contains("media.player")) return "microsoft.media.player";
+
+        var name = id;
+        var bang = name.IndexOf('!');
+        if (bang > 0) name = name[..bang];
+        var slash = name.LastIndexOfAny(['\\', '/']);
+        if (slash >= 0) name = name[(slash + 1)..];
+        if (name.EndsWith(".exe", StringComparison.Ordinal)) name = name[..^4];
+        return name.Length > 0 ? name : null;
+    }
+
     public static string? Friendly(string? appId)
     {
         if (string.IsNullOrWhiteSpace(appId))

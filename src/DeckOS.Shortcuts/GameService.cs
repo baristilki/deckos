@@ -25,6 +25,9 @@ public sealed class GameOptions
 
     /// <summary>Elle eklenen oyunlar/programlar.</summary>
     public List<CustomGame> Custom { get; set; } = [];
+
+    /// <summary>Oyun kimliği → ayar ekranından yüklenen afiş ("/icons/..."). Bulunan afişin yerine geçer.</summary>
+    public Dictionary<string, string> Images { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <param name="Image">Afiş: ayar ekranından yüklenen resim ("/icons/..."), isteğe bağlı.</param>
@@ -41,7 +44,8 @@ public sealed class CustomGame
 
 /// <summary>"games" topic'inin öğesi. Hedef yollar istemciye gönderilmez; yalnız kimlik.</summary>
 /// <param name="Cover">Afiş adresi (sunucuya göre) ya da null.</param>
-public sealed record GameInfo(string Id, string Name, string Source, string? Cover);
+/// <param name="Icon">Afiş yoksa kutunun ortasında gösterilecek oyun ikonu (PNG) ya da null.</param>
+public sealed record GameInfo(string Id, string Name, string Source, string? Cover, string? Icon = null);
 
 /// <summary>
 /// Kurulu oyunları bulur ve tek dokunuşla başlatır.
@@ -65,17 +69,18 @@ public sealed partial class GameService(
     // Oyun olmayan Steam kayıtları.
     private static readonly HashSet<string> SteamTools = new(StringComparer.Ordinal) { "228980", "250820", "1070560", "1391110", "1493710", "1628350" };
 
-    private static readonly (string Folder, string Product, string Name)[] RiotProducts =
+    // Meta: Riot Client'ın ProgramData\Riot Games\Metadata\<meta>.live klasörü (oyunun ikonu orada).
+    private static readonly (string Folder, string Product, string Name, string Meta)[] RiotProducts =
     [
-        ("League of Legends", "league_of_legends", "League of Legends"),
-        ("VALORANT", "valorant", "VALORANT"),
-        ("Teamfight Tactics", "league_of_legends", "Teamfight Tactics"),
+        ("League of Legends", "league_of_legends", "League of Legends", "league_of_legends"),
+        ("VALORANT", "valorant", "VALORANT", "valorant"),
+        ("Teamfight Tactics", "league_of_legends", "Teamfight Tactics", "teamfighttactics"),
     ];
 
     private volatile Dictionary<string, Entry> _games = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _rescan = new(0, 1);
 
-    private sealed record Entry(GameInfo Info, string Target, string? Args, string? CoverPath);
+    private sealed record Entry(GameInfo Info, string Target, string? Args, string? CoverPath, string? IconPath = null);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -119,6 +124,7 @@ public sealed partial class GameService(
 
     public string? CoverPath(string id) => _games.TryGetValue(id, out var game) ? game.CoverPath : null;
 
+    public string? IconPath(string id) => _games.TryGetValue(id, out var game) ? game.IconPath : null;
     private void Scan()
     {
         var options = settings.Get<GameOptions>("games");
@@ -146,6 +152,15 @@ public sealed partial class GameService(
                 Environment.ExpandEnvironmentVariables(custom.Target), custom.Args, null));
         }
 
+        // Kullanıcının seçtiği afiş, bulunanın yerine geçer.
+        for (var i = 0; i < found.Count; i++)
+        {
+            if (options.Images.TryGetValue(found[i].Info.Id, out var own) && own.StartsWith("/icons/", StringComparison.Ordinal))
+            {
+                found[i] = found[i] with { Info = found[i].Info with { Cover = own } };
+            }
+        }
+
         var visible = found
             .Where(e => !options.Hidden.Any(h => h.Length > 0
                 && (e.Info.Id.Equals(h, StringComparison.OrdinalIgnoreCase) || e.Info.Name.Contains(h, StringComparison.OrdinalIgnoreCase))))
@@ -153,9 +168,10 @@ public sealed partial class GameService(
             .ToList();
 
         var changed = visible.Count != _games.Count || visible.Any(e => !_games.ContainsKey(e.Info.Id));
+        var imagesChanged = visible.Any(e => _games.TryGetValue(e.Info.Id, out var old) && old.Info != e.Info);
         _games = visible.ToDictionary(e => e.Info.Id, StringComparer.OrdinalIgnoreCase);
         bus.PublishState(Topic, visible.Select(e => e.Info).ToArray());
-        if (changed)
+        if (changed || imagesChanged)
         {
             logger.LogInformation("Oyunlar: {Count} ({Names})", visible.Count, string.Join(", ", visible.Select(e => e.Info.Name)));
         }
@@ -258,12 +274,21 @@ public sealed partial class GameService(
                 continue;
             }
 
-            foreach (var (folder, product, name) in RiotProducts)
+            var metadata = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Riot Games", "Metadata");
+            foreach (var (folder, product, name, meta) in RiotProducts)
             {
                 if (Directory.Exists(Path.Combine(root, folder)))
                 {
-                    yield return new Entry(new GameInfo("riot-" + folder.ToLowerInvariant().Replace(' ', '-'), name, "riot", null),
-                        client, $"--launch-product={product} --launch-patchline=live", null);
+                    var id = "riot-" + folder.ToLowerInvariant().Replace(' ', '-');
+                    string? ico = Path.Combine(metadata, meta + ".live", meta + ".live.ico");
+                    if (!File.Exists(ico))
+                    {
+                        ico = null;
+                    }
+
+                    yield return new Entry(
+                        new GameInfo(id, name, "riot", null, ico is null ? null : $"/api/games/icon/{id}?v={File.GetLastWriteTimeUtc(ico).Ticks % 1000000}"),
+                        client, $"--launch-product={product} --launch-patchline=live", null, ico);
                 }
             }
 
@@ -322,6 +347,16 @@ public static class GameEndpoints
 
             context.Response.Headers.CacheControl = "public, max-age=604800";
             return Results.File(path, "image/jpeg");
+        });
+        app.MapGet("/api/games/icon/{id}", (string id, GameService games, HttpContext context) =>
+        {
+            if (games.IconPath(id) is not { } path || IcoPng.FromFile(path) is not { } png)
+            {
+                return Results.NotFound();
+            }
+
+            context.Response.Headers.CacheControl = "public, max-age=604800";
+            return Results.Bytes(png, "image/png");
         });
         return app;
     }

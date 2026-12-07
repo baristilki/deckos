@@ -39,11 +39,11 @@ public sealed partial class ProcessIcons(ProcessMonitor monitor, ILogger<Process
         }
     }
 
-    private static byte[]? ExeIcon(string path)
+    internal static byte[]? ExeIcon(string path, int index = 0)
     {
         var handles = new IntPtr[1];
         var ids = new int[1];
-        var count = PrivateExtractIconsW(path, 0, Size, Size, handles, ids, 1, 0);
+        var count = PrivateExtractIconsW(path, index, Size, Size, handles, ids, 1, 0);
         if (count > 0 && count != uint.MaxValue && handles[0] != IntPtr.Zero)
         {
             try

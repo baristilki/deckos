@@ -6,6 +6,7 @@ namespace DeckOS.Audio;
 /// <summary>
 /// audio.setVolume {value} | audio.stepVolume {delta} | audio.toggleMute | audio.setMute {muted}
 /// audio.toggleMic | audio.setMic {muted}
+/// audio.toggleAppMute {app} | audio.setAppMute {app, muted} — tek programın sesi (app: işlem adı, ör. "chrome")
 /// </summary>
 public sealed class AudioCommandHandler(AudioService audio) : ICommandHandler
 {
@@ -32,7 +33,11 @@ public sealed class AudioCommandHandler(AudioService audio) : ICommandHandler
                 return Mic(audio.SetMicMuted(null));
             case "audio.setMic" when TryBool(args, "muted", out var micMuted):
                 return Mic(audio.SetMicMuted(micMuted));
-            case "audio.setVolume" or "audio.stepVolume" or "audio.setMute" or "audio.setMic":
+            case "audio.toggleAppMute" when TryString(args, "app", out var app):
+                return AppMute(audio.SetAppMuted(app, null));
+            case "audio.setAppMute" when TryString(args, "app", out var app2) && TryBool(args, "muted", out var appMuted):
+                return AppMute(audio.SetAppMuted(app2, appMuted));
+            case "audio.setVolume" or "audio.stepVolume" or "audio.setMute" or "audio.setMic" or "audio.toggleAppMute" or "audio.setAppMute":
                 return ValueTask.FromResult(CommandResult.Fail("bad_args", "Eksik veya hatalı parametre."));
             default:
                 return ValueTask.FromResult(CommandResult.Fail("unknown_action", $"Bilinmeyen komut: {request.Action}"));
@@ -44,6 +49,30 @@ public sealed class AudioCommandHandler(AudioService audio) : ICommandHandler
     private static ValueTask<CommandResult> Mic(bool? muted) => ValueTask.FromResult(muted is null
         ? CommandResult.Fail("no_mic", "Mikrofon bulunamadı.")
         : CommandResult.Success(new { micMuted = muted }));
+
+    private static ValueTask<CommandResult> AppMute(bool? muted) => ValueTask.FromResult(muted is null
+        ? CommandResult.Fail("no_session", "Bu program şu an ses çalmıyor.")
+        : CommandResult.Success(new { muted }));
+
+    private static bool TryString(JsonElement args, string name, out string value)
+    {
+        value = "";
+        if (args.ValueKind != JsonValueKind.Object
+            || !args.TryGetProperty(name, out var e)
+            || e.ValueKind != JsonValueKind.String
+            || string.IsNullOrWhiteSpace(e.GetString()))
+        {
+            return false;
+        }
+
+        value = e.GetString()!.Trim().ToLowerInvariant();
+        if (value.EndsWith(".exe", StringComparison.Ordinal))
+        {
+            value = value[..^4];
+        }
+
+        return true;
+    }
 
     private static bool TryInt(JsonElement args, string name, out int value)
     {

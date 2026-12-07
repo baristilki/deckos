@@ -23,7 +23,8 @@ public sealed record MediaSnapshot(
     double? Position,
     double? Duration,
     long PositionAt,
-    string? Cover);
+    string? Cover,
+    string? AudioApp = null);
 
 /// <summary>
 /// Windows'un o an "aktif" medya oturumunu (Spotify, Chrome'da YouTube...) izler ve yayınlar.
@@ -35,6 +36,7 @@ public sealed class MediaService(IEventBus bus, ILogger<MediaService> logger) : 
 
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
     private readonly Lock _coverLock = new();
+    private readonly YouTubeArt _youtube = new(logger);
     private GsmtcManager? _manager;
     private GsmtcSession? _session;
     private Timer? _debounce;
@@ -150,7 +152,7 @@ public sealed class MediaService(IEventBus bus, ILogger<MediaService> logger) : 
             var timeline = session.GetTimelineProperties();
             var controls = playback.Controls;
 
-            await UpdateCoverAsync(props);
+            await UpdateCoverAsync(props, session.SourceAppUserModelId);
 
             var duration = (timeline.EndTime - timeline.StartTime).TotalSeconds;
             var hasTimeline = duration > 0.5;
@@ -174,7 +176,8 @@ public sealed class MediaService(IEventBus bus, ILogger<MediaService> logger) : 
                 Position: hasTimeline ? Math.Round((timeline.Position - timeline.StartTime).TotalSeconds, 1) : null,
                 Duration: hasTimeline ? Math.Round(duration, 1) : null,
                 PositionAt: timeline.LastUpdatedTime.ToUnixTimeMilliseconds(),
-                Cover: _coverVersion is null ? null : "/api/media/cover?v=" + _coverVersion));
+                Cover: _coverVersion is null ? null : "/api/media/cover?v=" + _coverVersion,
+                AudioApp: AppNames.ProcessName(session.SourceAppUserModelId)));
         }
         catch (Exception ex)
         {
@@ -187,8 +190,16 @@ public sealed class MediaService(IEventBus bus, ILogger<MediaService> logger) : 
         }
     }
 
-    private async Task UpdateCoverAsync(GlobalSystemMediaTransportControlsSessionMediaProperties? props)
+    private async Task UpdateCoverAsync(GlobalSystemMediaTransportControlsSessionMediaProperties? props, string? appId)
     {
+        // Tarayıcıdaki YouTube: Windows'un verdiği küçük kapak yerine videonun büyük kapağı (bulunduysa).
+        if (YouTubeArt.IsBrowser(appId) && !string.IsNullOrWhiteSpace(props?.Title)
+            && _youtube.Get(props.Title.Trim(), RequestRefresh) is { } hd)
+        {
+            SetCover(hd, "image/jpeg");
+            return;
+        }
+
         if (props?.Thumbnail is null)
         {
             SetCover(null, null);

@@ -53,7 +53,13 @@
             // Afişi olmayan oyun: renkli zemin üstünde adı.
             util.toggleClass(tile, 'no-cover', true);
             art.style.backgroundColor = HUES[index % HUES.length];
-            el('div', 'w-game-initial', art, game.name.charAt(0).toUpperCase());
+            if (game.icon) {
+              // Oyunun kendi ikonu (ör. Riot oyunları): ortada, adın üstünde.
+              var icon = el('div', 'w-game-icon', art);
+              icon.style.backgroundImage = 'url("' + conn.httpBase() + game.icon + '")';
+            } else {
+              el('div', 'w-game-initial', art, game.name.charAt(0).toUpperCase());
+            }
           }
           el('div', 'w-game-name', tile, game.name);
           util.onTap(tile, function () { launch(game, tile); });
@@ -69,7 +75,7 @@
         if (!props.source || data[i].source === props.source) { games.push(data[i]); }
       }
       var k = '';
-      for (var j = 0; j < games.length; j++) { k += games[j].id + '|' + (games[j].cover || '') + ';'; }
+      for (var j = 0; j < games.length; j++) { k += games[j].id + '|' + (games[j].cover || '') + '|' + (games[j].icon || '') + ';'; }
       util.setText(sub, games.length ? games.length + ' oyun' : '');
       util.setText(empty, games.length ? '' : 'Kurulu oyun bulunamadı');
       if (k !== key) {

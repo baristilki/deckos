@@ -191,6 +191,7 @@
       progress.style.visibility = active && data.duration ? 'visible' : 'hidden';
 
       updatePosition();
+      renderVolume();
       if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
       if (playing) { tickTimer = setInterval(updatePosition, 500); }
     }
@@ -247,10 +248,34 @@
       h.setIcon(volIcon, muted || v === 0 ? 'volume-off' : 'volume');
     }
 
+    /**
+     * Ses ikonu varsayılan olarak yalnız medyayı çalan programın sesini (ör. YouTube açık Chrome) kapatır;
+     * oyun, Discord vb. duyulmaya devam eder. props.muteAll === true ise eskisi gibi bilgisayarın tüm sesi.
+     */
+    function mediaApp() {
+      return props.muteAll !== true && media && media.active && media.audioApp ? media.audioApp : null;
+    }
+
+    var appMuteGuess = null;   // dokununca hemen göster; sunucudan gerçek durum gelince silinir
+    function appMuted() {
+      var app = mediaApp();
+      if (!app) { return false; }
+      if (appMuteGuess && appMuteGuess.app === app && util.now() < appMuteGuess.until) { return appMuteGuess.muted; }
+      var list = audioState && audioState.mutedApps;
+      if (!list) { return false; }
+      for (var i = 0; i < list.length; i++) { if (list[i] === app) { return true; } }
+      return false;
+    }
+
+    function renderVolume() {
+      if (!audioState || dragging || util.now() < holdUntil) { return; }
+      showVolume(audioState.volume, audioState.muted || appMuted());
+    }
+
     function applyAudio(data) {
       audioState = data;
-      if (!data || dragging || util.now() < holdUntil) { return; }
-      showVolume(data.volume, data.muted);
+      appMuteGuess = null;
+      renderVolume();
     }
 
     /** Sürüklerken en fazla 100 ms'de bir gönder; son değer her zaman gider. */
@@ -314,7 +339,20 @@
       util.on(document, 'mouseup', onMouseUp);
     });
 
-    util.onTap(volIcon, function () { command('audio.toggleMute'); });
+    util.onTap(volIcon, function () {
+      var app = mediaApp();
+      // Bilgisayarın sesi kapalıysa önce onu aç; yoksa kullanıcı ikona bastığı hâlde hiçbir şey duymaz.
+      if (!app || (audioState && audioState.muted)) { command('audio.toggleMute'); return; }
+      appMuteGuess = { app: app, muted: !appMuted(), until: util.now() + 1500 };
+      renderVolume();
+      conn.command('audio.toggleAppMute', { app: app }, function (result) {
+        // Program o an ses çalmıyorsa (oturumu yok) tüm sese dön.
+        if (!result.ok && result.error && result.error.code === 'no_session') {
+          appMuteGuess = null;
+          command('audio.toggleMute');
+        }
+      });
+    });
 
     // -------- boyut: kapak kare kalsın; dar/uzun kartta kapak üste geçer
 

@@ -15,8 +15,8 @@
   <header class="ad-top">
     <div class="ad-brand"><img class="ad-logo" src="../brand/deckos.svg" alt="">Deck<span class="ad-brand-os">OS</span></div>
     <nav class="ad-nav" id="nav">
-      <button data-view="designer" class="is-active">Tasarımcı</button>
-      <button data-view="settings">Ayarlar</button>
+      <button data-view="designer" class="is-active">Tasarımcı<span class="ad-nav-dot is-dirty" hidden></span></button>
+      <button data-view="settings">Ayarlar<span class="ad-nav-dot is-dirty" hidden></span></button>
       <button data-view="devices">Cihazlar</button>
       <button data-view="connect">Bağlan</button>
       <button data-view="updates">Güncellemeler<span id="nav-update-dot" class="ad-nav-dot" hidden></span></button>
@@ -36,26 +36,32 @@
         <ul id="page-list" class="ad-pages"></ul>
         <button id="page-add" class="ad-btn ad-btn-ghost ad-wide">+ Sayfa ekle</button>
       </section>
-      <section class="ad-box">
-        <h3>Widget ekle</h3>
+      <div class="ad-side-tabs" id="side-tabs">
+        <button data-tab="palette" class="is-active">Widget ekle</button>
+        <button data-tab="panel">Panel ayarları</button>
+      </div>
+      <section class="ad-box ad-side-pane is-active" data-pane="palette">
+        <p class="ad-help ad-side-lead">Tıkla: seçili sayfada ilk boş yere eklenir.</p>
         <div id="palette" class="ad-palette"></div>
       </section>
-      <section class="ad-box">
-        <h3>Izgara</h3>
+      <section class="ad-box ad-side-pane" data-pane="panel">
+        <div class="ad-label">Tema</div>
+        <div class="ad-theme-pick" id="theme-seg">
+          <button data-theme="classic"><i class="ad-theme-dot is-classic"></i>Klasik</button>
+          <button data-theme="fable"><i class="ad-theme-dot is-fable"></i>Fable</button>
+          <button data-theme="pulse"><i class="ad-theme-dot is-pulse"></i>Pulse</button>
+        </div>
+        <div class="ad-label" style="margin-top:18px">Izgara</div>
         <div class="ad-row">
           <label>Sütun <input id="grid-cols" type="number" min="1" max="12"></label>
           <label>Satır <input id="grid-rows" type="number" min="1" max="12"></label>
         </div>
-        <label class="ad-check"><input id="auto-rotate" type="checkbox"> Dikey ekranda döndür</label>
-      </section>
-      <section class="ad-box">
-        <h3>Görünüm</h3>
-        <div class="ad-seg" id="theme-seg">
-          <button data-theme="classic">Klasik</button>
-          <button data-theme="fable">Fable</button>
-          <button data-theme="pulse">Pulse</button>
-        </div>
-        <small class="ad-help">Tablet ve telefondaki panelin teması. Kaydedince uygulanır.</small>
+        <small class="ad-help">Ekranın kaç kutuya bölüneceği. Widget'lar bu kutulara oturur.</small>
+        <div class="ad-label" style="margin-top:18px">Tablet ve telefon</div>
+        <label class="ad-check ad-check-help"><input id="auto-rotate" type="checkbox">
+          <span>Dikey ekranda döndür<small class="ad-help">Cihaz dik tutulunca panel yan çevrilir, düzen bozulmaz.</small></span></label>
+        <label class="ad-check ad-check-help"><input id="keep-awake" type="checkbox">
+          <span>Ekranı açık tut<small class="ad-help">Panel açıkken cihaz kendiliğinden kararmaz. İlk dokunuştan sonra başlar.</small></span></label>
       </section>
     </aside>
 
@@ -66,13 +72,9 @@
           <button data-ratio="2.1">Telefon</button>
           <button data-ratio="1.6">Geniş</button>
         </div>
-        <span class="ad-hint">Sürükle: taşı · Sağ alt köşe: boyutlandır · Del: sil · Ctrl+D: çoğalt</span>
-        <div class="ad-toolbar-right">
-          <span id="dirty" class="ad-dirty"></span>
-          <button id="revert" class="ad-btn ad-btn-ghost">Geri al</button>
-          <button id="save" class="ad-btn ad-btn-primary">Kaydet</button>
-        </div>
+        <span class="ad-hint">Sürükle: taşı · Sağ alt köşe: boyutlandır · Del: sil · Ctrl+D: çoğalt · Ctrl+S: kaydet</span>
       </div>
+      <div id="welcome" class="ad-welcome" hidden></div>
       <div id="stage-area" class="ad-stage-area">
         <div id="canvas" class="ad-canvas"></div>
       </div>
@@ -82,15 +84,16 @@
   </main>
 
   <!-- ============================================================ Ayarlar -->
-  <main id="view-settings" class="ad-view ad-scroll">
-    <div class="ad-page-head">
-      <h2>Ayarlar</h2>
-      <div>
-        <span id="settings-dirty" class="ad-dirty"></span>
-        <button id="settings-save" class="ad-btn ad-btn-primary">Kaydet</button>
-      </div>
+  <main id="view-settings" class="ad-view">
+    <nav class="ad-set-nav">
+      <input id="settings-search" type="search" placeholder="Ayar ara…" autocomplete="off">
+      <div id="settings-nav"></div>
+    </nav>
+    <div id="settings-scroll" class="ad-set-main">
+      <div class="ad-page-head"><h2>Ayarlar</h2></div>
+      <div id="settings-form" class="ad-settings"></div>
+      <p id="settings-none" class="ad-muted" hidden>Aramaya uyan ayar yok.</p>
     </div>
-    <div id="settings-form" class="ad-settings"></div>
   </main>
 
   <!-- ============================================================ Cihazlar -->
@@ -175,6 +178,12 @@
     <div id="upd-notes" class="ad-upd-notes"></div>
   </main>
 
+  <div id="savebar" class="ad-savebar" aria-live="polite">
+    <span class="ad-savebar-dot"></span>
+    <span id="savebar-text" class="ad-savebar-text"></span>
+    <button id="savebar-revert" class="ad-btn ad-btn-ghost">Vazgeç</button>
+    <button id="savebar-save" class="ad-btn ad-btn-primary">Kaydet</button>
+  </div>
   <div id="toast" class="ad-toast"></div>
   <input id="icon-file" type="file" accept="image/png,image/jpeg,image/gif,image/svg+xml" hidden>
 

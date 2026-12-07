@@ -113,10 +113,10 @@
   // ================================================================ sabitler
 
   const TYPES = {
-    button: { name: 'Buton', desc: 'Komut, program, kısayol', w: 1, h: 1, props: () => ({ label: 'Yeni buton', icon: 'star', color: '#4f8cff' }) },
-    sensor: { name: 'Sensör', desc: 'Yük, ısı, grafik', w: 2, h: 2, props: () => ({ label: 'CPU', sensor: { hw: ['Cpu'], type: 'Load', name: ['CPU Total'] } }) },
+    button: { icon: 'star', name: 'Buton', desc: 'Komut, program, kısayol', w: 1, h: 1, props: () => ({ label: 'Yeni buton', icon: 'star', color: '#4f8cff' }) },
+    sensor: { icon: 'activity', name: 'Sensör', desc: 'Yük, ısı, grafik', w: 2, h: 2, props: () => ({ label: 'CPU', sensor: { hw: ['Cpu'], type: 'Load', name: ['CPU Total'] } }) },
     pair: {
-      name: 'Çift değer', desc: 'İndirme / yükleme', w: 2, h: 2,
+      icon: 'download', name: 'Çift değer', desc: 'İndirme / yükleme', w: 2, h: 2,
       props: () => ({
         label: 'Ağ',
         items: [
@@ -126,17 +126,37 @@
       })
     },
     list: {
-      name: 'Liste', desc: 'Birden çok sensör', w: 2, h: 3,
+      icon: 'layers', name: 'Liste', desc: 'Birden çok sensör', w: 2, h: 3,
       props: () => ({ label: 'Liste', items: [{ label: 'CPU Isı', sensor: { hw: ['Cpu'], type: 'Temperature', name: ['CPU Package', 'Core (Tctl/Tdie)', 'Core Max'] } }] })
     },
-    clock: { name: 'Saat', desc: 'Tarih, hava durumu', w: 2, h: 2, props: () => ({}) },
-    media: { name: 'Medya', desc: 'Çalan şarkı, ses', w: 4, h: 2, props: () => ({}) },
-    fans: { name: 'Fanlar', desc: 'Fan kontrolü', w: 4, h: 4, props: () => ({}) },
-    rgb: { name: 'Işıklar', desc: 'RGB kontrolü', w: 4, h: 4, props: () => ({}) },
-    ai: { name: 'AI kota', desc: 'Claude / Codex', w: 3, h: 2, props: () => ({ provider: 'claude' }) },
-    games: { name: 'Oyunlar', desc: 'Afişli oyun başlatıcı', w: 4, h: 1, props: () => ({}) },
-    processes: { name: 'İşlemler', desc: 'Programların CPU / RAM / GPU kullanımı', w: 4, h: 4, props: () => ({}) },
-    label: { name: 'Yazı', desc: 'Başlık, not', w: 2, h: 1, props: () => ({ text: 'Başlık', size: 'm' }) }
+    clock: { icon: 'sun', name: 'Saat', desc: 'Tarih, hava durumu', w: 2, h: 2, props: () => ({}) },
+    media: { icon: 'music', name: 'Medya', desc: 'Çalan şarkı, ses', w: 4, h: 2, props: () => ({}) },
+    fans: { icon: 'fan', name: 'Fanlar', desc: 'Fan kontrolü', w: 4, h: 4, props: () => ({}) },
+    rgb: { icon: 'sparkle', name: 'Işıklar', desc: 'RGB kontrolü', w: 4, h: 4, props: () => ({}) },
+    ai: { icon: 'bolt', name: 'AI kota', desc: 'Claude / Codex', w: 3, h: 2, props: () => ({ provider: 'claude' }) },
+    games: { icon: 'gamepad', name: 'Oyunlar', desc: 'Afişli oyun başlatıcı', w: 4, h: 1, props: () => ({}) },
+    processes: { icon: 'cpu', name: 'İşlemler', desc: 'Programların CPU / RAM / GPU kullanımı', w: 4, h: 4, props: () => ({}) },
+    label: { icon: 'clipboard', name: 'Yazı', desc: 'Başlık, not', w: 2, h: 1, props: () => ({ text: 'Başlık', size: 'm' }) }
+  };
+
+  /** Küçük çizgi ikonları (sayfa listesi, ayar menüsü). */
+  const svgPath = (d) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const GLYPH = {
+    up: svgPath('<path d="M6 15l6-6 6 6"/>'),
+    down: svgPath('<path d="M6 9l6 6 6-6"/>'),
+    edit: svgPath('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>'),
+    trash: svgPath('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
+    check: svgPath('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    close: svgPath('<path d="M6 6l12 12M18 6L6 18"/>'),
+    minus: svgPath('<path d="M5 12h14"/>'),
+    plus: svgPath('<path d="M12 5v14M5 12h14"/>'),
+    alignLeft: svgPath('<path d="M4 4v16"/><rect x="8" y="7" width="10" height="10" rx="2"/>'),
+    alignCenter: svgPath('<path d="M12 3v3M12 18v3"/><rect x="7" y="7" width="10" height="10" rx="2"/>'),
+    alignRight: svgPath('<path d="M20 4v16"/><rect x="6" y="7" width="10" height="10" rx="2"/>'),
+    alignTop: svgPath('<path d="M4 4h16"/><rect x="7" y="8" width="10" height="10" rx="2"/>'),
+    alignMiddle: svgPath('<path d="M3 12h3M18 12h3"/><rect x="7" y="7" width="10" height="10" rx="2"/>'),
+    alignBottom: svgPath('<path d="M4 20h16"/><rect x="7" y="6" width="10" height="10" rx="2"/>'),
+    reset: svgPath('<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/>')
   };
 
   const COLORS = ['#4f8cff', '#60a5fa', '#2dd4bf', '#3ecf8e', '#a3e635', '#f5c542', '#ff8a4c', '#ff5c6c', '#f472b6', '#a78bfa', '#5865f2', '#66c0f4', '#ffffff'];
@@ -146,22 +166,27 @@
   /** Butonun "Eylem" listesi. key: listedeki kimlik; action/args: gönderilecek komut. */
   const ACTIONS = [
     { key: 'none', name: '— Eylem yok —' },
-    { key: 'shortcut', name: 'Program / kısayol çalıştır', icon: 'link', label: '' },
-    { key: 'media.playPause', name: 'Medya: Oynat / Duraklat', icon: 'play', label: 'Oynat' },
-    { key: 'media.next', name: 'Medya: Sonraki', icon: 'next', label: 'Sonraki' },
-    { key: 'media.previous', name: 'Medya: Önceki', icon: 'prev', label: 'Önceki' },
-    { key: 'audio.toggleMute', name: 'Hoparlörü aç / kapat', icon: 'volume', label: 'Hoparlör', state: { topic: 'audio', path: 'muted' }, activeIcon: 'volume-off', activeLabel: 'Ses kapalı' },
-    { key: 'audio.toggleMic', name: 'Mikrofonu aç / kapat', icon: 'mic', label: 'Mikrofon', state: { topic: 'audio', path: 'micMuted' }, activeIcon: 'mic-off', activeLabel: 'Mikrofon kapalı' },
-    { key: 'volume.up', action: 'audio.stepVolume', args: { delta: 5 }, name: 'Sesi artır (+5)', icon: 'volume', label: 'Ses +' },
-    { key: 'volume.down', action: 'audio.stepVolume', args: { delta: -5 }, name: 'Sesi azalt (−5)', icon: 'volume', label: 'Ses −' },
-    { key: 'discord.toggleMute', name: 'Discord: Sessiz', icon: 'mic', label: 'Discord Sessiz', state: { topic: 'discord', path: 'muted' }, activeIcon: 'mic-off', activeLabel: 'Discord sessizde' },
-    { key: 'discord.toggleDeafen', name: 'Discord: Sağırlaştır', icon: 'headphones', label: 'Discord Sağır', state: { topic: 'discord', path: 'deafened' }, activeIcon: 'headphones-off', activeLabel: 'Discord sağır' },
-    { key: 'fan.preset', name: 'Fan hazır ayarı', icon: 'fan', label: 'Fanlar', args: { name: 'balanced' }, choice: { key: 'name', label: 'Hazır ayar', options: FAN_PRESETS } },
-    { key: 'rgb.power', name: 'Işıkları aç / kapat', icon: 'sparkle', label: 'Işıklar', state: { topic: 'rgb', path: 'on' }, activeLabel: 'Işıklar açık' },
-    { key: 'rgb.on', name: 'Işıkları aç', icon: 'sparkle', label: 'Işık aç' },
-    { key: 'rgb.off', name: 'Işıkları kapat', icon: 'power', label: 'Işık kapat' },
-    { key: 'rgb.color', name: 'Işık rengini ayarla', icon: 'sparkle', label: 'Renk', args: { hex: '#4f8cff' }, colorArg: 'hex' },
-    { key: 'custom', name: 'Özel komut (gelişmiş)' }
+    { key: 'sc.app', group: 'Aç / çalıştır', name: 'Program aç', icon: 'desktop', label: '', shortcutType: 'app' },
+    { key: 'sc.url', group: 'Aç / çalıştır', name: 'Web sitesi aç', icon: 'globe', label: '', shortcutType: 'url' },
+    { key: 'sc.uri', group: 'Aç / çalıştır', name: 'Uygulama bağlantısı (steam://, spotify:)', icon: 'link', label: '', shortcutType: 'uri' },
+    { key: 'sc.keys', group: 'Aç / çalıştır', name: 'Tuş kombinasyonu', icon: 'keyboard', label: '', shortcutType: 'keys' },
+    { key: 'sc.text', group: 'Aç / çalıştır', name: 'Metin yaz', icon: 'clipboard', label: '', shortcutType: 'text' },
+    { key: 'shortcut', group: 'Aç / çalıştır', name: 'Kayıtlı kısayol (Ayarlar → Kısayollar)', icon: 'link', label: '' },
+    { key: 'media.playPause', group: 'Medya ve ses', name: 'Medya: Oynat / Duraklat', icon: 'play', label: 'Oynat' },
+    { key: 'media.next', group: 'Medya ve ses', name: 'Medya: Sonraki', icon: 'next', label: 'Sonraki' },
+    { key: 'media.previous', group: 'Medya ve ses', name: 'Medya: Önceki', icon: 'prev', label: 'Önceki' },
+    { key: 'audio.toggleMute', group: 'Medya ve ses', name: 'Hoparlörü aç / kapat', icon: 'volume', label: 'Hoparlör', state: { topic: 'audio', path: 'muted' }, activeIcon: 'volume-off', activeLabel: 'Ses kapalı' },
+    { key: 'audio.toggleMic', group: 'Medya ve ses', name: 'Mikrofonu aç / kapat', icon: 'mic', label: 'Mikrofon', state: { topic: 'audio', path: 'micMuted' }, activeIcon: 'mic-off', activeLabel: 'Mikrofon kapalı' },
+    { key: 'volume.up', group: 'Medya ve ses', action: 'audio.stepVolume', args: { delta: 5 }, name: 'Sesi artır (+5)', icon: 'volume', label: 'Ses +' },
+    { key: 'volume.down', group: 'Medya ve ses', action: 'audio.stepVolume', args: { delta: -5 }, name: 'Sesi azalt (−5)', icon: 'volume', label: 'Ses −' },
+    { key: 'discord.toggleMute', group: 'Discord', name: 'Discord: Sessiz', icon: 'mic', label: 'Discord Sessiz', state: { topic: 'discord', path: 'muted' }, activeIcon: 'mic-off', activeLabel: 'Discord sessizde' },
+    { key: 'discord.toggleDeafen', group: 'Discord', name: 'Discord: Sağırlaştır', icon: 'headphones', label: 'Discord Sağır', state: { topic: 'discord', path: 'deafened' }, activeIcon: 'headphones-off', activeLabel: 'Discord sağır' },
+    { key: 'fan.preset', group: 'Fan ve ışık', name: 'Fan hazır ayarı', icon: 'fan', label: 'Fanlar', args: { name: 'balanced' }, choice: { key: 'name', label: 'Hazır ayar', options: FAN_PRESETS } },
+    { key: 'rgb.power', group: 'Fan ve ışık', name: 'Işıkları aç / kapat', icon: 'sparkle', label: 'Işıklar', state: { topic: 'rgb', path: 'on' }, activeLabel: 'Işıklar açık' },
+    { key: 'rgb.on', group: 'Fan ve ışık', name: 'Işıkları aç', icon: 'sparkle', label: 'Işık aç' },
+    { key: 'rgb.off', group: 'Fan ve ışık', name: 'Işıkları kapat', icon: 'power', label: 'Işık kapat' },
+    { key: 'rgb.color', group: 'Fan ve ışık', name: 'Işık rengini ayarla', icon: 'sparkle', label: 'Renk', args: { hex: '#4f8cff' }, colorArg: 'hex' },
+    { key: 'custom', group: 'Diğer', name: 'Özel komut (gelişmiş)' }
   ];
 
   // ================================================================ durum
@@ -175,6 +200,7 @@
   let frames = [];          // { def, frame, instance }
   let settings = null;      // settings.json (kısayollar, buton eylemi seçici için)
   let settingsSaved = '';
+  let advOpen = false;      // widget panelindeki "Gelişmiş (JSON)" açık mı
   let uploadedIcons = [];   // [{ name, url }]
 
   const page = () => layout.pages[pageIndex];
@@ -211,18 +237,43 @@
     renderAll();
   }
 
-  function markDirty() {
-    const dirty = JSON.stringify(layout) !== savedJson;
-    $('#dirty').textContent = dirty ? '● Kaydedilmemiş değişiklik' : '';
-    $('#save').disabled = !dirty;
-    $('#revert').disabled = !dirty;
+  const layoutDirty = () => !!layout && JSON.stringify(layout) !== savedJson;
+  const settingsChanged = () => !!settings && JSON.stringify(settings) !== settingsSaved;
+
+  function markDirty() { updateSaveBar(); }
+
+  /**
+   * Alttaki kaydetme çubuğu: tasarımda ya da ayarlarda kaydedilmemiş değişiklik varsa görünür.
+   * Kaydet ikisini birden kaydeder; sekmeler arasında gezinmek değişiklikleri kaybettirmez.
+   */
+  function updateSaveBar() {
+    const parts = [];
+    if (layoutDirty()) parts.push('tasarımda');
+    if (settingsChanged()) parts.push('ayarlarda');
+    $('#savebar').classList.toggle('is-on', parts.length > 0);
+    $('#savebar-text').textContent = parts.length ? 'Kaydedilmemiş değişiklik var (' + parts.join(' ve ') + ')' : '';
+    const dots = document.querySelectorAll('#nav .ad-nav-dot.is-dirty');
+    dots[0].hidden = !layoutDirty();
+    dots[1].hidden = !settingsChanged();
   }
 
-  $('#save').addEventListener('click', saveLayout);
-  $('#revert').addEventListener('click', async () => {
-    if (!await askYes('Kaydedilmemiş değişiklikler silinsin mi?')) return;
-    await loadLayout();
-    toast('Son kaydedilen düzen geri yüklendi');
+  async function saveAll() {
+    syncOwnedShortcutNames();
+    if (settingsChanged()) await saveSettings();
+    if (layoutDirty()) await saveLayout();
+  }
+
+  $('#savebar-save').addEventListener('click', saveAll);
+  $('#savebar-revert').addEventListener('click', async () => {
+    if (!await askYes('Kaydedilmemiş değişiklikler silinsin mi? Son kaydedilen hâline döner.')) return;
+    if (layoutDirty()) await loadLayout();
+    if (settingsChanged()) {
+      settings = JSON.parse(settingsSaved);
+      if ($('#view-settings').classList.contains('is-active')) renderSettings();
+      if (selectedId) renderInspector();
+    }
+    updateSaveBar();
+    toast('Son kaydedilen hâline döndü');
   });
 
   async function saveLayout() {
@@ -230,6 +281,8 @@
       await api('PUT', '/layout', layout);
       savedJson = JSON.stringify(layout);
       markDirty();
+      try { localStorage.setItem('pc.admin.saved', '1'); } catch { /* yok say */ }
+      renderWelcome();
       toast('Kaydedildi · tabletler güncellendi', 'ok');
     } catch (e) {
       toast('Kaydedilemedi: ' + e.message, 'err');
@@ -237,7 +290,7 @@
   }
 
   window.addEventListener('beforeunload', (e) => {
-    if ((layout && JSON.stringify(layout) !== savedJson) || (settings && JSON.stringify(settings) !== settingsSaved)) {
+    if (layoutDirty() || settingsChanged()) {
       e.preventDefault();
       e.returnValue = '';
     }
@@ -293,30 +346,32 @@
         }
       })),
       h('span', { class: 'ad-page-name', title: p.name }, p.name || ('Sayfa ' + (i + 1))),
-      h('span', { class: 'ad-page-count' }, String(p.widgets.length)),
-      h('button', { class: 'ad-icon-btn', title: 'Yukarı', onclick: move(-1) }, '↑'),
-      h('button', { class: 'ad-icon-btn', title: 'Aşağı', onclick: move(1) }, '↓'),
+      h('span', { class: 'ad-page-count', title: p.widgets.length + ' widget' }, String(p.widgets.length)),
+      h('span', { class: 'ad-page-actions' },
+      h('button', { class: 'ad-icon-btn', title: 'Yukarı taşı', disabled: i === 0, onclick: move(-1), html: GLYPH.up }),
+      h('button', { class: 'ad-icon-btn', title: 'Aşağı taşı', disabled: i === layout.pages.length - 1, onclick: move(1), html: GLYPH.down }),
       h('button', {
-        class: 'ad-icon-btn', title: 'Yeniden adlandır',
+        class: 'ad-icon-btn', title: 'Yeniden adlandır', html: GLYPH.edit,
         onclick: async (e) => {
           e.stopPropagation();
           const name = await askText('Sayfa adı', p.name || '');
           if (name && name.trim()) { p.name = name.trim(); markDirty(); renderPages(); }
         }
-      }, '✎'),
+      }),
       h('button', {
-        class: 'ad-icon-btn', title: 'Sil',
+        class: 'ad-icon-btn ad-icon-danger', title: 'Sayfayı sil', html: GLYPH.trash,
         onclick: async (e) => {
           e.stopPropagation();
           if (layout.pages.length <= 1) { toast('En az bir sayfa kalmalı', 'err'); return; }
           if (!await askYes(`"${p.name}" sayfası ve içindeki ${p.widgets.length} widget silinsin mi?`)) return;
-          layout.pages.splice(i, 1);
+          const removed = layout.pages.splice(i, 1)[0];
+          for (const w of removed.widgets) if (w.props && w.props.shortcut) dropOwnedShortcut(w.props.shortcut);
           pageIndex = clamp(pageIndex, 0, layout.pages.length - 1);
           selectedId = null;
           markDirty();
           renderAll();
         }
-      }, '✕')));
+      }))));
     });
   }
 
@@ -329,6 +384,13 @@
     markDirty();
     renderAll();
   });
+
+  for (const btn of document.querySelectorAll('#side-tabs button')) {
+    btn.addEventListener('click', () => {
+      for (const b of document.querySelectorAll('#side-tabs button')) b.classList.toggle('is-active', b === btn);
+      for (const pane of document.querySelectorAll('.ad-side-pane')) pane.classList.toggle('is-active', pane.dataset.pane === btn.dataset.tab);
+    });
+  }
 
   function slug(text) {
     const map = { ç: 'c', ğ: 'g', ı: 'i', İ: 'i', ö: 'o', ş: 's', ü: 'u' };
@@ -350,7 +412,9 @@
     if (box.childNodes.length) return;
     for (const [type, meta] of Object.entries(TYPES)) {
       box.appendChild(h('button', { title: `${meta.w}×${meta.h} olarak eklenir`, onclick: () => addWidget(type) },
-        h('b', null, meta.name), h('small', null, meta.desc)));
+        h('span', { class: 'ad-pal-icon', html: PC.icons.ui(meta.icon) || '' }),
+        h('span', { class: 'ad-pal-text' }, h('b', null, meta.name), h('small', null, meta.desc)),
+        h('span', { class: 'ad-pal-size' }, `${meta.w}×${meta.h}`)));
     }
   }
 
@@ -367,6 +431,7 @@
       x: spot.x, y: spot.y, w: size.w, h: size.h,
       props: base ? clone(base.props || {}) : meta.props()
     };
+    if (base) cloneOwnedShortcut(def.props);
     page().widgets.push(def);
     selectedId = def.id;
     markDirty();
@@ -416,6 +481,7 @@
     $('#grid-cols').value = grid().cols;
     $('#grid-rows').value = grid().rows;
     $('#auto-rotate').checked = layout.autoRotate !== false;
+    $('#keep-awake').checked = layout.keepAwake !== false;
   }
 
   function changeGrid() {
@@ -438,6 +504,10 @@
   $('#grid-rows').addEventListener('change', changeGrid);
   $('#auto-rotate').addEventListener('change', (e) => {
     if (e.target.checked) delete layout.autoRotate; else layout.autoRotate = false;
+    markDirty();
+  });
+  $('#keep-awake').addEventListener('change', (e) => {
+    if (e.target.checked) delete layout.keepAwake; else layout.keepAwake = false;
     markDirty();
   });
 
@@ -630,9 +700,9 @@
   });
 
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && $('#view-designer').classList.contains('is-active')) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
-      saveLayout();
+      saveAll();
     }
   });
 
@@ -654,6 +724,7 @@
   function removeWidget(def) {
     const list = page().widgets;
     list.splice(list.indexOf(def), 1);
+    if (def.props && def.props.shortcut) dropOwnedShortcut(def.props.shortcut);
     selectedId = null;
     markDirty();
     renderPages();
@@ -693,8 +764,11 @@
     const editor = TYPE_EDITORS[def.type];
     if (editor) editor(body, def, def.props);
 
-    body.appendChild(h('div', { class: 'ad-section-title' }, 'Gelişmiş'));
-    body.appendChild(jsonEditor(def));
+    // Ham JSON çoğu kullanıcıya gerekmez: kapalı başlar, açık kaldıysa widget değişince de açık kalsın.
+    const adv = h('details', { class: 'ad-adv', ontoggle: (e) => { advOpen = e.currentTarget.open; } },
+      h('summary', null, 'Gelişmiş (JSON)'), jsonEditor(def));
+    adv.open = advOpen;
+    body.appendChild(adv);
 
     body.appendChild(h('div', { class: 'ad-actions' },
       h('button', { class: 'ad-btn', onclick: () => addWidget(def.type, def) }, 'Çoğalt'),
@@ -911,8 +985,42 @@
 
   // ---------------------------------------------------------------- tipe özel formlar
 
+  // ---------------------------------------------------------------- butonun kendi kısayolu
+  // "Program aç", "Web sitesi aç" gibi eylemler settings.json → shortcuts'a butona ait bir kayıt
+  // ("btn-" ile başlayan kimlik) yazar. Kullanıcı Ayarlar'a gitmeden butonun içinde düzenler.
+
+  const OWN_PREFIX = 'btn-';
+  const shortcutList = () => (settings ? (settings.shortcuts = settings.shortcuts || []) : []);
+  const findShortcut = (id) => shortcutList().find((x) => x.id === id);
+  const ownedShortcut = (props) => (props.shortcut && props.shortcut.startsWith(OWN_PREFIX) ? findShortcut(props.shortcut) : null);
+  const shortcutUsers = (id) => layout.pages.reduce((n, p) => n + p.widgets.filter((w) => w.props && w.props.shortcut === id).length, 0);
+
+  /** Butona ait kısayolu, onu kullanan başka buton kalmadıysa siler. */
+  function dropOwnedShortcut(id, allowedUses = 0) {
+    if (!id || !id.startsWith(OWN_PREFIX) || !settings) return;
+    if (shortcutUsers(id) > allowedUses) return;
+    const list = shortcutList();
+    const i = list.findIndex((x) => x.id === id);
+    if (i >= 0) { list.splice(i, 1); settingsDirty(); }
+  }
+
+  /** Çoğaltılan butonun kendi kısayolunun kopyası olsun (ikisi aynı kaydı değiştirmesin). */
+  function cloneOwnedShortcut(props) {
+    const sc = ownedShortcut(props);
+    if (!sc) return;
+    const copy = clone(sc);
+    copy.id = uniqueId(sc.id.replace(/-\d+$/, ''), shortcutList().map((x) => x.id));
+    shortcutList().push(copy);
+    props.shortcut = copy.id;
+    settingsDirty();
+  }
+
   function currentAction(props) {
-    if (props.shortcut) return ACTIONS.find((a) => a.key === 'shortcut');
+    if (props.shortcut) {
+      const own = ownedShortcut(props);
+      if (own) return ACTIONS.find((a) => a.shortcutType === (own.type || 'app')) || ACTIONS.find((a) => a.key === 'shortcut');
+      return ACTIONS.find((a) => a.key === 'shortcut');
+    }
     if (!props.action) return ACTIONS[0];
     if (props.action === 'audio.stepVolume') {
       return ACTIONS.find((a) => a.key === ((props.args && props.args.delta) < 0 ? 'volume.down' : 'volume.up'));
@@ -922,20 +1030,39 @@
 
   function applyAction(props, next) {
     const prev = currentAction(props);
+    const prevOwned = ownedShortcut(props);
+    if (next.shortcutType && !settings) { toast('Ayarlar okunamadı; sayfayı yenileyip tekrar dene', 'err'); renderInspector(); return; }
     for (const k of ['action', 'args', 'shortcut', 'state', 'activeLabel', 'activeIcon', 'activeColor']) delete props[k];
-    if (next.key === 'shortcut') {
-      const first = settings && settings.shortcuts && settings.shortcuts[0];
-      if (first) props.shortcut = first.id;
-    } else if (next.key === 'custom') {
-      props.action = prev && prev.key !== 'none' && prev.key !== 'shortcut' ? (prev.action || prev.key) : 'server.info';
-    } else if (next.key !== 'none') {
-      props.action = next.action || next.key;
-      if (next.args) props.args = clone(next.args);
-      if (next.state) {
-        props.state = clone(next.state);
-        if (next.activeIcon) props.activeIcon = next.activeIcon;
-        if (next.activeLabel) props.activeLabel = next.activeLabel;
-        props.activeColor = '#ff5c6c';
+    if (next.shortcutType) {
+      let sc = prevOwned;
+      if (sc) {
+        delete sc.target; delete sc.keys; delete sc.text; delete sc.args;
+      } else {
+        const base = OWN_PREFIX + (slug(selectedId || 'buton') || 'buton');
+        sc = { id: uniqueId(base, shortcutList().map((x) => x.id)) };
+        shortcutList().push(sc);
+      }
+      sc.type = next.shortcutType;
+      sc.name = props.label || next.name;
+      if (sc.type === 'keys') sc.keys = ''; else if (sc.type === 'text') sc.text = ''; else sc.target = '';
+      props.shortcut = sc.id;
+      settingsDirty();
+    } else {
+      if (prevOwned) dropOwnedShortcut(prevOwned.id);
+      if (next.key === 'shortcut') {
+        const first = shortcutList().find((x) => !x.id.startsWith(OWN_PREFIX));
+        if (first) props.shortcut = first.id;
+      } else if (next.key === 'custom') {
+        props.action = prev && prev.key !== 'none' && !prev.shortcutType && prev.key !== 'shortcut' ? (prev.action || prev.key) : 'server.info';
+      } else if (next.key !== 'none') {
+        props.action = next.action || next.key;
+        if (next.args) props.args = clone(next.args);
+        if (next.state) {
+          props.state = clone(next.state);
+          if (next.activeIcon) props.activeIcon = next.activeIcon;
+          if (next.activeLabel) props.activeLabel = next.activeLabel;
+          props.activeColor = '#ff5c6c';
+        }
       }
     }
     // İkon / etiket hâlâ önceki eylemin varsayılanıysa yenisininkini al.
@@ -947,33 +1074,307 @@
     renderInspector();
   }
 
+  /** Kaydetmeden önce: butona ait kısayolların adı butonun etiketini izlesin (Ayarlar'daki listede tanınsın). */
+  function syncOwnedShortcutNames() {
+    if (!settings || !layout) return;
+    for (const p of layout.pages) {
+      for (const w of p.widgets) {
+        const sc = w.props && ownedShortcut(w.props);
+        if (sc && w.props.label && sc.name !== w.props.label) sc.name = w.props.label;
+      }
+    }
+  }
+
+  /**
+   * Programın ikonu, <img> için. /api/admin "X-DeckOS" başlığı ister, <img> başlık gönderemez:
+   * fetch ile alınır, blob adresi olarak (bir kez) saklanır.
+   */
+  const appIconCache = new Map();
+  function loadAppIcon(img, path, onFail) {
+    if (!appIconCache.has(path)) {
+      appIconCache.set(path, fetch('/api/admin/apps/icon?path=' + encodeURIComponent(path), { headers: { 'X-DeckOS': 'admin' } })
+        .then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? URL.createObjectURL(b) : null)).catch(() => null));
+    }
+    appIconCache.get(path).then((url) => { if (url) img.src = url; else if (onFail) onFail(); });
+  }
+
+  /** Programın ikonunu (Başlat menüsü kısayolu ya da exe) yüklenmiş ikon olarak kaydeder; adresini döndürür. */
+  async function importAppIcon(path) {
+    try {
+      const res = await fetch('/api/admin/apps/icon?path=' + encodeURIComponent(path), { headers: { 'X-DeckOS': 'admin' } });
+      if (!res.ok) return null;
+      const saved = await api('POST', '/icons', await res.blob(), 'image/png');
+      await loadIcons();
+      return saved.url;
+    } catch { return null; }
+  }
+
+  const fileTitle = (path) => (path || '').split(/[\\/]/).pop().replace(/\.(exe|lnk|url|bat|cmd|ps1)$/i, '');
+
+  /** Program seçilince: hedef, (varsayılansa) etiket ve programın kendi ikonu. */
+  async function setProgram(props, sc, path, name) {
+    const oldName = sc.name;
+    sc.target = path;
+    settingsDirty();
+    const title = name || fileTitle(path);
+    if (!props.label || props.label === 'Yeni buton' || props.label === oldName || props.label === 'Program aç') props.label = title;
+    sc.name = props.label;
+    const icon = await importAppIcon(path);
+    if (icon) props.icon = icon;
+    scheduleRebuild();
+    renderInspector();
+    markDirty();
+    toast(title + ' seçildi', 'ok');
+  }
+
+  /** Kurulu programlar: aranabilir liste (Başlat menüsündeki her şey). */
+  async function pickInstalledApp(onPick) {
+    let apps;
+    try { apps = await api('GET', '/apps'); } catch (e) { toast('Program listesi alınamadı: ' + e.message, 'err'); return; }
+    const search = h('input', { type: 'search', placeholder: 'Program ara… (ör. Spotify, Chrome, Steam)', autocomplete: 'off' });
+    const list = h('div', { class: 'ad-app-list' });
+    const iconObserver = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (!en.isIntersecting) continue;
+        loadAppIcon(en.target, en.target.dataset.path, () => { en.target.style.visibility = 'hidden'; });
+        iconObserver.unobserve(en.target);
+      }
+    }, { root: list });
+    const close = () => { document.removeEventListener('keydown', onKey, true); iconObserver.disconnect(); overlay.remove(); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      else if (e.key === 'Enter') { const first = list.querySelector('.ad-app-row'); if (first) { e.preventDefault(); first.click(); } }
+    };
+    const draw = () => {
+      const q = search.value.trim().toLocaleLowerCase('tr');
+      list.innerHTML = '';
+      const shown = apps.filter((a) => !q || a.name.toLocaleLowerCase('tr').includes(q) || a.folder.toLocaleLowerCase('tr').includes(q)).slice(0, 300);
+      if (!shown.length) list.appendChild(h('p', { class: 'ad-muted', style: 'padding:14px' }, 'Bulunamadı. "Gözat…" ile dosyayı kendin seçebilirsin.'));
+      for (const a of shown) {
+        const img = h('img', { alt: '', 'data-path': a.path });
+        list.appendChild(h('button', { class: 'ad-app-row', onclick: () => { close(); onPick(a); } },
+          h('span', { class: 'ad-app-icon' }, img),
+          h('span', { class: 'ad-app-text' }, h('b', null, a.name), a.folder ? h('small', null, a.folder) : null)));
+        iconObserver.observe(img);
+      }
+    };
+    search.addEventListener('input', draw);
+    const overlay = h('div', { class: 'ad-modal', onpointerdown: (e) => { if (e.target === overlay) close(); } },
+      h('div', { class: 'ad-modal-box ad-app-box' },
+        h('div', { class: 'ad-app-head' }, h('h3', null, 'Program seç'), h('button', { class: 'ad-icon-btn', title: 'Kapat', html: GLYPH.close, onclick: close })),
+        search, list));
+    document.body.appendChild(overlay);
+    document.addEventListener('keydown', onKey, true);
+    draw();
+    search.focus();
+  }
+
+  /** Tuş kaydedici: kutuya tıkla, kombinasyona bas. Sunucunun anladığı adlarla yazar (KeySender). */
+  const KEY_NAMES = {
+    Escape: 'Esc', Space: 'Space', Enter: 'Enter', NumpadEnter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', Delete: 'Delete',
+    Insert: 'Insert', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown', ArrowUp: 'Up', ArrowDown: 'Down',
+    ArrowLeft: 'Left', ArrowRight: 'Right', PrintScreen: 'PrintScreen', Pause: 'Pause', CapsLock: 'CapsLock',
+    ContextMenu: 'Apps', Minus: 'Minus', Equal: 'Plus', NumpadAdd: 'Plus', NumpadSubtract: 'Minus', Comma: 'Comma', Period: 'Period',
+    MediaPlayPause: 'MediaPlayPause', MediaTrackNext: 'MediaNext', MediaTrackPrevious: 'MediaPrevious', MediaStop: 'MediaStop',
+    AudioVolumeUp: 'VolumeUp', AudioVolumeDown: 'VolumeDown', AudioVolumeMute: 'VolumeMute'
+  };
+
+  function comboFromEvent(e) {
+    const code = e.code || '';
+    let key = null;
+    if (/^Key[A-Z]$/.test(code)) key = code.slice(3);
+    else if (/^Digit\d$/.test(code)) key = code.slice(5);
+    else if (/^F\d{1,2}$/.test(code)) key = code;
+    else if (/^Numpad\d$/.test(code)) key = code;
+    else if (KEY_NAMES[code]) key = KEY_NAMES[code];
+    if (!key) return null;
+    const parts = [];
+    if (e.ctrlKey) parts.push('Ctrl');
+    if (e.altKey) parts.push('Alt');
+    if (e.shiftKey) parts.push('Shift');
+    if (e.metaKey) parts.push('Win');
+    parts.push(key);
+    return parts.join('+');
+  }
+
+  function keyRecorder(sc) {
+    const current = typeof sc.keys === 'string' ? sc.keys : sc.keys ? JSON.stringify(sc.keys) : '';
+    const idle = () => (typeof sc.keys === 'string' && sc.keys ? sc.keys : 'Buraya tıkla, sonra tuşlara bas');
+    const text = h('input', {
+      type: 'text', value: current, placeholder: 'ör. Ctrl+Shift+Esc',
+      oninput: (e) => {
+        const v = e.target.value;
+        if (v.trim().startsWith('[')) { try { sc.keys = JSON.parse(v); } catch { sc.keys = v; } } else sc.keys = v;
+        box.textContent = idle();
+        settingsDirty();
+      }
+    });
+    const box = h('button', { class: 'ad-keyrec', type: 'button' }, idle());
+    let listening = false;
+    const stop = () => { listening = false; box.classList.remove('is-on'); box.textContent = idle(); };
+    box.addEventListener('click', () => { listening = true; box.classList.add('is-on'); box.textContent = 'Tuşlara bas…'; });
+    box.addEventListener('blur', () => { if (listening) stop(); });
+    box.addEventListener('keydown', (e) => {
+      if (!listening) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const combo = comboFromEvent(e);
+      if (!combo) return;  // yalnız Ctrl/Shift/Alt: asıl tuşu bekle
+      sc.keys = combo;
+      text.value = combo;
+      settingsDirty();
+      stop();
+    });
+    return h('div', { class: 'ad-field' }, box,
+      h('small', null, 'Windows tuşlu kombinasyonları (Win+D gibi) tarayıcı yakalayamaz; aşağıya elle yaz.'),
+      h('div', { style: 'margin-top:8px' }, text),
+      h('small', null, 'Makro da olur: ["Ctrl+C", {"delay": 100}, "Ctrl+V"]'));
+  }
+
+  /** "Program aç" / "Web sitesi aç" … eylemlerinin butonun içindeki ayarı. */
+  function ownedShortcutEditor(body, props, sc) {
+    const set = (key, value) => { if (value) sc[key] = value; else delete sc[key]; settingsDirty(); };
+    if (sc.type === 'app') {
+      const has = !!sc.target;
+      const icon = h('span', { class: 'ad-prog-icon' });
+      if (has) {
+        const img = h('img', { alt: '' });
+        loadAppIcon(img, sc.target, () => { icon.innerHTML = PC.icons.ui('desktop'); });
+        icon.appendChild(img);
+      } else icon.innerHTML = PC.icons.ui('desktop');
+      body.appendChild(h('div', { class: 'ad-prog' + (has ? '' : ' is-empty') }, icon,
+        h('span', { class: 'ad-prog-text' }, h('b', null, has ? fileTitle(sc.target) : 'Program seçilmedi'),
+          h('small', { title: sc.target || '' }, has ? sc.target : 'Listeden seç ya da dosyayı göster'))));
+      body.appendChild(h('div', { class: 'ad-prog-actions' },
+        h('button', { class: 'ad-btn ad-btn-primary', onclick: () => pickInstalledApp((a) => setProgram(props, sc, a.path, a.name)) }, 'Kurulu programlardan seç'),
+        h('button', {
+          class: 'ad-btn', title: 'Windows\x27un dosya seçme penceresi açılır',
+          onclick: async (e) => {
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            btn.textContent = 'Pencere açık…';
+            try {
+              const res = await api('POST', '/pick-file');
+              if (res.path) await setProgram(props, sc, res.path);
+            } catch (err) { toast('Pencere açılamadı: ' + err.message, 'err'); }
+            finally { btn.disabled = false; btn.textContent = 'Gözat…'; }
+          }
+        }, 'Gözat…')));
+      body.appendChild(h('details', { class: 'ad-adv' }, h('summary', null, 'Yol ve argüman'),
+        h('label', { class: 'ad-field' }, h('span', null, 'Yol'),
+          h('input', { type: 'text', value: sc.target || '', placeholder: 'C:\\...\\program.exe', onchange: (e) => { set('target', e.target.value.trim()); renderInspector(); } })),
+        h('label', { class: 'ad-field' }, h('span', null, 'Argüman'),
+          h('input', { type: 'text', value: sc.args || '', placeholder: 'isteğe bağlı', oninput: (e) => set('args', e.target.value) }))));
+    } else if (sc.type === 'url') {
+      body.appendChild(h('label', { class: 'ad-field' }, h('span', null, 'Adres'),
+        h('input', {
+          type: 'text', value: sc.target || '', placeholder: 'youtube.com',
+          onchange: (e) => {
+            let v = e.target.value.trim();
+            if (v && !/^[a-z][a-z0-9+.-]*:/i.test(v)) { v = 'https://' + v; e.target.value = v; }
+            set('target', v);
+            if (v && (!props.label || props.label === 'Web sitesi aç' || props.label === 'Yeni buton')) {
+              try { props.label = new URL(v).hostname.replace(/^www\./, ''); markDirty(); scheduleRebuild(); renderInspector(); } catch { /* geçersiz adres */ }
+            }
+          }
+        }), h('small', null, 'https:// yazmana gerek yok.')));
+    } else if (sc.type === 'uri') {
+      body.appendChild(h('label', { class: 'ad-field' }, h('span', null, 'Bağlantı'),
+        h('input', { type: 'text', value: sc.target || '', placeholder: 'steam://open/main', oninput: (e) => set('target', e.target.value.trim()) }),
+        h('small', null, 'ör. steam://open/main, spotify:, ms-settings:display')));
+    } else if (sc.type === 'keys') {
+      body.appendChild(keyRecorder(sc));
+    } else if (sc.type === 'text') {
+      const area = h('textarea', { spellcheck: 'false', style: 'min-height:70px;font-family:inherit;font-size:13px', placeholder: 'Butona basınca yazılacak metin' });
+      area.value = sc.text || '';
+      area.addEventListener('input', () => set('text', area.value));
+      body.appendChild(h('label', { class: 'ad-field' }, h('span', null, 'Metin'), area,
+        h('small', null, 'O an hangi pencere öndeyse oraya yazılır.')));
+    }
+  }
+
+  /** − %100 + : bir ölçeği (iconScale, labelScale) %10 adımlarla %50–%200 arası değiştirir; yüzdeye tıklamak %100 yapar. */
+  function scaleControl(props, key, what) {
+    const scale = typeof props[key] === 'number' ? props[key] : 1;
+    const step = (d) => {
+      const next = Math.round(clamp(scale + d, 0.5, 2) * 10) / 10;
+      setProp(props, key, next === 1 ? null : next, true);
+    };
+    return h('div', { class: 'ad-tool-group' },
+      h('button', { class: 'ad-tool', title: what + ' küçült', html: GLYPH.minus, disabled: scale <= 0.5, onclick: () => step(-0.1) }),
+      h('button', {
+        class: 'ad-tool ad-tool-value', title: scale === 1 ? what + ' boyutu' : '%100\x27e döndür',
+        onclick: () => setProp(props, key, null, true)
+      }, Math.round(scale * 100) + '%'),
+      h('button', { class: 'ad-tool', title: what + ' büyüt', html: GLYPH.plus, disabled: scale >= 2, onclick: () => step(0.1) }));
+  }
+
+  /**
+   * Boyut + yatay hiza + dikey hiza + sıfırla. İkon ve yazı için ayrı ayrı:
+   * keys = { scale, h, v, extra } (extra: sıfırlanınca silinecek başka anahtarlar).
+   */
+  function placementField(props, title, what, keys, help) {
+    const choice = (key, value, tip, glyph) => h('button', {
+      class: 'ad-tool' + ((props[key] || '') === value ? ' is-active' : ''), title: tip,
+      html: GLYPH[glyph], onclick: () => setProp(props, key, (props[key] || '') === value ? null : value, true)
+    });
+    const all = [keys.scale, keys.h, keys.v, ...(keys.extra || [])];
+    const custom = all.some((k) => props[k] !== undefined && !(k === 'iconSize' && props[k] === 'm'));
+    return h('div', { class: 'ad-field' },
+      h('span', { class: 'ad-label' }, title),
+      h('div', { class: 'ad-tools' },
+        scaleControl(props, keys.scale, what),
+        h('div', { class: 'ad-tool-group' },
+          choice(keys.h, 'left', 'Sola yasla', 'alignLeft'),
+          choice(keys.h, 'center', 'Ortala (yatay)', 'alignCenter'),
+          choice(keys.h, 'right', 'Sağa yasla', 'alignRight')),
+        h('div', { class: 'ad-tool-group' },
+          choice(keys.v, 'top', 'Üste yasla', 'alignTop'),
+          choice(keys.v, 'middle', 'Ortala (dikey)', 'alignMiddle'),
+          choice(keys.v, 'bottom', 'Alta yasla', 'alignBottom')),
+        h('button', {
+          class: 'ad-btn ad-btn-ghost ad-tool-reset', disabled: !custom, title: 'Boyut ve konumu varsayılana döndür',
+          onclick: () => { for (const k of all) delete props[k]; markDirty(); scheduleRebuild(); renderInspector(); }
+        }, h('span', { html: GLYPH.reset }), 'Sıfırla')),
+      help ? h('small', null, help) : null);
+  }
+
+  const labelPlacementField = (props) => placementField(props, 'Yazı boyutu ve konumu', 'Yazıyı',
+    { scale: 'labelScale', h: 'labelAlign', v: 'labelValign' },
+    'Yazının yeri ikondan bağımsızdır: ikonu taşımak yazıyı oynatmaz. En fazla iki satır gösterilir.');
+
+  const iconPlacementField = (props) => placementField(props, 'İkon boyutu ve konumu', 'İkonu',
+    { scale: 'iconScale', h: 'align', v: 'valign', extra: ['iconSize'] },
+    'Konum seçilmezse temanın kendi düzeni kullanılır.');
+
   const TYPE_EDITORS = {
     button(body, def, props) {
-      body.appendChild(h('div', { class: 'ad-section-title' }, 'Görünüm'));
-      const shortcutName = props.shortcut && settings && (settings.shortcuts || []).find((s) => s.id === props.shortcut);
-      body.appendChild(textField(props, 'label', 'Etiket', null, shortcutName ? shortcutName.name : 'Buton'));
-      body.appendChild(checkField(props, 'showLabel', 'Etiketi göster'));
-      body.appendChild(iconField(props, 'icon', 'İkon'));
-      body.appendChild(segField(props, 'iconSize', 'İkon boyutu', [['s', 'Küçük'], ['m', 'Orta'], ['l', 'Büyük'], ['xl', 'Dev']], 'm'));
-      body.appendChild(colorField(props, 'color', 'Renk'));
-
-      body.appendChild(h('div', { class: 'ad-section-title' }, 'Eylem'));
+      // Önce ne yapacağı: buton bir iş için eklenir; görünüm ondan sonra gelir.
+      body.appendChild(h('div', { class: 'ad-section-title' }, 'Dokununca'));
       const action = currentAction(props);
       const sel = h('select', { onchange: (e) => applyAction(props, ACTIONS.find((a) => a.key === e.target.value)) });
-      for (const a of ACTIONS) sel.appendChild(h('option', { value: a.key }, a.name));
+      const groups = new Map();
+      for (const a of ACTIONS) {
+        if (!a.group) { sel.appendChild(h('option', { value: a.key }, a.name)); continue; }
+        if (!groups.has(a.group)) { groups.set(a.group, h('optgroup', { label: a.group })); sel.appendChild(groups.get(a.group)); }
+        groups.get(a.group).appendChild(h('option', { value: a.key }, a.name));
+      }
       sel.value = action.key;
-      body.appendChild(h('label', { class: 'ad-field' }, h('span', null, 'Dokununca'), sel));
+      body.appendChild(h('label', { class: 'ad-field' }, sel));
+
+      const own = ownedShortcut(props);
+      if (own) ownedShortcutEditor(body, props, own);
 
       if (action.key === 'shortcut') {
-        const list = (settings && settings.shortcuts) || [];
+        const list = shortcutList().filter((x) => !x.id.startsWith(OWN_PREFIX));
         if (!list.length) {
-          body.appendChild(h('p', { class: 'ad-help' }, 'Henüz kısayol yok. Ayarlar → Kısayollar bölümünden program, site ya da tuş kombinasyonu ekle.'));
+          body.appendChild(h('p', { class: 'ad-help' }, 'Kayıtlı kısayol yok. Yukarıdan "Program aç" ya da "Web sitesi aç"ı seçmek daha kolay.'));
         } else {
           const ssel = h('select', { onchange: (e) => setProp(props, 'shortcut', e.target.value, true) });
-          for (const s of list) ssel.appendChild(h('option', { value: s.id }, `${s.name || s.id} · ${s.type}`));
+          for (const x of list) ssel.appendChild(h('option', { value: x.id }, `${x.name || x.id} · ${x.type}`));
           ssel.value = props.shortcut;
           body.appendChild(h('label', { class: 'ad-field' }, h('span', null, 'Kısayol'), ssel,
-            h('small', null, 'Yeni program/kısayol: Ayarlar → Kısayollar.')));
+            h('small', null, 'Birden çok butonun ortak kullandığı kısayollar Ayarlar → Kısayollar\x27da.')));
         }
       }
       if (action.choice) {
@@ -999,6 +1400,19 @@
         });
         body.appendChild(h('label', { class: 'ad-field' }, h('span', null, 'Argümanlar (JSON)'), area));
       }
+
+      body.appendChild(h('div', { class: 'ad-section-title' }, 'Görünüm'));
+      const shortcutName = props.shortcut && findShortcut(props.shortcut);
+      body.appendChild(textField(props, 'label', 'Etiket', null, shortcutName ? shortcutName.name : 'Buton'));
+      const showLabel = checkField(props, 'showLabel', 'Etiketi göster');
+      showLabel.querySelector('input').addEventListener('change', () => renderInspector());
+      body.appendChild(showLabel);
+      if (props.showLabel !== false) body.appendChild(labelPlacementField(props));
+      body.appendChild(iconField(props, 'icon', 'İkon'));
+      body.appendChild(segField(props, 'iconSize', 'İkon boyutu', [['s', 'Küçük'], ['m', 'Orta'], ['l', 'Büyük'], ['xl', 'Dev']], 'm'));
+      body.appendChild(iconPlacementField(props));
+      body.appendChild(colorField(props, 'color', 'Renk'));
+
       if (props.state) {
         body.appendChild(h('div', { class: 'ad-section-title' }, 'Aktif görünüm'));
         body.appendChild(h('p', { class: 'ad-help', style: 'margin:-4px 0 10px' }, 'Durum açıkken (ör. mikrofon kapalı) buton böyle görünür.'));
@@ -1056,7 +1470,8 @@
     media(body, def, props) {
       body.appendChild(h('div', { class: 'ad-section-title' }, 'Medya'));
       body.appendChild(checkField(props, 'volume', 'Ses kaydırıcısını göster'));
-      body.appendChild(h('small', { class: 'ad-help' }, 'En az 3×2 önerilir.'));
+      body.appendChild(checkField(props, 'muteAll', 'Ses ikonu bilgisayarın tüm sesini kapatsın', false));
+      body.appendChild(h('small', { class: 'ad-help' }, 'Kapalıyken ikon yalnız videoyu / müziği çalan programı (ör. YouTube açık Chrome) susturur; oyun ve Discord duyulmaya devam eder. Kaydırıcı her zaman genel sestir. En az 3×2 önerilir.'));
     },
 
     fans(body, def, props) {
@@ -1138,6 +1553,7 @@
   /** Bilinen bölümler: başlık, açıklama, alanlar [etiket, yardım, tür]. restart: modül yeniden başlatma ister. */
   const SETTINGS_META = {
     weather: {
+      group: 'general', icon: 'sun', advanced: ['latitude', 'longitude', 'refreshMinutes'],
       title: 'Hava durumu', desc: 'Saat widget\'ında gösterilir (Open-Meteo, anahtar gerekmez). Kaydedince hemen güncellenir.',
       fields: {
         enabled: ['Hava durumu açık'],
@@ -1148,6 +1564,7 @@
       }
     },
     security: {
+      group: 'general', icon: 'shield',
       title: 'Güvenlik', desc: 'Kaydedince hemen uygulanır.',
       fields: {
         requirePairing: ['Komutlar için eşleştirme şart', 'Kapatırsan ağdaki herkes bu PC\'yi kontrol edebilir'],
@@ -1155,6 +1572,7 @@
       }
     },
     network: {
+      group: 'general', icon: 'wifi',
       title: 'Ağ', desc: 'Tablet ve telefonların bu bilgisayara ulaşması için.',
       fields: {
         firewall: ['Güvenlik duvarı iznini kendiliğinden ekle', 'Yalnız aynı ağdaki cihazlar; açılışta denetlenir'],
@@ -1163,12 +1581,14 @@
     },
     discord: {
       // Eski sürümlerden kalan bölüm: artık ayar gerekmiyor.
+      hidden: true,
       title: 'Discord', desc: 'Ayar gerekmez. Tabletteki Discord Sessiz / Sağır butonları açık Discord\x27un kendi düğmelerine basar ve durumu Discord\x27dan okur; Discord simge durumunda ya da tepsideyken de çalışır.',
       skip: ['muteHotkey', 'deafenHotkey'],
       extra: () => {}
     },
-    shortcuts: { title: 'Kısayollar', desc: 'Butonların çalıştırabileceği programlar, siteler ve tuş kombinasyonları. Kaydedince hemen kullanılabilir.' },
+    shortcuts: { group: 'widgets', icon: 'link', title: 'Kısayollar', desc: 'Butonların çalıştırabileceği programlar, siteler ve tuş kombinasyonları. Kaydedince hemen kullanılabilir.' },
     fans: {
+      group: 'hardware', icon: 'fan', advanced: ['shutdownPercent', 'showIdleHeaders'],
       title: 'Fanlar', desc: 'Anakart, ekran kartı ve Lian Li fanları. Kaydedince hemen uygulanır.',
       skip: ['names'],
       extra: (card, section) => card.appendChild(fanNamesEditor(section)),
@@ -1187,7 +1607,9 @@
       }
     },
     games: {
-      title: 'Oyunlar', desc: 'Oyunlar widget\x27ında görünen oyunlar. Steam afişleri bilgisayardaki Steam önbelleğinden gelir. Kaydedince hemen uygulanır.',
+      group: 'widgets', icon: 'gamepad', advanced: ['custom'], skip: ['images'],
+      extra: (card, section) => card.appendChild(gameImagesEditor(section)),
+      title: 'Oyunlar', desc: 'Oyunlar widget\x27ında görünen oyunlar. Steam afişleri bilgisayardaki Steam önbelleğinden gelir; istediğin oyuna kendi resmini koyabilirsin. Kaydedince hemen uygulanır.',
       fields: {
         steam: ['Steam oyunlarını otomatik bul'],
         riot: ['Riot oyunlarını otomatik bul', 'League of Legends, Valorant, TFT'],
@@ -1196,6 +1618,7 @@
       }
     },
     processes: {
+      group: 'widgets', icon: 'cpu',
       title: 'İşlemler', desc: 'İşlemler widget\x27ında görünen programlar. Arka plandaki Windows hizmetleri zaten gösterilmez. Kaydedince hemen uygulanır.',
       fields: {
         allowKill: ['Görevi sonlandırmaya izin ver', 'Satıra dokununca onay sorulur, onaylanınca programın tüm işlemleri kapanır'],
@@ -1203,15 +1626,17 @@
       }
     },
     lianli: {
+      group: 'hardware', icon: 'fan',
       title: 'Lian Li fanları', desc: 'Kablosuz Lian Li fanlarını L-Connect yerine DeckOS yönetir. Lian Li fanın yoksa kapat. Kaydedince hemen uygulanır.',
       fields: {
         enabled: ['Lian Li kontrolü açık'],
         takeOver: ['L-Connect alıcıyı tutuyorsa kapat', 'USB alıcısını aynı anda tek program kullanabilir'],
-        defaultSource: ['Yeni grupların izleyeceği ısı', '"cpu", "gpu" ya da "both" (ikisinin yükseği)'],
+        defaultSource: ['Yeni grupların izleyeceği ısı', 'Fanlar hangi ısı yükselince hızlansın', 'select', [['cpu', 'İşlemci (CPU)'], ['gpu', 'Ekran kartı (GPU)'], ['both', 'İkisinin yükseği']]],
         lcdBrightness: ['LCD ekran parlaklığı (%)', '0 = LCD ekranlar kapalı, 100 = tam parlak']
       }
     },
     rgb: {
+      group: 'hardware', icon: 'sparkle', advanced: ['openRgbPath', 'zoneSizes', 'defaultZoneLeds', 'conflictingApps'],
       title: 'Işıklar (OpenRGB)', desc: 'RGB cihazları OpenRGB üzerinden yönetilir. Cihaz seçimi kaydedince hemen uygulanır.',
       skip: ['excludeDevices'],
       extra: (card, section) => card.appendChild(lightDevicesEditor(section)),
@@ -1227,6 +1652,7 @@
       }
     },
     update: {
+      group: 'general', icon: 'download', advanced: ['repository', 'intervalHours'],
       title: 'Güncelleme', desc: 'Yeni sürümler GitHub\'dan denetlenir. Kurulu sürümde indirilip sessizce kurulur; DeckOS birkaç saniye içinde yeniden açılır.',
       fields: {
         check: ['Güncellemeleri denetle', '6 saatte bir'],
@@ -1236,6 +1662,7 @@
       }
     },
     takeover: {
+      group: 'hardware', icon: 'power', advanced: ['services', 'processes'],
       title: 'Üretici yazılımları', desc: 'MSI Center, Mystic Light, G HUB, L-Connect gibi programlar ışıkları ve fanları geri ezer. DeckOS açıkken durdurulur, saatin yanındaki simgeden "Kapat" deyince geri açılır. Kaydedince hemen uygulanır.',
       fields: {
         enabled: ['DeckOS açıkken durdur'],
@@ -1245,6 +1672,7 @@
       }
     },
     ai: {
+      group: 'widgets', icon: 'bolt', advanced: ['claudeDir', 'codexDir', 'refreshSeconds'],
       title: 'AI kota', desc: 'Claude Code ve Codex kullanım bilgisi.', restart: true,
       fields: {
         claudeDir: ['Claude klasörü'],
@@ -1255,18 +1683,16 @@
     }
   };
 
-  function settingsDirty() {
-    const dirty = settings && JSON.stringify(settings) !== settingsSaved;
-    $('#settings-dirty').textContent = dirty ? '● Kaydedilmemiş değişiklik' : '';
-    $('#settings-save').disabled = !dirty;
-  }
+  const SETTINGS_GROUPS = [['general', 'Genel'], ['widgets', 'Butonlar ve widget\'lar'], ['hardware', 'Donanım'], ['other', 'Diğer']];
 
-  $('#settings-save').addEventListener('click', async () => {
+  function settingsDirty() { updateSaveBar(); }
+
+  async function saveSettings() {
     try {
       await api('PUT', '/settings', settings);
       const before = JSON.parse(settingsSaved);
       settingsSaved = JSON.stringify(settings);
-      settingsDirty();
+      updateSaveBar();
       const restart = Object.keys(SETTINGS_META).filter((k) => SETTINGS_META[k].restart
         && JSON.stringify(before[k]) !== JSON.stringify(settings[k]));
       toast(restart.length
@@ -1276,28 +1702,114 @@
     } catch (e) {
       toast('Kaydedilemedi: ' + e.message, 'err');
     }
-  });
+  }
 
+  /**
+   * Ayarlar: solda gruplu bölüm menüsü ve arama, sağda kartlar. Teknik alanlar ve ham JSON
+   * her kartın altındaki kapalı "Gelişmiş" kısmında durur.
+   */
   async function renderSettings() {
     const box = $('#settings-form');
+    const nav = $('#settings-nav');
     if (!settings) {
       box.textContent = 'Yükleniyor…';
       try { await loadSettings(); } catch (e) { box.textContent = 'Ayarlar okunamadı: ' + e.message; return; }
     }
+    const scroller = $('#settings-scroll');
+    const keepScroll = scroller.scrollTop;
     box.innerHTML = '';
-    const order = [...Object.keys(SETTINGS_META).filter((k) => k in settings), ...Object.keys(settings).filter((k) => !(k in SETTINGS_META))];
-    for (const key of order) {
-      const meta = SETTINGS_META[key] || { title: key, fields: {} };
-      const card = h('section', { class: 'ad-card' },
-        h('h3', null, meta.title),
-        h('p', null, (meta.desc || '') + (meta.restart ? ' Değişiklik sunucu yeniden başlayınca uygulanır.' : '')));
-      if (key === 'shortcuts') card.appendChild(shortcutsEditor());
-      else if (settings[key] && typeof settings[key] === 'object' && !Array.isArray(settings[key])) card.appendChild(sectionFields(settings[key], meta.fields || {}, meta.skip || []));
-      if (meta.extra) meta.extra(card, settings[key]);
-      else card.appendChild(rawJson(settings, key));
-      box.appendChild(card);
+    nav.innerHTML = '';
+    const keys = Object.keys(settings).filter((k) => !(SETTINGS_META[k] && SETTINGS_META[k].hidden));
+    for (const [group, groupTitle] of SETTINGS_GROUPS) {
+      const inGroup = [...Object.keys(SETTINGS_META), ...keys.filter((k) => !(k in SETTINGS_META))]
+        .filter((k) => keys.includes(k) && ((SETTINGS_META[k] && SETTINGS_META[k].group) || 'other') === group);
+      if (!inGroup.length) continue;
+      nav.appendChild(h('div', { class: 'ad-set-group', 'data-group': group }, groupTitle));
+      box.appendChild(h('h4', { class: 'ad-set-group-title', 'data-group': group }, groupTitle));
+      for (const key of inGroup) {
+        const meta = SETTINGS_META[key] || { title: key, fields: {} };
+        nav.appendChild(h('button', {
+          class: 'ad-set-link', 'data-key': key, 'data-group': group,
+          onclick: (e) => {
+            const card = $('#set-' + key);
+            if (!card) return;
+            scroller.scrollTo({ top: card.offsetTop - 16, behavior: 'smooth' });
+            for (const link of document.querySelectorAll('.ad-set-link')) link.classList.toggle('is-active', link === e.currentTarget);
+          }
+        }, h('span', { class: 'ad-set-icon', html: PC.icons.ui(meta.icon || 'settings') || '' }), meta.title));
+        box.appendChild(settingsCard(key, meta, group));
+      }
     }
-    settingsDirty();
+    scroller.scrollTop = keepScroll;
+    filterSettings();
+    spySettings();
+    updateSaveBar();
+  }
+
+  function settingsCard(key, meta, group) {
+    const card = h('section', { class: 'ad-card ad-set-card', id: 'set-' + key, 'data-group': group },
+      h('h3', null, meta.title),
+      h('p', null, (meta.desc || '') + (meta.restart ? ' Değişiklik sunucu yeniden başlayınca uygulanır.' : '')));
+    const value = settings[key];
+    const isObject = value && typeof value === 'object' && !Array.isArray(value);
+    const advanced = meta.advanced || [];
+    if (key === 'shortcuts') card.appendChild(shortcutsEditor());
+    else if (isObject) card.appendChild(sectionFields(value, meta.fields || {}, [...(meta.skip || []), ...advanced]));
+    if (meta.extra) meta.extra(card, value);
+
+    // Gelişmiş: teknik alanlar + ham JSON. Kapalı başlar; çoğu kullanıcı hiç açmaz.
+    const adv = h('details', { class: 'ad-adv' }, h('summary', null, 'Gelişmiş'));
+    if (isObject && advanced.some((k) => k in value)) {
+      const only = Object.keys(value).filter((k) => !advanced.includes(k));
+      adv.appendChild(sectionFields(value, meta.fields || {}, only));
+    }
+    if (!meta.extra || key === 'shortcuts') {
+      const raw = rawJson(settings, key);
+      adv.appendChild(h('div', { class: 'ad-field' }, h('span', null, 'Ham ayar (JSON)'), raw,
+        h('small', null, 'Yalnız ne yaptığını biliyorsan düzenle. Kutudan çıkınca uygulanır.')));
+      adv.addEventListener('toggle', () => { if (adv.open) raw.value = JSON.stringify(settings[key], null, 2); });
+    }
+    if (adv.childNodes.length > 1) card.appendChild(adv);
+    return card;
+  }
+
+  /** Arama: başlık, açıklama ve alan adlarında geçen kelimeye göre kartları süzer. */
+  function filterSettings() {
+    const q = $('#settings-search').value.trim().toLocaleLowerCase('tr');
+    let any = false;
+    const groupsShown = new Set();
+    for (const card of document.querySelectorAll('.ad-set-card')) {
+      const show = !q || card.textContent.toLocaleLowerCase('tr').includes(q);
+      card.hidden = !show;
+      const link = document.querySelector(`.ad-set-link[data-key="${card.id.slice(4)}"]`);
+      if (link) link.hidden = !show;
+      if (show) { any = true; groupsShown.add(card.dataset.group); }
+    }
+    for (const el of document.querySelectorAll('.ad-set-group, .ad-set-group-title')) el.hidden = !groupsShown.has(el.dataset.group);
+    $('#settings-none').hidden = any;
+  }
+
+  $('#settings-search').addEventListener('input', filterSettings);
+
+  /** Kaydırdıkça menüde o an görünen bölümü vurgula. */
+  let spyBound = false;
+  function spySettings() {
+    const scroller = $('#settings-scroll');
+    const update = () => {
+      let current = null;
+      for (const card of document.querySelectorAll('.ad-set-card')) {
+        if (card.hidden) continue;
+        if (card.offsetTop - scroller.scrollTop <= 80) current = card.id.slice(4);
+        else if (!current) current = card.id.slice(4);
+      }
+      if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) {
+        const visible = [...document.querySelectorAll('.ad-set-card')].filter((c) => !c.hidden);
+        if (visible.length) current = visible[visible.length - 1].id.slice(4);
+      }
+      for (const link of document.querySelectorAll('.ad-set-link')) link.classList.toggle('is-active', link.dataset.key === current);
+    };
+    if (!spyBound) { scroller.addEventListener('scroll', update, { passive: true }); spyBound = true; }
+    update();
   }
 
   function sectionFields(obj, fields, skip = []) {
@@ -1305,17 +1817,17 @@
     const keys = [...Object.keys(fields).filter((k) => k in obj), ...Object.keys(obj).filter((k) => !(k in fields))]
       .filter((k) => !skip.includes(k));
     for (const k of keys) {
-      const [label, help, kindHint] = fields[k] || [k];
+      const [label, help, kindHint, options] = fields[k] || [k];
       const value = obj[k];
       const kind = kindHint || (typeof value === 'boolean' ? 'bool' : typeof value === 'number' ? 'number'
         : typeof value === 'string' ? 'text' : value === null ? 'text-null'
           : Array.isArray(value) && value.every((v) => typeof v !== 'object') ? 'list' : 'json');
-      grid2.appendChild(settingInput(obj, k, label, help, kind));
+      grid2.appendChild(settingInput(obj, k, label, help, kind, options));
     }
     return grid2;
   }
 
-  function settingInput(obj, k, label, help, kind) {
+  function settingInput(obj, k, label, help, kind, options) {
     const changed = () => settingsDirty();
     if (kind === 'bool') {
       return h('label', { class: 'ad-check', style: 'margin:6px 0 14px' },
@@ -1323,7 +1835,11 @@
         h('span', null, label, help ? h('small', { class: 'ad-help', style: 'margin-top:2px' }, help) : null));
     }
     let input;
-    if (kind === 'number' || kind === 'number-null') {
+    if (kind === 'select') {
+      input = h('select', { onchange: (e) => { obj[k] = e.target.value; changed(); } },
+        options.map(([v, text]) => h('option', { value: v }, text)));
+      input.value = obj[k];
+    } else if (kind === 'number' || kind === 'number-null') {
       input = h('input', {
         type: 'number', value: obj[k] ?? '', step: 'any',
         oninput: (e) => { obj[k] = e.target.value === '' ? (kind === 'number' ? 0 : null) : Number(e.target.value); changed(); }
@@ -1346,6 +1862,54 @@
       });
     }
     return h('label', { class: 'ad-field' }, h('span', null, label), input, help ? h('small', null, help) : null);
+  }
+
+  /**
+   * Oyun afişleri: bulunan her oyun için küçük resim + "Resim seç" / "Kaldır".
+   * Seçilen resim /icons'a yüklenir ve settings.json → games.images[oyun kimliği] olarak saklanır.
+   */
+  function gameImagesEditor(section) {
+    const wrap = h('div', null, h('div', { class: 'ad-section-title', style: 'margin-top:18px' }, 'Oyun resimleri'),
+      h('p', { class: 'ad-help', style: 'margin:-4px 0 10px' }, 'Afişi görünmeyen ya da beğenmediğin oyuna kendi resmini koy. Dikey (2:3) resimler en iyi görünür.'));
+    const body = h('div', { class: 'ad-game-list' }, h('p', { class: 'ad-help' }, 'Oyun listesi yükleniyor…'));
+    wrap.appendChild(body);
+    const thumbOf = (game) => {
+      const own = section.images && section.images[game.id];
+      if (own) return own;
+      // Kaydedilmiş özel resim kaldırıldıysa eski afiş ancak kaydedince geri gelir; o zamana kadar ikon.
+      if (game.cover && (game.source === 'custom' || game.cover.indexOf('/icons/') !== 0)) return game.cover;
+      return game.icon || null;
+    };
+    const row = (game) => {
+      const thumb = thumbOf(game);
+      const own = section.images && section.images[game.id];
+      const el = h('div', { class: 'ad-game-row' },
+        h('div', { class: 'ad-game-thumb' + (thumb && thumb === game.icon ? ' is-icon' : '') },
+          thumb ? h('img', { src: thumb, alt: '' }) : h('span', null, game.name.charAt(0).toUpperCase())),
+        h('div', { class: 'ad-game-info' },
+          h('strong', null, game.name),
+          h('small', null, own ? 'Kendi resmin' : game.cover ? 'Otomatik afiş' : game.icon ? 'Afiş yok, oyunun ikonu gösteriliyor' : 'Afiş yok')),
+        h('button', {
+          class: 'ad-btn', type: 'button',
+          onclick: () => uploadIcon((url) => {
+            section.images = section.images || {};
+            section.images[game.id] = url;
+            settingsDirty();
+            el.replaceWith(row(game));
+          })
+        }, own ? 'Değiştir' : 'Resim seç'),
+        own ? h('button', {
+          class: 'ad-btn ad-btn-ghost', type: 'button', title: 'Otomatik afişe dön',
+          onclick: () => { delete section.images[game.id]; settingsDirty(); el.replaceWith(row(game)); }
+        }, 'Kaldır') : null);
+      return el;
+    };
+    fetch('/api/topics/games').then((r) => r.json()).then((games) => {
+      body.innerHTML = '';
+      for (const game of games || []) body.appendChild(row(game));
+      if (!(games || []).length) body.appendChild(h('p', { class: 'ad-help' }, 'Şu an listelenen oyun yok.'));
+    }).catch(() => { body.innerHTML = ''; body.appendChild(h('p', { class: 'ad-help' }, 'Oyun listesi alınamadı.')); });
+    return wrap;
   }
 
   /** Fan adları: her fan için bir kutu; boş bırakılan fan donanımın kendi adını kullanır. */
@@ -1412,7 +1976,7 @@
     const area = h('textarea', { spellcheck: 'false' });
     area.value = JSON.stringify(parent[key], null, 2);
     area.addEventListener('change', () => {
-      try { parent[key] = JSON.parse(area.value); settingsDirty(); } catch { toast(key + ': geçersiz JSON', 'err'); }
+      try { parent[key] = JSON.parse(area.value); renderSettings(); } catch { toast(key + ': geçersiz JSON', 'err'); }
     });
     return area;
   }
@@ -1739,6 +2303,52 @@
     box.appendChild(table);
   }
 
+  // ================================================================ başlarken
+
+  /**
+   * İlk kurulum rehberi: tasarımcının üstünde üç adım. Cihaz eşleşip düzen bir kez kaydedilince
+   * ya da kullanıcı kapatınca bir daha görünmez.
+   */
+  let pairedCount = null;
+
+  async function loadWelcome() {
+    try { pairedCount = (await api('GET', '/devices')).length; } catch { pairedCount = 0; }
+    renderWelcome();
+  }
+
+  function renderWelcome() {
+    const box = $('#welcome');
+    let dismissed = false;
+    let saved = false;
+    try {
+      dismissed = localStorage.getItem('pc.admin.welcome') === 'done';
+      saved = localStorage.getItem('pc.admin.saved') === '1';
+    } catch { /* yok say */ }
+    const paired = pairedCount > 0;
+    if (dismissed || pairedCount === null || (paired && saved)) {
+      if (paired && saved) { try { localStorage.setItem('pc.admin.welcome', 'done'); } catch { /* yok say */ } }
+      box.hidden = true;
+      return;
+    }
+    const step = (n, done, title, text, action) => h('li', { class: 'ad-step' + (done ? ' is-done' : '') },
+      h('span', { class: 'ad-step-num', html: done ? GLYPH.check : String(n) }),
+      h('span', { class: 'ad-step-text' }, h('b', null, title), h('small', null, text)),
+      action || null);
+    box.innerHTML = '';
+    box.appendChild(h('div', { class: 'ad-welcome-head' },
+      h('div', null, h('h3', null, 'DeckOS\x27a hoş geldin'), h('p', null, 'Üç adımda tablet ya da telefonun hazır.')),
+      h('button', {
+        class: 'ad-icon-btn', title: 'Kapat', html: GLYPH.close,
+        onclick: () => { try { localStorage.setItem('pc.admin.welcome', 'done'); } catch { /* yok say */ } box.hidden = true; }
+      })));
+    box.appendChild(h('ol', { class: 'ad-steps' },
+      step(1, paired, 'Cihazı bağla', 'Tabletin tarayıcısına Bağlan sayfasındaki adresi yaz.',
+        paired ? null : h('button', { class: 'ad-btn ad-btn-primary', onclick: () => showView('connect') }, 'Adresi göster')),
+      step(2, paired, 'Eşleştir', 'Tablette bir butona bas; bu bilgisayarda çıkan 6 haneli kodu tablete yaz.'),
+      step(3, saved, 'Paneli düzenle', 'Soldan widget ekle, sürükleyip yerleştir, alttaki Kaydet\x27e bas.')));
+    box.hidden = false;
+  }
+
   // ================================================================ başlat
 
   (async () => {
@@ -1756,6 +2366,7 @@
     const hash = location.hash.replace('#', '');
     if (document.getElementById('view-' + hash)) view = hash;
     showView(view);
+    loadWelcome();
     refreshUpdate(false);
     setInterval(() => { if (!updating) refreshUpdate(false); }, 5 * 60 * 1000);
     window.addEventListener('hashchange', () => {

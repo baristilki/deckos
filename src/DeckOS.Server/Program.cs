@@ -165,6 +165,9 @@ app.MapGet("/api/health", (ServerInfo info, ConnectionManager connections) =>
         clients = connections.Count,
     }, ProtocolJson.Options));
 
+// iPad (iOS 9) "ekranı açık tut": panel 15 sn'de bir buraya gider. 204 sayfayı değiştirmez ama iOS kilit sayacını sıfırlar.
+app.MapGet("/api/awake", () => Results.NoContent());
+
 app.MapGet("/api/topics/{topic}", (string topic, IEventBus bus) =>
     bus.TryGetState(topic, out var data)
         ? Results.Json(data, ProtocolJson.Options)
