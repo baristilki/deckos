@@ -140,14 +140,55 @@
       render();
     }
 
+    // Sakin sıralama: değerler her 2 saniyede gelir ama sıra yumuşatılmış değerlere göre ve en sık
+    // REORDER_EVERY ölçümde bir değişir. Sıralama sütunu değişince hemen yeniden dizilir.
+    var REORDER_EVERY = 3;
+    var smooth = {};
+    var order = null;
+    var orderSort = null;
+    var ticks = 0;
+
+    function smoothen(items) {
+      var next = {};
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        var old = smooth[it.key];
+        next[it.key] = old ? {
+          cpu: old.cpu * 0.6 + (it.cpu || 0) * 0.4,
+          gpu: old.gpu * 0.6 + (it.gpu || 0) * 0.4,
+          ram: old.ram * 0.6 + (it.ram || 0) * 0.4
+        } : { cpu: it.cpu || 0, gpu: it.gpu || 0, ram: it.ram || 0 };
+      }
+      smooth = next;
+      ticks++;
+    }
+
     function sorted(items) {
-      var copy = items.slice(0);
-      copy.sort(function (a, b) {
-        var x = b[sort] || 0;
-        var y = a[sort] || 0;
-        return x !== y ? x - y : (b.cpu || 0) - (a.cpu || 0);
-      });
-      return copy;
+      var byKey = {};
+      for (var i = 0; i < items.length; i++) { byKey[items[i].key] = items[i]; }
+      if (!order || orderSort !== sort || ticks % REORDER_EVERY === 0) {
+        var copy = items.slice(0);
+        copy.sort(function (a, b) {
+          var sa = smooth[a.key] || a;
+          var sb = smooth[b.key] || b;
+          var x = sb[sort] || 0;
+          var y = sa[sort] || 0;
+          return x !== y ? x - y : (sb.cpu || 0) - (sa.cpu || 0);
+        });
+        order = [];
+        for (var j = 0; j < copy.length; j++) { order.push(copy[j].key); }
+        orderSort = sort;
+      }
+      // Eski sıra korunur; kapanan programlar çıkar, yeni açılanlar sona eklenir (sonraki dizilişte yerini alır).
+      var out = [];
+      var seen = {};
+      for (var k = 0; k < order.length; k++) {
+        if (byKey.hasOwnProperty(order[k])) { out.push(byKey[order[k]]); seen[order[k]] = true; }
+      }
+      for (var n = 0; n < items.length; n++) {
+        if (!seen[items[n].key]) { out.push(items[n]); }
+      }
+      return out;
     }
 
     function fillRow(row, item, index, maxRam) {
@@ -317,6 +358,7 @@
 
     function apply(value) {
       data = value || null;
+      if (data && data.items) { smoothen(data.items); }
       render();
     }
 

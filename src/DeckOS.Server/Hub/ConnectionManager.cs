@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 
 namespace DeckOS.Server.Hub;
 
-public sealed class ConnectionManager
+public sealed class ConnectionManager : DeckOS.Core.Messaging.ITopicWatchers
 {
     private readonly ConcurrentDictionary<string, ClientConnection> _clients = new();
 

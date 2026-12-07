@@ -1,90 +1,80 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using DeckOS.Core.Messaging;
-using DeckOS.Core.Settings;
 
 namespace DeckOS.Shortcuts;
 
-/// <summary>"discord" topic'i. Mode = "hotkey": durum Discord'dan okunmaz, gönderilen kısayollardan izlenir.</summary>
+/// <summary>"discord" topic'i. Mode: "ui" = Discord bulundu, durum Discord'dan okunuyor; "offline" = Discord açık değil.</summary>
 public sealed record DiscordSnapshot(bool Muted, bool Deafened, string Mode);
 
 /// <summary>
-/// Discord sessiz/sağır: Discord'un genel (oyun içindeyken de çalışan) tuş atamalarına kısayol gönderir.
-/// Discord'un kendi durumunu okuyamaz (bunun için Discord RPC onayı gerekir); bu yüzden durum
-/// gönderilen tuşlardan takip edilir. Discord'da elle değiştirilirse "discord.reset" ile eşitlenir.
-/// Discord davranışı: sağırlaştırınca mikrofon da kapanır, sağırlık kalkınca önceki sessiz durumu döner.
+/// Discord sessiz/sağır. Discord'un kendi düğmelerine erişilebilirlik arayüzüyle basar (<see cref="DiscordUi"/>):
+/// hangi pencere önde olursa olsun, Discord simge durumunda ya da tepsideyken de çalışır, ayar gerektirmez.
+/// Durum Discord'dan okunur: Discord'da elle değiştirilse de tablet birkaç saniye içinde görür.
 /// </summary>
-public sealed class DiscordService(IEventBus bus, ISettingsStore settings, ILogger<DiscordService> logger) : IHostedService
+public sealed class DiscordService(IEventBus bus, ITopicWatchers watchers, ILogger<DiscordService> logger) : BackgroundService
 {
     public const string Topic = "discord";
 
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
+
+    private readonly DiscordUi _ui = new();
     private readonly Lock _lock = new();
-    private bool _muted;
-    private bool _deafened;
+    private DiscordSnapshot? _last;
 
-    public Task StartAsync(CancellationToken cancellationToken)
+    public DiscordSnapshot ToggleMute() => Press(deafen: false);
+
+    public DiscordSnapshot ToggleDeafen() => Press(deafen: true);
+
+    /// <summary>Eski istemciler için: artık durum Discord'dan okunduğu için yalnızca yeniden okur.</summary>
+    public DiscordSnapshot Reset() => Publish(_ui.Read());
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        Publish();
-        return Task.CompletedTask;
-    }
-
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-    public DiscordSnapshot ToggleMute()
-    {
-        var options = settings.Get<DiscordOptions>("discord");
-        KeySender.SendCombo(options.MuteHotkey);
-        lock (_lock)
+        Publish(null);
+        using var timer = new PeriodicTimer(PollInterval);
+        while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            // Sağırken "sessizi aç" Discord'da sağırlığı da kaldırır.
-            if (_deafened)
+            if (!watchers.HasSubscriber(Topic))
             {
-                _deafened = false;
-                _muted = false;
+                continue;
             }
-            else
+
+            try
             {
-                _muted = !_muted;
+                Publish(_ui.Read());
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+            {
+                logger.LogDebug("Discord durumu okunamadı: {Message}", ex.Message);
             }
         }
-
-        return Publish();
     }
 
-    public DiscordSnapshot ToggleDeafen()
+    private DiscordSnapshot Press(bool deafen)
     {
-        var options = settings.Get<DiscordOptions>("discord");
-        KeySender.SendCombo(options.DeafenHotkey);
-        lock (_lock)
-        {
-            _deafened = !_deafened;
-        }
-
-        return Publish();
+        var state = _ui.Press(deafen)
+                    ?? throw new InvalidOperationException("Discord bulunamadı. Discord açık ve giriş yapılmış olmalı.");
+        return Publish(state);
     }
 
-    /// <summary>Takip edilen durumu Discord'un gerçek durumuyla eşitlemek için (tuş göndermez).</summary>
-    public DiscordSnapshot Reset(bool muted, bool deafened)
+    private DiscordSnapshot Publish(DiscordUi.State? state)
     {
+        var snapshot = state is null
+            ? new DiscordSnapshot(false, false, "offline")
+            : new DiscordSnapshot(state.Muted || state.Deafened, state.Deafened, "ui");
         lock (_lock)
         {
-            _muted = muted;
-            _deafened = deafened;
-        }
+            if (snapshot == _last)
+            {
+                return snapshot;
+            }
 
-        logger.LogInformation("Discord durumu eşitlendi: sessiz={Muted}, sağır={Deafened}", muted, deafened);
-        return Publish();
-    }
-
-    private DiscordSnapshot Publish()
-    {
-        DiscordSnapshot snapshot;
-        lock (_lock)
-        {
-            snapshot = new DiscordSnapshot(_muted || _deafened, _deafened, "hotkey");
+            _last = snapshot;
         }
 
         bus.PublishState(Topic, snapshot);
+
         return snapshot;
     }
 }

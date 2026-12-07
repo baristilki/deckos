@@ -2626,7 +2626,7 @@ body {
 .w-procs-stat-label {
   margin-right: 0.45em;
   color: #8790a3;
-  font-size: 0.62em;
+  font-size: 0.7em;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
@@ -2637,7 +2637,7 @@ body {
 
 .w-procs-stat-value {
   color: #f3f6fb;
-  font-size: 1.05em;
+  font-size: 1.25em;
   font-weight: 500;
   -webkit-font-feature-settings: "tnum";
   font-feature-settings: "tnum";
@@ -2687,11 +2687,11 @@ body {
   -webkit-box-align: center;
   -webkit-align-items: center;
   align-items: center;
-  height: 2.35em;
+  height: 2.3em;
   padding: 0 0.45em;
   overflow: hidden;
   border-radius: 0.55em;
-  font-size: 0.9em;
+  font-size: 1.05em;
   -webkit-transition: background-color 0.15s;
   transition: background-color 0.15s;
 }
@@ -2958,11 +2958,11 @@ body {
   -webkit-flex-shrink: 0;
   flex-shrink: 0;
   margin-left: 0.6em;
-  padding: 0.25em 0.6em;
+  padding: 0.35em 0.8em;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 1em;
   color: #a9b1c2;
-  font-size: 0.62em;
+  font-size: 0.72em;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -2986,7 +2986,7 @@ body {
   align-items: center;
   padding: 0.15em 0.45em 0.3em;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  font-size: 0.9em;
+  font-size: 1.05em;
 }
 
 .w-procs-cols-name {
@@ -3095,7 +3095,7 @@ body {
 }
 
 .w-procs.is-double .w-proc {
-  height: 3.3em;
+  height: 3.1em;
 }
 
 .w-procs.is-double .w-proc-icon {

@@ -38,7 +38,7 @@ public sealed class ShortcutCommandHandler(ShortcutService shortcuts) : ICommand
     }
 }
 
-/// <summary>discord.toggleMute | discord.toggleDeafen | discord.reset {muted, deafened}</summary>
+/// <summary>discord.toggleMute | discord.toggleDeafen | discord.reset (durumu Discord'dan yeniden okur)</summary>
 public sealed class DiscordCommandHandler(DiscordService discord) : ICommandHandler
 {
     public string Prefix => "discord.";
@@ -51,7 +51,7 @@ public sealed class DiscordCommandHandler(DiscordService discord) : ICommandHand
             {
                 "discord.toggleMute" => discord.ToggleMute(),
                 "discord.toggleDeafen" => discord.ToggleDeafen(),
-                "discord.reset" => discord.Reset(Flag(request.Args, "muted"), Flag(request.Args, "deafened")),
+                "discord.reset" => discord.Reset(),
                 _ => null,
             };
 
@@ -59,7 +59,7 @@ public sealed class DiscordCommandHandler(DiscordService discord) : ICommandHand
                 ? CommandResult.Fail("unknown_action", $"Bilinmeyen komut: {request.Action}")
                 : CommandResult.Success(result));
         }
-        catch (Exception ex) when (ex is FormatException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
             return ValueTask.FromResult(CommandResult.Fail("failed", ex.Message));
         }

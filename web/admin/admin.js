@@ -1162,8 +1162,10 @@
       }
     },
     discord: {
-      title: 'Discord', desc: 'Discord → Ayarlar → Tuş Atamaları\'ndaki kısayollarla aynı olmalı.',
-      fields: { muteHotkey: ['Sessiz kısayolu', 'ör. Ctrl+Shift+M'], deafenHotkey: ['Sağırlaştır kısayolu', 'ör. Ctrl+Shift+D'] }
+      // Eski sürümlerden kalan bölüm: artık ayar gerekmiyor.
+      title: 'Discord', desc: 'Ayar gerekmez. Tabletteki Discord Sessiz / Sağır butonları açık Discord\x27un kendi düğmelerine basar ve durumu Discord\x27dan okur; Discord simge durumunda ya da tepsideyken de çalışır.',
+      skip: ['muteHotkey', 'deafenHotkey'],
+      extra: () => {}
     },
     shortcuts: { title: 'Kısayollar', desc: 'Butonların çalıştırabileceği programlar, siteler ve tuş kombinasyonları. Kaydedince hemen kullanılabilir.' },
     fans: {

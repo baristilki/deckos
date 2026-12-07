@@ -73,6 +73,7 @@ builder.Services.AddSingleton(paths);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ServerInfo>();
 builder.Services.AddSingleton<ConnectionManager>();
+builder.Services.AddSingleton<DeckOS.Core.Messaging.ITopicWatchers>(sp => sp.GetRequiredService<ConnectionManager>());
 builder.Services.AddSingleton<EventBus>();
 builder.Services.AddSingleton<IEventBus>(sp => sp.GetRequiredService<EventBus>());
 builder.Services.AddSingleton<CommandRouter>();

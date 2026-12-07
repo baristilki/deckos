@@ -22,13 +22,6 @@
     "allowGuestView": true
   },
 
-  "discord": {
-    // Discord → Ayarlar → Tuş Atamaları'ndaki "Sesi Kapat/Aç" ve "Sağırlaştır" kısayolları.
-    // Oyunla çakışmasın diye F13/F14 gibi boş tuşlar önerilir (Discord'da da aynısını atayın).
-    "muteHotkey": "Ctrl+Shift+M",
-    "deafenHotkey": "Ctrl+Shift+D"
-  },
-
   // Tablet butonlarının çalıştırabileceği kısayollar. Tablet yalnızca "id" gönderir.
   // type: "app" (program), "uri" (steam://...), "url" (web), "keys" (tuş/makro), "text" (metin yaz)
   // keys örnek makro: ["Ctrl+C", { "delay": 100 }, "Ctrl+V"]

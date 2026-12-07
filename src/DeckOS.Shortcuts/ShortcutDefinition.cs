@@ -34,13 +34,3 @@ public sealed class ShortcutDefinition
     /// <summary>text için yazılacak metin.</summary>
     public string? Text { get; set; }
 }
-
-/// <summary>config/settings.json → "discord".</summary>
-public sealed class DiscordOptions
-{
-    /// <summary>Discord → Ayarlar → Tuş Atamaları'nda "Sesi Kapat/Aç" için atanmış kısayol.</summary>
-    public string MuteHotkey { get; set; } = "Ctrl+Shift+M";
-
-    /// <summary>Discord'da "Sağırlaştır" için atanmış kısayol.</summary>
-    public string DeafenHotkey { get; set; } = "Ctrl+Shift+D";
-}
