@@ -6,7 +6,9 @@ namespace DeckOS.Audio;
 /// <summary>
 /// audio.setVolume {value} | audio.stepVolume {delta} | audio.toggleMute | audio.setMute {muted}
 /// audio.toggleMic | audio.setMic {muted}
-/// audio.toggleAppMute {app} | audio.setAppMute {app, muted} — tek programın sesi (app: işlem adı, ör. "chrome")
+/// audio.toggleAppMute {app} | audio.setAppMute {app, muted} | audio.setAppVolume {app, value}
+///   — tek programın sesi (app: işlem adı, ör. "chrome"; "mixer" topic'indeki key)
+/// audio.cycleOutput {names?: [..]} — varsayılan çıkışı sıradaki cihaza geçirir (names boşsa tüm cihazlar)
 /// </summary>
 public sealed class AudioCommandHandler(AudioService audio) : ICommandHandler
 {
@@ -37,7 +39,24 @@ public sealed class AudioCommandHandler(AudioService audio) : ICommandHandler
                 return AppMute(audio.SetAppMuted(app, null));
             case "audio.setAppMute" when TryString(args, "app", out var app2) && TryBool(args, "muted", out var appMuted):
                 return AppMute(audio.SetAppMuted(app2, appMuted));
-            case "audio.setVolume" or "audio.stepVolume" or "audio.setMute" or "audio.setMic" or "audio.toggleAppMute" or "audio.setAppMute":
+            case "audio.setAppVolume" when TryString(args, "app", out var app3) && TryInt(args, "value", out var appVolume):
+                return ValueTask.FromResult(audio.SetAppVolume(app3, appVolume)
+                    ? CommandResult.Success()
+                    : CommandResult.Fail("no_session", "Bu program şu an ses çalmıyor."));
+            case "audio.cycleOutput":
+            {
+                var names = new List<string>();
+                if (args.ValueKind == JsonValueKind.Object && args.TryGetProperty("names", out var list) && list.ValueKind == JsonValueKind.Array)
+                {
+                    names.AddRange(list.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(e.GetString())).Select(e => e.GetString()!));
+                }
+
+                var output = audio.CycleOutput(names);
+                return ValueTask.FromResult(output is null
+                    ? CommandResult.Fail("no_device", "Seçili ses cihazlarından hiçbiri bağlı değil.")
+                    : CommandResult.Success(new { output }));
+            }
+            case "audio.setVolume" or "audio.stepVolume" or "audio.setMute" or "audio.setMic" or "audio.toggleAppMute" or "audio.setAppMute" or "audio.setAppVolume":
                 return ValueTask.FromResult(CommandResult.Fail("bad_args", "Eksik veya hatalı parametre."));
             default:
                 return ValueTask.FromResult(CommandResult.Fail("unknown_action", $"Bilinmeyen komut: {request.Action}"));

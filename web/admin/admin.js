@@ -136,6 +136,10 @@
     ai: { icon: 'bolt', name: 'AI kota', desc: 'Claude / Codex', w: 3, h: 2, props: () => ({ provider: 'claude' }) },
     games: { icon: 'gamepad', name: 'Oyunlar', desc: 'Afişli oyun başlatıcı', w: 4, h: 1, props: () => ({}) },
     processes: { icon: 'cpu', name: 'İşlemler', desc: 'Programların CPU / RAM / GPU kullanımı', w: 4, h: 4, props: () => ({}) },
+    fps: { icon: 'gamepad', name: 'FPS', desc: 'Oyunun saniyedeki kare sayısı', w: 2, h: 2, props: () => ({}) },
+    obs: { icon: 'video', name: 'OBS', desc: 'Sahneler, yayın, kayıt', w: 4, h: 2, props: () => ({}) },
+    timer: { icon: 'bell', name: 'Zamanlayıcı', desc: 'Geri sayım ve kronometre', w: 2, h: 2, props: () => ({}) },
+    mixer: { icon: 'volume', name: 'Ses karıştırıcı', desc: 'Her programın sesi ayrı (Chrome, Discord, oyun)', w: 4, h: 2, props: () => ({}) },
     label: { icon: 'clipboard', name: 'Yazı', desc: 'Başlık, not', w: 2, h: 1, props: () => ({ text: 'Başlık', size: 'm' }) }
   };
 
@@ -179,6 +183,7 @@
     { key: 'audio.toggleMic', group: 'Medya ve ses', name: 'Mikrofonu aç / kapat', icon: 'mic', label: 'Mikrofon', state: { topic: 'audio', path: 'micMuted' }, activeIcon: 'mic-off', activeLabel: 'Mikrofon kapalı' },
     { key: 'volume.up', group: 'Medya ve ses', action: 'audio.stepVolume', args: { delta: 5 }, name: 'Sesi artır (+5)', icon: 'volume', label: 'Ses +' },
     { key: 'volume.down', group: 'Medya ve ses', action: 'audio.stepVolume', args: { delta: -5 }, name: 'Sesi azalt (−5)', icon: 'volume', label: 'Ses −' },
+    { key: 'audio.cycleOutput', group: 'Medya ve ses', name: 'Ses çıkışını değiştir (kulaklık / hoparlör)', icon: 'headphones', label: 'Ses çıkışı', args: { names: [] }, outputs: true, liveLabel: { topic: 'audio', path: 'output' } },
     { key: 'discord.toggleMute', group: 'Discord', name: 'Discord: Sessiz', icon: 'mic', label: 'Discord Sessiz', state: { topic: 'discord', path: 'muted' }, activeIcon: 'mic-off', activeLabel: 'Discord sessizde' },
     { key: 'discord.toggleDeafen', group: 'Discord', name: 'Discord: Sağırlaştır', icon: 'headphones', label: 'Discord Sağır', state: { topic: 'discord', path: 'deafened' }, activeIcon: 'headphones-off', activeLabel: 'Discord sağır' },
     { key: 'fan.preset', group: 'Fan ve ışık', name: 'Fan hazır ayarı', icon: 'fan', label: 'Fanlar', args: { name: 'balanced' }, choice: { key: 'name', label: 'Hazır ayar', options: FAN_PRESETS } },
@@ -186,6 +191,21 @@
     { key: 'rgb.on', group: 'Fan ve ışık', name: 'Işıkları aç', icon: 'sparkle', label: 'Işık aç' },
     { key: 'rgb.off', group: 'Fan ve ışık', name: 'Işıkları kapat', icon: 'power', label: 'Işık kapat' },
     { key: 'rgb.color', group: 'Fan ve ışık', name: 'Işık rengini ayarla', icon: 'sparkle', label: 'Renk', args: { hex: '#4f8cff' }, colorArg: 'hex' },
+    { key: 'obs.toggleStream', group: 'OBS', name: 'OBS: Yayını başlat / bitir', icon: 'video', label: 'Yayın', state: { topic: 'obs', path: 'streaming' }, activeLabel: 'Yayında' },
+    { key: 'obs.toggleRecord', group: 'OBS', name: 'OBS: Kaydı başlat / durdur', icon: 'record', label: 'Kayıt', state: { topic: 'obs', path: 'recording' }, activeLabel: 'Kayıtta' },
+    { key: 'obs.toggleRecordPause', group: 'OBS', name: 'OBS: Kaydı duraklat / devam', icon: 'pause', label: 'Duraklat', state: { topic: 'obs', path: 'recordPaused' }, activeLabel: 'Duraklatıldı' },
+    { key: 'obs.scene', group: 'OBS', name: 'OBS: Sahneye geç', icon: 'layers', label: 'Sahne', args: { name: '' }, textArg: { key: 'name', label: 'Sahne adı', help: 'OBS\x27teki adıyla aynı yaz (büyük/küçük harf dahil)' } },
+    { key: 'obs.toggleMic', group: 'OBS', name: 'OBS: Mikrofonu sustur / aç', icon: 'mic', label: 'OBS mikrofon' },
+    { key: 'obs.toggleDesktop', group: 'OBS', name: 'OBS: Masaüstü sesini sustur / aç', icon: 'volume', label: 'OBS ses' },
+    { key: 'obs.saveReplay', group: 'OBS', name: 'OBS: Tekrar oynatmayı kaydet', icon: 'download', label: 'Klip' },
+    { key: 'power.lock', group: 'Bilgisayar', name: 'Kilitle', icon: 'lock', label: 'Kilitle' },
+    { key: 'power.monitorOff', group: 'Bilgisayar', name: 'Ekranı kapat', icon: 'moon', label: 'Ekranı kapat' },
+    { key: 'power.sleep', group: 'Bilgisayar', name: 'Uyku', icon: 'moon', label: 'Uyku', confirm: true },
+    { key: 'power.signOut', group: 'Bilgisayar', name: 'Oturumu kapat', icon: 'power', label: 'Oturumu kapat', confirm: true },
+    { key: 'power.restart', group: 'Bilgisayar', name: 'Yeniden başlat', icon: 'refresh', label: 'Yeniden başlat', confirm: true },
+    { key: 'power.shutdown', group: 'Bilgisayar', name: 'Bilgisayarı kapat', icon: 'power', label: 'Kapat', confirm: true },
+    { key: 'macro', group: 'Diğer', name: 'Birden çok iş (sırayla, makro)', icon: 'layers', label: '' },
+    { key: 'wait', group: 'Diğer', name: 'Bekle', stepOnly: true },
     { key: 'custom', group: 'Diğer', name: 'Özel komut (gelişmiş)' }
   ];
 
@@ -365,7 +385,7 @@
           if (layout.pages.length <= 1) { toast('En az bir sayfa kalmalı', 'err'); return; }
           if (!await askYes(`"${p.name}" sayfası ve içindeki ${p.widgets.length} widget silinsin mi?`)) return;
           const removed = layout.pages.splice(i, 1)[0];
-          for (const w of removed.widgets) if (w.props && w.props.shortcut) dropOwnedShortcut(w.props.shortcut);
+          for (const w of removed.widgets) dropWidgetShortcuts(w.props);
           pageIndex = clamp(pageIndex, 0, layout.pages.length - 1);
           selectedId = null;
           markDirty();
@@ -431,7 +451,7 @@
       x: spot.x, y: spot.y, w: size.w, h: size.h,
       props: base ? clone(base.props || {}) : meta.props()
     };
-    if (base) cloneOwnedShortcut(def.props);
+    if (base) for (const t of actionTargets(def.props)) cloneOwnedShortcut(t);
     page().widgets.push(def);
     selectedId = def.id;
     markDirty();
@@ -506,6 +526,49 @@
     if (e.target.checked) delete layout.autoRotate; else layout.autoRotate = false;
     markDirty();
   });
+  // ---------------------------------------------------------------- yedek
+  $('#backup-download').addEventListener('click', async () => {
+    try {
+      const res = await fetch('/api/admin/backup', { headers: { 'X-DeckOS': 'admin' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const url = URL.createObjectURL(await res.blob());
+      const d = new Date();
+      const a = h('a', { href: url, download: `deckos-yedek-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json` });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast('Yedek indirildi', 'ok');
+    } catch (e) {
+      toast('Yedek alınamadı: ' + e.message, 'err');
+    }
+  });
+
+  $('#backup-restore').addEventListener('click', () => {
+    const input = $('#backup-file');
+    input.value = '';
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return;
+      let data;
+      try { data = JSON.parse(await file.text()); } catch { toast('Dosya okunamadı (JSON değil)', 'err'); return; }
+      if (!data || !data.deckosBackup) { toast('Bu bir DeckOS yedeği değil', 'err'); return; }
+      const when = data.created ? new Date(data.created).toLocaleString('tr-TR') : 'bilinmeyen tarih';
+      const pages = data.layout && data.layout.pages ? data.layout.pages.length : 0;
+      if (!await askYes(`${when} tarihli yedek (${pages} sayfa) geri yüklensin mi? Şu anki düzen ve ayarların yerine geçer; kaydedilmemiş değişiklikler kaybolur.`)) return;
+      try {
+        const res = await fetch('/api/admin/restore', { method: 'POST', headers: { 'X-DeckOS': 'admin', 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(out.error || out.message || ('HTTP ' + res.status));
+        toast('Yedek geri yüklendi, sayfa yenileniyor…', 'ok');
+        setTimeout(() => location.reload(), 900);
+      } catch (e) {
+        toast('Geri yüklenemedi: ' + e.message, 'err');
+      }
+    };
+    input.click();
+  });
+
   $('#keep-awake').addEventListener('change', (e) => {
     if (e.target.checked) delete layout.keepAwake; else layout.keepAwake = false;
     markDirty();
@@ -724,7 +787,7 @@
   function removeWidget(def) {
     const list = page().widgets;
     list.splice(list.indexOf(def), 1);
-    if (def.props && def.props.shortcut) dropOwnedShortcut(def.props.shortcut);
+    dropWidgetShortcuts(def.props);
     selectedId = null;
     markDirty();
     renderPages();
@@ -740,6 +803,48 @@
 
   // ================================================================ denetçi (seçili widget'ın ayarları)
 
+  /**
+   * Seçili sayfanın ayarı: "Bu program açılınca bu sayfaya geç" (page.autoApps, işlem adları).
+   * Tablet program açılınca bu sayfaya geçer, kapanınca önceki sayfaya döner.
+   */
+  function pageSettings(p) {
+    const wrap = h('div', { class: 'ad-insp-body ad-page-set' },
+      h('div', { class: 'ad-section-title' }, `Sayfa: ${p.name || 'Sayfa'}`),
+      h('p', { class: 'ad-help', style: 'margin:-4px 0 10px' }, 'Bu programlardan biri açılınca tablet bu sayfaya kendiliğinden geçer; kapanınca önceki sayfaya döner. Ör. oyun sayfası için oyunun kendisi.'));
+    const apps = Array.isArray(p.autoApps) ? p.autoApps : [];
+    const setApps = (list) => {
+      if (list.length) p.autoApps = list; else delete p.autoApps;
+      markDirty();
+      renderInspector();
+    };
+    const add = (name) => {
+      const n = String(name || '').trim().toLowerCase().replace(/\.exe$/, '');
+      if (!n) return;
+      if (apps.includes(n)) { toast('Zaten listede', 'err'); return; }
+      setApps([...apps, n]);
+    };
+    const chips = h('div', { class: 'ad-chips' });
+    for (const a of apps) {
+      chips.appendChild(h('span', { class: 'ad-app-chip' }, a + '.exe',
+        h('button', { type: 'button', title: 'Kaldır', html: GLYPH.close, onclick: () => setApps(apps.filter((x) => x !== a)) })));
+    }
+    if (!apps.length) chips.appendChild(h('span', { class: 'ad-help' }, 'Henüz program yok.'));
+    wrap.appendChild(chips);
+
+    const running = h('select', { onchange: (e) => { if (e.target.value) add(e.target.value); } },
+      h('option', { value: '' }, 'Çalışan programlardan seç…'));
+    api('GET', '/running').then((list) => {
+      for (const r of list) running.appendChild(h('option', { value: r.name }, `${r.title} (${r.name}.exe)`));
+    }).catch(() => {});
+    wrap.appendChild(h('label', { class: 'ad-field' }, h('span', null, 'Program ekle'), running,
+      h('small', null, 'Önce oyunu / programı aç, sonra listeden seç.')));
+
+    const manual = h('input', { type: 'text', placeholder: 'ör. League of Legends.exe' });
+    wrap.appendChild(h('div', { class: 'ad-field ad-inline' }, manual,
+      h('button', { class: 'ad-btn', type: 'button', onclick: () => add(manual.value) }, 'Ekle')));
+    return wrap;
+  }
+
   function renderInspector() {
     const box = $('#inspector');
     box.innerHTML = '';
@@ -748,6 +853,7 @@
       box.appendChild(h('div', { class: 'ad-insp-empty' },
         h('div', { style: 'font-size:28px;margin-bottom:10px' }, '⬚'),
         'Ayarlamak için tuvalde bir widget seç', h('br'), 'ya da soldan yeni bir tane ekle.'));
+      if (layout && layout.pages.length) box.appendChild(pageSettings(page()));
       return;
     }
     def.props = def.props || {};
@@ -993,7 +1099,19 @@
   const shortcutList = () => (settings ? (settings.shortcuts = settings.shortcuts || []) : []);
   const findShortcut = (id) => shortcutList().find((x) => x.id === id);
   const ownedShortcut = (props) => (props.shortcut && props.shortcut.startsWith(OWN_PREFIX) ? findShortcut(props.shortcut) : null);
-  const shortcutUsers = (id) => layout.pages.reduce((n, p) => n + p.widgets.filter((w) => w.props && w.props.shortcut === id).length, 0);
+  /** Bir butonun eylem taşıyan tüm parçaları: dokunma (props), uzun basma (props.hold) ve makro adımları. */
+  function actionTargets(props) {
+    if (!props) return [];
+    const out = [props];
+    const steps = (t) => (Array.isArray(t.steps) ? t.steps.filter((x) => x && typeof x === 'object') : []);
+    out.push(...steps(props));
+    if (props.hold && typeof props.hold === 'object') out.push(props.hold, ...steps(props.hold));
+    return out;
+  }
+  const shortcutUsers = (id) => layout.pages.reduce((n, p) => n + p.widgets.reduce((m, w) =>
+    m + actionTargets(w.props).filter((t) => t.shortcut === id).length, 0), 0);
+  /** Widget silinince: ona ait kısayollar (başka buton kullanmıyorsa) da gider. */
+  const dropWidgetShortcuts = (props) => { for (const t of actionTargets(props)) if (t.shortcut) dropOwnedShortcut(t.shortcut); };
 
   /** Butona ait kısayolu, onu kullanan başka buton kalmadıysa siler. */
   function dropOwnedShortcut(id, allowedUses = 0) {
@@ -1016,6 +1134,7 @@
   }
 
   function currentAction(props) {
+    if (typeof props.wait === 'number') return ACTIONS.find((a) => a.key === 'wait');
     if (props.shortcut) {
       const own = ownedShortcut(props);
       if (own) return ACTIONS.find((a) => a.shortcutType === (own.type || 'app')) || ACTIONS.find((a) => a.key === 'shortcut');
@@ -1028,11 +1147,17 @@
     return ACTIONS.find((a) => (a.action || a.key) === props.action && a.key !== 'custom') || ACTIONS.find((a) => a.key === 'custom');
   }
 
-  function applyAction(props, next) {
+  /**
+   * nested: uzun basma ya da makro adımı (kendi etiketi/ikonu/durumu yok; yalnız ne yapacağı).
+   */
+  function applyAction(props, next, nested) {
     const prev = currentAction(props);
     const prevOwned = ownedShortcut(props);
     if (next.shortcutType && !settings) { toast('Ayarlar okunamadı; sayfayı yenileyip tekrar dene', 'err'); renderInspector(); return; }
-    for (const k of ['action', 'args', 'shortcut', 'state', 'activeLabel', 'activeIcon', 'activeColor']) delete props[k];
+    // Makrodan çıkılıyorsa adımlarının kendi kısayolları da gitsin.
+    const oldSteps = Array.isArray(props.steps) ? props.steps : [];
+    for (const k of ['action', 'args', 'shortcut', 'state', 'activeLabel', 'activeIcon', 'activeColor', 'steps', 'wait', 'liveLabel']) delete props[k];
+    for (const st of oldSteps) if (st && st.shortcut) dropOwnedShortcut(st.shortcut);
     if (next.shortcutType) {
       let sc = prevOwned;
       if (sc) {
@@ -1052,12 +1177,19 @@
       if (next.key === 'shortcut') {
         const first = shortcutList().find((x) => !x.id.startsWith(OWN_PREFIX));
         if (first) props.shortcut = first.id;
+      } else if (next.key === 'macro') {
+        props.action = 'macro';
+        props.steps = [];
+      } else if (next.key === 'wait') {
+        props.wait = 500;
       } else if (next.key === 'custom') {
         props.action = prev && prev.key !== 'none' && !prev.shortcutType && prev.key !== 'shortcut' ? (prev.action || prev.key) : 'server.info';
       } else if (next.key !== 'none') {
         props.action = next.action || next.key;
         if (next.args) props.args = clone(next.args);
-        if (next.state) {
+        if (next.liveLabel && !nested) props.liveLabel = clone(next.liveLabel);
+        if (next.confirm && !nested) props.confirm = true;
+        if (next.state && !nested) {
           props.state = clone(next.state);
           if (next.activeIcon) props.activeIcon = next.activeIcon;
           if (next.activeLabel) props.activeLabel = next.activeLabel;
@@ -1065,6 +1197,7 @@
         }
       }
     }
+    if (nested) { scheduleRebuild(); renderInspector(); return; }
     // İkon / etiket hâlâ önceki eylemin varsayılanıysa yenisininkini al.
     if (next.icon !== undefined && (!props.icon || (prev && props.icon === prev.icon) || props.icon === 'star')) props.icon = next.icon;
     if (next.label !== undefined && (!props.label || (prev && props.label === prev.label) || props.label === 'Yeni buton')) {
@@ -1347,59 +1480,165 @@
     { scale: 'iconScale', h: 'align', v: 'valign', extra: ['iconSize'] },
     'Konum seçilmezse temanın kendi düzeni kullanılır.');
 
+  /**
+   * Eylem seçici: liste + seçilen eylemin ayarları. target: butonun props'u, props.hold ya da bir makro adımı.
+   * opts: { macro: makro seçilebilir mi, nested: uzun basma/adım (etiket-ikon dokunulmaz), step: bekle seçilebilir, noneLabel }
+   */
+  function actionEditor(body, target, opts = {}) {
+    const action = currentAction(target);
+    const sel = h('select', {
+      onchange: (e) => {
+        if (opts.attach) opts.attach();
+        applyAction(target, ACTIONS.find((a) => a.key === e.target.value), !!opts.nested);
+      }
+    });
+    const groups = new Map();
+    for (const a of ACTIONS) {
+      if (a.key === 'macro' && !opts.macro) continue;
+      if (a.stepOnly && !opts.step) continue;
+      const option = h('option', { value: a.key }, a.key === 'none' && opts.noneLabel ? opts.noneLabel : a.name);
+      if (!a.group) { sel.appendChild(option); continue; }
+      if (!groups.has(a.group)) { groups.set(a.group, h('optgroup', { label: a.group })); sel.appendChild(groups.get(a.group)); }
+      groups.get(a.group).appendChild(option);
+    }
+    sel.value = action.key;
+    body.appendChild(h('label', { class: 'ad-field' }, sel));
+
+    const own = ownedShortcut(target);
+    if (own) ownedShortcutEditor(body, target, own);
+
+    if (action.key === 'shortcut') {
+      const list = shortcutList().filter((x) => !x.id.startsWith(OWN_PREFIX));
+      if (!list.length) {
+        body.appendChild(h('p', { class: 'ad-help' }, 'Kayıtlı kısayol yok. Yukarıdan "Program aç" ya da "Web sitesi aç"ı seçmek daha kolay.'));
+      } else {
+        const ssel = h('select', { onchange: (e) => setProp(target, 'shortcut', e.target.value, true) });
+        for (const x of list) ssel.appendChild(h('option', { value: x.id }, `${x.name || x.id} · ${x.type}`));
+        ssel.value = target.shortcut;
+        body.appendChild(h('label', { class: 'ad-field' }, h('span', null, 'Kısayol'), ssel,
+          h('small', null, 'Birden çok butonun ortak kullandığı kısayollar Ayarlar → Kısayollar\x27da.')));
+      }
+    }
+    if (action.choice) {
+      target.args = target.args || {};
+      const csel = h('select', {
+        onchange: (e) => { target.args[action.choice.key] = e.target.value; scheduleRebuild(); }
+      });
+      for (const [v, t] of action.choice.options) csel.appendChild(h('option', { value: v }, t));
+      csel.value = target.args[action.choice.key];
+      body.appendChild(h('label', { class: 'ad-field' }, h('span', null, action.choice.label), csel));
+    }
+    if (action.colorArg) {
+      target.args = target.args || {};
+      body.appendChild(colorField(target.args, action.colorArg, 'Işık rengi'));
+    }
+    if (action.textArg) {
+      target.args = target.args || {};
+      const ta = action.textArg;
+      body.appendChild(h('label', { class: 'ad-field' }, h('span', null, ta.label),
+        h('input', { type: 'text', value: target.args[ta.key] || '', oninput: (e) => { target.args[ta.key] = e.target.value; scheduleRebuild(); } }),
+        ta.help ? h('small', null, ta.help) : null));
+    }
+    if (action.outputs) {
+      // Hangi cihazlar arasında geçilsin: işaretlenenler; hiçbiri işaretli değilse bağlı olan hepsi.
+      target.args = target.args || {};
+      const names = Array.isArray(target.args.names) ? target.args.names : (target.args.names = []);
+      const list = h('div', { class: 'ad-field' }, h('span', null, 'Geçilecek cihazlar'), h('small', { class: 'ad-help' }, 'Cihazlar yükleniyor…'));
+      body.appendChild(list);
+      fetch('/api/topics/audio').then((r) => r.json()).then((audio) => {
+        list.lastChild.remove();
+        const all = [...new Set([...(audio.outputs || []), ...names])];
+        for (const name of all) {
+          list.appendChild(h('label', { class: 'ad-check', style: 'margin:4px 0' },
+            h('input', {
+              type: 'checkbox', checked: names.includes(name),
+              onchange: (e) => {
+                const i = names.indexOf(name);
+                if (e.target.checked && i < 0) names.push(name);
+                if (!e.target.checked && i >= 0) names.splice(i, 1);
+                scheduleRebuild();
+              }
+            }), h('span', null, name, audio.outputs && !audio.outputs.includes(name) ? h('small', { class: 'ad-help' }, 'Şu an bağlı değil') : null)));
+        }
+        list.appendChild(h('small', null, 'Her dokunuşta sıradakine geçer. Hiçbirini işaretlemezsen bağlı tüm cihazlar arasında döner. Butonun yazısı o anki cihazı gösterir.'));
+      }).catch(() => { list.lastChild.textContent = 'Cihaz listesi alınamadı.'; });
+    }
+    if (action.key === 'wait') {
+      body.appendChild(h('label', { class: 'ad-field' }, h('span', null, 'Süre (saniye)'),
+        h('input', {
+          type: 'number', min: '0.1', max: '30', step: '0.1', value: (target.wait || 500) / 1000,
+          oninput: (e) => { const v = Number(e.target.value); if (v > 0) { target.wait = Math.round(Math.min(30, v) * 1000); scheduleRebuild(); } }
+        })));
+    }
+    if (action.key === 'custom') {
+      body.appendChild(textField(target, 'action', 'Komut', 'ör. media.next, rgb.color, fan.preset — liste: docs/protocol.md'));
+      const area = h('textarea', { spellcheck: 'false', style: 'min-height:70px' });
+      area.value = JSON.stringify(target.args || {}, null, 1);
+      area.addEventListener('change', () => {
+        try { const v = JSON.parse(area.value || '{}'); setProp(target, 'args', Object.keys(v).length ? v : null); }
+        catch { toast('Argümanlar geçerli JSON değil', 'err'); }
+      });
+      body.appendChild(h('label', { class: 'ad-field' }, h('span', null, 'Argümanlar (JSON)'), area));
+    }
+    if (action.key === 'macro') macroEditor(body, target);
+  }
+
+  /** Makro: sırayla çalışan adımlar. Her adım kendi eylem seçicisiyle; arada "Bekle" kullanılabilir. */
+  function macroEditor(body, target) {
+    target.steps = Array.isArray(target.steps) ? target.steps : [];
+    const steps = target.steps;
+    const box = h('div', { class: 'ad-macro' });
+    if (!steps.length) {
+      box.appendChild(h('p', { class: 'ad-help', style: 'margin:0 0 8px' }, 'Adımlar sırayla çalışır. Ör. Discord\x27u sessize al → müziği duraklat → ışıkları kırmızı yap.'));
+    }
+    steps.forEach((step, i) => {
+      const head = h('div', { class: 'ad-macro-head' },
+        h('span', { class: 'ad-macro-num' }, String(i + 1)),
+        h('span', { class: 'ad-macro-title' }, (currentAction(step).name || 'Adım').replace(/^— | —$/g, '')),
+        h('button', {
+          class: 'ad-icon-btn', type: 'button', title: 'Yukarı taşı', html: GLYPH.up, disabled: i === 0,
+          onclick: () => { steps.splice(i - 1, 0, steps.splice(i, 1)[0]); scheduleRebuild(); renderInspector(); }
+        }),
+        h('button', {
+          class: 'ad-icon-btn', type: 'button', title: 'Aşağı taşı', html: GLYPH.down, disabled: i === steps.length - 1,
+          onclick: () => { steps.splice(i + 1, 0, steps.splice(i, 1)[0]); scheduleRebuild(); renderInspector(); }
+        }),
+        h('button', {
+          class: 'ad-icon-btn ad-icon-danger', type: 'button', title: 'Adımı sil', html: GLYPH.trash,
+          onclick: () => {
+            const [gone] = steps.splice(i, 1);
+            if (gone && gone.shortcut) dropOwnedShortcut(gone.shortcut);
+            scheduleRebuild(); renderInspector();
+          }
+        }));
+      const stepBody = h('div', { class: 'ad-macro-step' }, head);
+      actionEditor(stepBody, step, { nested: true, step: true, noneLabel: '— Bir iş seç —' });
+      box.appendChild(stepBody);
+    });
+    box.appendChild(h('button', {
+      class: 'ad-btn ad-macro-add', type: 'button',
+      onclick: () => { steps.push({}); scheduleRebuild(); renderInspector(); }
+    }, '+ Adım ekle'));
+    body.appendChild(box);
+  }
+
   const TYPE_EDITORS = {
     button(body, def, props) {
       // Önce ne yapacağı: buton bir iş için eklenir; görünüm ondan sonra gelir.
       body.appendChild(h('div', { class: 'ad-section-title' }, 'Dokununca'));
-      const action = currentAction(props);
-      const sel = h('select', { onchange: (e) => applyAction(props, ACTIONS.find((a) => a.key === e.target.value)) });
-      const groups = new Map();
-      for (const a of ACTIONS) {
-        if (!a.group) { sel.appendChild(h('option', { value: a.key }, a.name)); continue; }
-        if (!groups.has(a.group)) { groups.set(a.group, h('optgroup', { label: a.group })); sel.appendChild(groups.get(a.group)); }
-        groups.get(a.group).appendChild(h('option', { value: a.key }, a.name));
-      }
-      sel.value = action.key;
-      body.appendChild(h('label', { class: 'ad-field' }, sel));
+      actionEditor(body, props, { macro: true });
+      body.appendChild(checkField(props, 'confirm', 'Önce onay iste (yanlışlıkla basılmasın: iki kez dokun)', false));
 
-      const own = ownedShortcut(props);
-      if (own) ownedShortcutEditor(body, props, own);
-
-      if (action.key === 'shortcut') {
-        const list = shortcutList().filter((x) => !x.id.startsWith(OWN_PREFIX));
-        if (!list.length) {
-          body.appendChild(h('p', { class: 'ad-help' }, 'Kayıtlı kısayol yok. Yukarıdan "Program aç" ya da "Web sitesi aç"ı seçmek daha kolay.'));
-        } else {
-          const ssel = h('select', { onchange: (e) => setProp(props, 'shortcut', e.target.value, true) });
-          for (const x of list) ssel.appendChild(h('option', { value: x.id }, `${x.name || x.id} · ${x.type}`));
-          ssel.value = props.shortcut;
-          body.appendChild(h('label', { class: 'ad-field' }, h('span', null, 'Kısayol'), ssel,
-            h('small', null, 'Birden çok butonun ortak kullandığı kısayollar Ayarlar → Kısayollar\x27da.')));
-        }
+      // Uzun basınca: ikinci bir iş (ör. dokununca müzik duraklat, uzun basınca sonraki parça).
+      body.appendChild(h('div', { class: 'ad-section-title' }, 'Uzun basınca'));
+      const hasHold = !!(props.hold && (props.hold.action || props.hold.shortcut));
+      if (!hasHold) {
+        body.appendChild(h('p', { class: 'ad-help', style: 'margin:-4px 0 8px' }, 'Butona yarım saniye basılı tutunca başka bir iş yapsın (isteğe bağlı).'));
       }
-      if (action.choice) {
-        props.args = props.args || {};
-        const csel = h('select', {
-          onchange: (e) => { props.args[action.choice.key] = e.target.value; scheduleRebuild(); }
-        });
-        for (const [v, t] of action.choice.options) csel.appendChild(h('option', { value: v }, t));
-        csel.value = props.args[action.choice.key];
-        body.appendChild(h('label', { class: 'ad-field' }, h('span', null, action.choice.label), csel));
-      }
-      if (action.colorArg) {
-        props.args = props.args || {};
-        body.appendChild(colorField(props.args, action.colorArg, 'Işık rengi'));
-      }
-      if (action.key === 'custom') {
-        body.appendChild(textField(props, 'action', 'Komut', 'ör. media.next, rgb.color, fan.preset — liste: docs/protocol.md'));
-        const area = h('textarea', { spellcheck: 'false', style: 'min-height:70px' });
-        area.value = JSON.stringify(props.args || {}, null, 1);
-        area.addEventListener('change', () => {
-          try { const v = JSON.parse(area.value || '{}'); setProp(props, 'args', Object.keys(v).length ? v : null); }
-          catch { toast('Argümanlar geçerli JSON değil', 'err'); }
-        });
-        body.appendChild(h('label', { class: 'ad-field' }, h('span', null, 'Argümanlar (JSON)'), area));
-      }
+      // Boş uzun basma kaydı düzende tutulmaz; bir eylem seçilince props.hold'a bağlanır.
+      const hold = props.hold && typeof props.hold === 'object' ? props.hold : {};
+      if (!hold.action && !hold.shortcut) delete props.hold;
+      actionEditor(body, hold, { macro: true, nested: true, noneLabel: '— Uzun basma yok —', attach: () => { props.hold = hold; } });
 
       body.appendChild(h('div', { class: 'ad-section-title' }, 'Görünüm'));
       const shortcutName = props.shortcut && findShortcut(props.shortcut);
@@ -1497,6 +1736,44 @@
       body.appendChild(h('small', { class: 'ad-help' }, 'Oyun gizleme ve elle ekleme: Ayarlar → Oyunlar.'));
     },
 
+    fps(body, def, props) {
+      body.appendChild(h('div', { class: 'ad-section-title' }, 'FPS'));
+      body.appendChild(textField(props, 'label', 'Başlık'));
+      body.appendChild(numberField(props, 'target', 'Hedef FPS', 'Çubuklarda kesik çizgi; altına düşünce sarı, çok düşünce kırmızı (boşsa 60)'));
+      body.appendChild(colorField(props, 'color', 'Renk', '#3ecf8e'));
+      body.appendChild(h('small', { class: 'ad-help' }, 'Öndeki oyunun FPS\x27i. DirectX 10/11/12 oyunlarında çalışır (LoL, CS2, Valorant…); Vulkan / OpenGL oyunları ölçülemez. Ölçüm yalnız bu widget ekrandayken açıktır.'));
+    },
+
+    obs(body, def, props) {
+      body.appendChild(h('div', { class: 'ad-section-title' }, 'OBS'));
+      body.appendChild(textField(props, 'label', 'Başlık'));
+      body.appendChild(checkField(props, 'controls', 'Yayın / kayıt düğmelerini göster'));
+      body.appendChild(h('small', { class: 'ad-help' }, 'Sahneye dokununca OBS o sahneye geçer; alttaki düğmeler OBS\x27teki mikrofonu ve masaüstü sesini susturur. OBS\x27te WebSocket sunucusu açık olmalı: Ayarlar → OBS. En az 3×2 önerilir.'));
+    },
+
+    timer(body, def, props) {
+      body.appendChild(h('div', { class: 'ad-section-title' }, 'Zamanlayıcı'));
+      body.appendChild(textField(props, 'label', 'Başlık', 'Boşsa moda göre "Zamanlayıcı" / "Kronometre"'));
+      body.appendChild(segField(props, 'mode', 'Açılışta', [['timer', 'Zamanlayıcı'], ['stopwatch', 'Kronometre']], 'timer'));
+      body.appendChild(h('label', { class: 'ad-field' }, h('span', null, 'Hazır süreler (dakika)'),
+        h('input', {
+          type: 'text', value: (props.presets || [1, 5, 10, 25]).join(', '),
+          oninput: (e) => {
+            const list = e.target.value.split(',').map((x) => Number(x.trim())).filter((x) => x > 0 && x <= 1440).slice(0, 6);
+            setProp(props, 'presets', list.length && list.join(',') !== '1,5,10,25' ? list : null);
+          }
+        }), h('small', null, 'Virgülle ayır, en çok 6 (ör. 3, 15, 45). Dokununca o süreyle başlar.')));
+      body.appendChild(colorField(props, 'color', 'Renk', '#f5c542'));
+      body.appendChild(h('small', { class: 'ad-help' }, 'Tablette çalışır; süre bitince kart yanıp söner ve tablet ses çıkarır. Sayfa yenilense de kaldığı yerden devam eder.'));
+    },
+
+    mixer(body, def, props) {
+      body.appendChild(h('div', { class: 'ad-section-title' }, 'Ses karıştırıcı'));
+      body.appendChild(textField(props, 'label', 'Başlık'));
+      body.appendChild(checkField(props, 'master', '"Genel" kanalını göster (bilgisayarın tüm sesi)'));
+      body.appendChild(h('small', { class: 'ad-help' }, 'Windows ses karıştırıcısındaki her program için bir kanal: kaydırıcıyla sesini, altındaki düğmeyle sessizini ayarla. Yeşil nokta o an ses çıkaranı gösterir. Çok program varsa kanallar yana kayar. En az 3×2 önerilir.'));
+    },
+
     processes(body, def, props) {
       body.appendChild(h('div', { class: 'ad-section-title' }, 'İşlemler'));
       body.appendChild(textField(props, 'label', 'Başlık'));
@@ -1585,6 +1862,16 @@
       title: 'Discord', desc: 'Ayar gerekmez. Tabletteki Discord Sessiz / Sağır butonları açık Discord\x27un kendi düğmelerine basar ve durumu Discord\x27dan okur; Discord simge durumunda ya da tepsideyken de çalışır.',
       skip: ['muteHotkey', 'deafenHotkey'],
       extra: () => {}
+    },
+    obs: {
+      group: 'widgets', icon: 'video', advanced: ['host', 'port'],
+      title: 'OBS', desc: 'OBS widget\x27ı ve OBS butonları için. OBS\x27te Araçlar → WebSocket Sunucu Ayarları\x27ndan "WebSocket sunucusunu etkinleştir" açık olmalı. OBS bu bilgisayardaysa şifre ve port OBS\x27in kendi ayarından okunur; başka ayar gerekmez.',
+      fields: {
+        enabled: ['OBS denetimini aç'],
+        password: ['Şifre', 'Boş bırak: OBS\x27in kendi ayarındaki şifre kullanılır', 'password'],
+        host: ['Adres', 'OBS başka bir bilgisayardaysa onun IP adresi'],
+        port: ['Port', '0 = OBS\x27in ayarındaki port (genelde 4455)', 'number']
+      }
     },
     shortcuts: { group: 'widgets', icon: 'link', title: 'Kısayollar', desc: 'Butonların çalıştırabileceği programlar, siteler ve tuş kombinasyonları. Kaydedince hemen kullanılabilir.' },
     fans: {
@@ -1843,6 +2130,11 @@
       input = h('input', {
         type: 'number', value: obj[k] ?? '', step: 'any',
         oninput: (e) => { obj[k] = e.target.value === '' ? (kind === 'number' ? 0 : null) : Number(e.target.value); changed(); }
+      });
+    } else if (kind === 'password') {
+      input = h('input', {
+        type: 'password', value: obj[k] ?? '', autocomplete: 'new-password',
+        oninput: (e) => { obj[k] = e.target.value; changed(); }
       });
     } else if (kind === 'list') {
       input = h('input', {

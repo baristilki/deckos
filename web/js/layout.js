@@ -26,8 +26,42 @@ PC.Layout = (function () {
     this.grid = { cols: 6, rows: 4 };
     this.autoRotate = true;
     this.rotated = null;
+    this.autoPage = null;     // otomatik açılan sayfanın kimliği (program çalışırken)
+    this.autoFrom = null;     // program açılmadan önceki sayfa: kapanınca buraya dönülür
     this.installSwipe();
+    var self = this;
+    store.on('state:autopage', function (data) { self.applyAutoPage(data); });
   }
+
+  /**
+   * Sunucu: { page, app } — düzende bu programa bağlı sayfa (Tasarımcı → sayfa ayarı). Program açılınca
+   * o sayfaya geçilir, kapanınca önceki sayfaya dönülür. Kullanıcı arada başka sayfaya geçtiyse ona dokunulmaz.
+   */
+  Layout.prototype.applyAutoPage = function (data) {
+    var id = data && data.page ? String(data.page) : null;
+    var current = this.active >= 0 && this.pages[this.active] ? this.pages[this.active].id : null;
+    if (id) {
+      if (id === this.autoPage) { return; }
+      var index = this.indexOf(id);
+      if (index < 0) { return; }
+      if (!this.autoPage) { this.autoFrom = current; }
+      this.autoPage = id;
+      this.show(index, true);
+    } else if (this.autoPage) {
+      var back = this.autoFrom;
+      var stayed = current === this.autoPage;
+      this.autoPage = null;
+      this.autoFrom = null;
+      if (stayed && back && this.indexOf(back) >= 0) { this.show(this.indexOf(back), true); }
+    }
+  };
+
+  Layout.prototype.indexOf = function (id) {
+    for (var i = 0; i < this.pages.length; i++) {
+      if (this.pages[i].id === id) { return i; }
+    }
+    return -1;
+  };
 
   Layout.prototype.render = function (layout) {
     var keepId = this.active >= 0 && this.pages[this.active] ? this.pages[this.active].id : util.storageGet(PAGE_KEY);
@@ -43,6 +77,7 @@ PC.Layout = (function () {
     var pages = layout.pages || [];
     var topics = [];
     var self = this;
+    var hasAuto = false;
 
     for (var p = 0; p < pages.length; p++) {
       var def = pages[p];
@@ -51,6 +86,7 @@ PC.Layout = (function () {
       var pageEl = el('div', 'page', this.pagesEl);
       var page = { id: def.id || String(p), name: def.name || ('Sayfa ' + (p + 1)), el: pageEl, widgets: [] };
       this.pages.push(page);
+      if (def.autoApps && def.autoApps.length) { hasAuto = true; }
 
       var widgets = def.widgets || [];
       for (var w = 0; w < widgets.length; w++) {
@@ -62,6 +98,7 @@ PC.Layout = (function () {
       }
     }
 
+    if (hasAuto) { topics.push('autopage'); }
     if (topics.length) { this.conn.subscribe(topics); }
 
     this.renderTabs();
@@ -143,7 +180,7 @@ PC.Layout = (function () {
     }
   };
 
-  Layout.prototype.show = function (index) {
+  Layout.prototype.show = function (index, auto) {
     if (index < 0 || index >= this.pages.length || index === this.active) { return; }
 
     for (var i = 0; i < this.pages.length; i++) {
@@ -153,7 +190,8 @@ PC.Layout = (function () {
     }
 
     this.active = index;
-    util.storageSet(PAGE_KEY, this.pages[index].id);
+    // Otomatik (programa göre) açılan sayfa kalıcı tercih sayılmaz.
+    if (!auto) { util.storageSet(PAGE_KEY, this.pages[index].id); }
     this.resizePage(this.pages[index]);
   };
 

@@ -62,6 +62,13 @@
           <span>Dikey ekranda döndür<small class="ad-help">Cihaz dik tutulunca panel yan çevrilir, düzen bozulmaz.</small></span></label>
         <label class="ad-check ad-check-help"><input id="keep-awake" type="checkbox">
           <span>Ekranı açık tut<small class="ad-help">Panel açıkken cihaz kendiliğinden kararmaz. İlk dokunuştan sonra başlar.</small></span></label>
+        <div class="ad-label" style="margin-top:18px">Yedek</div>
+        <div class="ad-backup">
+          <button class="ad-btn" id="backup-download" type="button">Yedeği indir</button>
+          <button class="ad-btn" id="backup-restore" type="button">Geri yükle…</button>
+        </div>
+        <input id="backup-file" type="file" accept=".json,application/json" hidden>
+        <small class="ad-help">Düzen, ayarlar ve yüklenen resimler tek dosyada. Yeni bilgisayara taşırken ya da bir şey bozulursa geri dönmek için.</small>
       </section>
     </aside>
 
@@ -197,6 +204,10 @@
   <script src="../js/widgets-rgb.js"></script>
   <script src="../js/widgets-games.js"></script>
   <script src="../js/widgets-processes.js"></script>
+  <script src="../js/widgets-mixer.js"></script>
+  <script src="../js/widgets-timer.js"></script>
+  <script src="../js/widgets-obs.js"></script>
+  <script src="../js/widgets-fps.js"></script>
   <script src="../js/layout.js"></script>
   <script src="admin.js"></script>
 </body>

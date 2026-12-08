@@ -825,6 +825,101 @@ PC.widgets = (function () {
     return util.indexOf(allowed, value) >= 0 ? value : null;
   }
 
+  /**
+   * Dokunma + uzun basma (550 ms). hold yoksa düz dokunma (util.onTap).
+   * Uzun basınca hold çalışır, parmak kalkınca dokunma çalışmaz; 12 px'ten fazla kayarsa ikisi de iptal.
+   */
+  function onPress(node, tap, hold) {
+    if (!hold) { util.onTap(node, tap); return; }
+    var timer = null;
+    var startX = 0;
+    var startY = 0;
+    var lastTouchEnd = 0;
+    var mouseDown = false;
+
+    function press(isOn) { util.toggleClass(node, 'is-pressed', isOn); }
+    function cancel() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      press(false);
+      util.toggleClass(node, 'is-holding', false);
+    }
+    function begin(x, y) {
+      startX = x;
+      startY = y;
+      press(true);
+      util.toggleClass(node, 'is-holding', true);
+      if (timer) { clearTimeout(timer); }
+      timer = setTimeout(function () {
+        timer = null;
+        press(false);
+        util.toggleClass(node, 'is-holding', false);
+        hold();
+      }, 550);
+    }
+    function finish(e) {
+      var pending = !!timer;
+      cancel();
+      if (pending) { tap(e); }
+    }
+
+    util.on(node, 'touchstart', function (e) { begin(e.touches[0].clientX, e.touches[0].clientY); }, true);
+    util.on(node, 'touchmove', function (e) {
+      var t = e.touches[0];
+      if (timer && (Math.abs(t.clientX - startX) > 12 || Math.abs(t.clientY - startY) > 12)) { cancel(); }
+    }, true);
+    util.on(node, 'touchend', function (e) {
+      lastTouchEnd = util.now();
+      if (e.cancelable) { e.preventDefault(); }
+      finish(e);
+    }, false);
+    util.on(node, 'touchcancel', cancel, true);
+    // iOS'un uzun basma menüsü (kopyala / büyüteç) çıkmasın.
+    util.on(node, 'contextmenu', function (e) { if (e.cancelable) { e.preventDefault(); } }, false);
+
+    // Fare (PC'de deneme)
+    util.on(node, 'mousedown', function (e) {
+      if (util.now() - lastTouchEnd < 600 || e.button !== 0) { return; }
+      mouseDown = true;
+      begin(e.clientX, e.clientY);
+    });
+    util.on(node, 'mouseup', function (e) {
+      if (!mouseDown) { return; }
+      mouseDown = false;
+      finish(e);
+    });
+    util.on(node, 'mouseleave', function () { if (mouseDown) { mouseDown = false; cancel(); } });
+  }
+
+  /**
+   * Bir eylemi çalıştırır: { action, args } | { shortcut } | { action: 'macro', steps: [...] } | { wait: ms }.
+   * Makro adımları sırayla gider; biri hata verse de devam eder, sonunda genel sonuç bildirilir.
+   */
+  function runSpec(conn, spec, done) {
+    if (!spec) { done({ ok: true }); return; }
+    if (typeof spec.wait === 'number') {
+      setTimeout(function () { done({ ok: true }); }, Math.max(0, Math.min(30000, spec.wait)));
+      return;
+    }
+    if (spec.action === 'macro') {
+      var steps = spec.steps || [];
+      var failed = null;
+      var i = 0;
+      var next = function () {
+        if (i >= steps.length) { done(failed || { ok: true }); return; }
+        runSpec(conn, steps[i++], function (result) {
+          if (!result.ok && !failed) { failed = result; }
+          if (!result.ok && result.error && result.error.code === 'unauthorized') { done(result); return; }
+          next();
+        });
+      };
+      next();
+      return;
+    }
+    if (spec.shortcut) { conn.command('shortcut.run', { id: spec.shortcut }, done); return; }
+    if (spec.action) { conn.command(spec.action, spec.args || {}, done); return; }
+    done({ ok: true });
+  }
+
   register('button', function (ctx) {
     var props = ctx.props;
     var store = ctx.store;
@@ -854,6 +949,9 @@ PC.widgets = (function () {
     var active = false;
     var offState = noop;
     var offShortcuts = noop;
+    var offLive = noop;
+    // props.liveLabel { topic, path }: yazı canlı değeri gösterir (ör. o anki ses çıkışı).
+    var liveText = null;
     // Kısayolun sunucudaki adı/ikonu (layout'ta verilmediyse kullanılır).
     var fallback = { label: null, icon: null };
 
@@ -861,7 +959,7 @@ PC.widgets = (function () {
     util.toggleClass(root, 'is-disabled', !action);
 
     function render() {
-      var baseLabel = props.label || fallback.label || props.shortcut || props.action || 'Buton';
+      var baseLabel = liveText || props.label || fallback.label || props.shortcut || props.action || 'Buton';
       var baseIcon = props.icon || fallback.icon;
       setIcon(icon, active && props.activeIcon ? props.activeIcon : baseIcon);
       // İnce boyut ayarı: ikonun içindeki öğe (SVG, resim, yazı) 1em'e göre ölçeklenir.
@@ -899,23 +997,67 @@ PC.widgets = (function () {
       render();
     }
 
-    util.onTap(root, function () {
-      if (!action || busy) { return; }
+    function run(spec, name) {
+      if (busy) { return; }
       busy = true;
       util.toggleClass(root, 'is-busy', true);
-      ctx.conn.command(action, args, function (result) {
+      runSpec(ctx.conn, spec, function (result) {
         busy = false;
         util.toggleClass(root, 'is-busy', false);
         // Yetkisizse eşleştirme ekranı açılır (connection 'unauthorized' yayınlar); kırmızı yanıp sönmesin.
         if (!result.ok && result.error && result.error.code === 'unauthorized') { return; }
         flash(result.ok ? 'ok' : 'err');
         if (!result.ok && window.console) {
-          console.warn('[pc] ' + action + ': ' + (result.error ? result.error.message : 'hata'));
+          console.warn('[pc] ' + name + ': ' + (result.error ? result.error.message : 'hata'));
         }
       });
-    });
+    }
+
+    // props.confirm: ilk dokunuş "Emin misin?" sorar; 3 sn içinde ikinci dokunuş çalıştırır (kapat, yeniden başlat).
+    var confirmUntil = 0;
+    var confirmTimer = null;
+    function confirmed() {
+      if (!props.confirm) { return true; }
+      if (util.now() < confirmUntil) {
+        confirmUntil = 0;
+        if (confirmTimer) { clearTimeout(confirmTimer); confirmTimer = null; }
+        util.toggleClass(root, 'is-confirm', false);
+        render();
+        return true;
+      }
+      confirmUntil = util.now() + 3000;
+      util.toggleClass(root, 'is-confirm', true);
+      util.setText(labelText, 'Emin misin? Tekrar dokun');
+      if (confirmTimer) { clearTimeout(confirmTimer); }
+      confirmTimer = setTimeout(function () {
+        confirmTimer = null;
+        confirmUntil = 0;
+        util.toggleClass(root, 'is-confirm', false);
+        render();
+      }, 3000);
+      return false;
+    }
+
+    var hold = props.hold && (props.hold.action || props.hold.shortcut) ? props.hold : null;
+    onPress(root, function () {
+      if (!action || !confirmed()) { return; }
+      run(action === 'macro' ? props : { action: action, args: args }, action);
+    }, hold ? function () { run(hold, 'uzun basma'); } : null);
+    util.toggleClass(root, 'has-hold', !!hold);
+    if (hold) { util.toggleClass(root, 'is-disabled', false); }
 
     var topics = [];
+    if (props.liveLabel && props.liveLabel.topic) {
+      topics.push(props.liveLabel.topic);
+      var applyLive = function (data) {
+        var value = getPath(data, props.liveLabel.path);
+        // "Hoparlör (Realtek Audio)" → "Hoparlör": parantezdeki sürücü adı kalabalık eder.
+        liveText = value === null || value === undefined || value === '' ? null : String(value).replace(/\s*\(.*\)\s*$/, '');
+        render();
+      };
+      offLive = store.on('state:' + props.liveLabel.topic, applyLive);
+      if (store.states.hasOwnProperty(props.liveLabel.topic)) { applyLive(store.states[props.liveLabel.topic]); }
+    }
     if (props.state && props.state.topic) {
       topics.push(props.state.topic);
       offState = store.on('state:' + props.state.topic, applyState);
@@ -938,7 +1080,9 @@ PC.widgets = (function () {
       destroy: function () {
         offState();
         offShortcuts();
+        offLive();
         if (flashTimer) { clearTimeout(flashTimer); }
+        if (confirmTimer) { clearTimeout(confirmTimer); }
       }
     };
   });

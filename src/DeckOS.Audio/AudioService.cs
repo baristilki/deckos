@@ -9,6 +9,7 @@ namespace DeckOS.Audio;
 
 /// <summary>"audio" topic'i. Volume 0–100.</summary>
 /// <param name="MutedApps">Ses karıştırıcıda sesi kapalı programlar (küçük harf işlem adı, ör. "chrome").</param>
+/// <param name="Outputs">Etkin ses çıkış cihazlarının adları (çıkış değiştirme butonu için).</param>
 public sealed record AudioSnapshot(
     int Volume,
     bool Muted,
@@ -16,7 +17,13 @@ public sealed record AudioSnapshot(
     bool MicAvailable,
     bool MicMuted,
     string? Input,
-    string[] MutedApps);
+    string[] MutedApps,
+    string[] Outputs);
+
+/// <summary>"mixer" topic'inde bir program: Windows ses karıştırıcısındaki satırı.</summary>
+/// <param name="Key">İşlem adı, küçük harf (ör. "chrome"); komutlarda "app" olarak gönderilir.</param>
+/// <param name="Playing">Şu an ses çıkarıyor mu.</param>
+public sealed record MixerApp(string Key, string Name, int Volume, bool Muted, bool Playing);
 
 /// <summary>
 /// Varsayılan hoparlör ve mikrofonu izler; Windows'ta (klavye, ses karışımı) yapılan değişiklikler de
@@ -35,9 +42,17 @@ public sealed class AudioService : BackgroundService, IMMNotificationClient
     private List<MMDevice> _inputs = [];
     private Timer? _debounce;
     private Timer? _rebind;
+    private Timer? _mixer;
+    private readonly ITopicWatchers _watchers;
+    private readonly Dictionary<int, (string Name, string? Path)> _processInfo = new();
+    private readonly Dictionary<string, string> _appPaths = new(StringComparer.Ordinal);
+    private string? _lastMixer;
 
-    public AudioService(IEventBus bus, ILogger<AudioService> logger)
+    public const string MixerTopic = "mixer";
+
+    public AudioService(IEventBus bus, ITopicWatchers watchers, ILogger<AudioService> logger)
     {
+        _watchers = watchers;
         _bus = bus;
         _logger = logger;
     }
@@ -50,6 +65,8 @@ public sealed class AudioService : BackgroundService, IMMNotificationClient
             _enumerator.RegisterEndpointNotificationCallback(this);
             _debounce = new Timer(_ => Publish());
             _rebind = new Timer(_ => { Bind(); Publish(); });
+            // Ses karıştırıcı: yalnız bir cihaz o widget'ı gösterirken saniyede bir okunur.
+            _mixer = new Timer(_ => { if (_watchers.HasSubscriber(MixerTopic)) { PublishMixer(); } }, null, 1000, 1000);
             Bind();
             Publish();
         }
@@ -75,6 +92,7 @@ public sealed class AudioService : BackgroundService, IMMNotificationClient
         Unbind();
         _debounce?.Dispose();
         _rebind?.Dispose();
+        _mixer?.Dispose();
         _enumerator?.Dispose();
         base.Dispose();
     }
@@ -116,8 +134,180 @@ public sealed class AudioService : BackgroundService, IMMNotificationClient
             }
 
             ScheduleBroadcast();
+            _mixer?.Change(80, 1000);
             return target;
         }
+    }
+
+    /// <summary>Tek programın ses seviyesi (0–100), tüm oturumlarına. Programın ses oturumu yoksa false.</summary>
+    public bool SetAppVolume(string app, int percent)
+    {
+        lock (_lock)
+        {
+            var sessions = AppSessions().Where(s => s.Process == app).ToList();
+            foreach (var (session, _) in sessions)
+            {
+                session.SimpleAudioVolume.Volume = Math.Clamp(percent, 0, 100) / 100f;
+            }
+
+            _mixer?.Change(150, 1000);
+            return sessions.Count > 0;
+        }
+    }
+
+    private string[] OutputNames()
+    {
+        if (_enumerator is null)
+        {
+            return [];
+        }
+
+        var names = new List<string>();
+        foreach (var device in _enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+        {
+            using (device)
+            {
+                names.Add(device.FriendlyName);
+            }
+        }
+
+        names.Sort(StringComparer.CurrentCultureIgnoreCase);
+        return names.ToArray();
+    }
+
+    /// <summary>
+    /// Varsayılan çıkışı değiştirir. names boşsa tüm etkin cihazlar arasında, doluysa yalnız bunlar arasında
+    /// sıradakine geçer (ör. kulaklık ↔ hoparlör). Ad, cihaz adının bir parçası olabilir.
+    /// </summary>
+    /// <returns>Yeni çıkışın adı; uygun cihaz yoksa null.</returns>
+    public string? CycleOutput(IReadOnlyList<string> names)
+    {
+        lock (_lock)
+        {
+            if (_enumerator is null)
+            {
+                return null;
+            }
+
+            var devices = _enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active).ToList();
+            try
+            {
+                var candidates = names.Count == 0
+                    ? devices.OrderBy(d => d.FriendlyName, StringComparer.CurrentCultureIgnoreCase).ToList()
+                    : names.Select(n => devices.FirstOrDefault(d => d.FriendlyName.Equals(n, StringComparison.CurrentCultureIgnoreCase))
+                                        ?? devices.FirstOrDefault(d => d.FriendlyName.Contains(n, StringComparison.CurrentCultureIgnoreCase)))
+                        .Where(d => d is not null).Select(d => d!).DistinctBy(d => d.ID).ToList();
+                if (candidates.Count == 0)
+                {
+                    return null;
+                }
+
+                var current = _output?.ID;
+                var index = candidates.FindIndex(d => d.ID == current);
+                var next = candidates[(index + 1) % candidates.Count];
+                PolicyConfig.SetDefault(next.ID);
+                _logger.LogInformation("Ses çıkışı: {Name}", next.FriendlyName);
+                return next.FriendlyName;
+            }
+            finally
+            {
+                foreach (var d in devices)
+                {
+                    d.Dispose();
+                }
+            }
+        }
+    }
+
+    /// <summary>Karıştırıcıdaki programın exe yolu (ikonu için).</summary>
+    public string? AppPath(string app)
+    {
+        lock (_lock)
+        {
+            return _appPaths.TryGetValue(app, out var path) ? path : null;
+        }
+    }
+
+    private void PublishMixer()
+    {
+        MixerApp[] apps;
+        lock (_lock)
+        {
+            try
+            {
+                // audiodg: Windows'un kendi ses işlemi ("Ses Aygıtı Grafik Yalıtımı"), kullanıcı programı değil.
+                var groups = AppSessions().Where(s => s.Process != "audiodg").GroupBy(s => s.Process);
+                _appPaths.Clear();
+                var list = new List<MixerApp>();
+                foreach (var g in groups)
+                {
+                    var (name, path) = DescribeProcess(g.Key, g.First().Session);
+                    if (path is not null)
+                    {
+                        _appPaths[g.Key] = path;
+                    }
+
+                    list.Add(new MixerApp(
+                        g.Key,
+                        name,
+                        (int)Math.Round(g.Max(s => s.Session.SimpleAudioVolume.Volume) * 100),
+                        g.All(s => s.Session.SimpleAudioVolume.Mute),
+                        g.Any(s => s.Session.State == AudioSessionState.AudioSessionStateActive)));
+                }
+
+                apps = list.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "Ses karıştırıcı okunamadı");
+                return;
+            }
+        }
+
+        var key = string.Join(";", apps.Select(a => $"{a.Key}|{a.Volume}|{a.Muted}|{a.Playing}|{a.Name}"));
+        if (key == _lastMixer)
+        {
+            return;
+        }
+
+        _lastMixer = key;
+        _bus.PublishState(MixerTopic, new { apps });
+    }
+
+    /// <summary>Programın görünen adı (exe'nin açıklaması: "Google Chrome", "Discord") ve yolu; işlem kimliğine göre önbellekli.</summary>
+    private (string Name, string? Path) DescribeProcess(string process, AudioSessionControl session)
+    {
+        var pid = (int)session.GetProcessID;
+        if (_processInfo.TryGetValue(pid, out var known))
+        {
+            return known;
+        }
+
+        string? path = null;
+        string? description = null;
+        try
+        {
+            using var p = Process.GetProcessById(pid);
+            path = p.MainModule?.FileName;
+            if (path is not null)
+            {
+                description = FileVersionInfo.GetVersionInfo(path).FileDescription?.Trim();
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or FileNotFoundException)
+        {
+        }
+
+        var name = !string.IsNullOrWhiteSpace(description) && description.Length <= 40
+            ? description
+            : char.ToUpperInvariant(process[0]) + process[1..];
+        if (_processInfo.Count > 200)
+        {
+            _processInfo.Clear();
+        }
+
+        _processInfo[pid] = (name, path);
+        return (name, path);
     }
 
     /// <summary>Tüm etkin çıkış cihazlarındaki program ses oturumları (sistem sesleri hariç).</summary>
@@ -311,7 +501,8 @@ public sealed class AudioService : BackgroundService, IMMNotificationClient
                     MicAvailable: _inputs.Count > 0,
                     MicMuted: _inputs.Count > 0 && _inputs.All(d => d.AudioEndpointVolume.Mute),
                     Input: _inputs.Count > 0 ? _inputs[0].FriendlyName : null,
-                    MutedApps: MutedApps());
+                    MutedApps: MutedApps(),
+                    Outputs: OutputNames());
             }
             catch (Exception ex)
             {

@@ -1022,6 +1022,46 @@ body {
   opacity: 0.4;
 }
 
+/* Onay bekleyen buton (kapat, yeniden başlat): kırmızı çerçeve, yazı "Emin misin?". */
+.w-button.is-confirm {
+  border-color: rgba(255, 92, 108, 0.85) !important;
+  background-color: rgba(255, 92, 108, 0.14) !important;
+}
+
+.w-button.is-confirm .w-label {
+  color: #ffb3bb;
+}
+
+/* Uzun basma: köşede küçük işaret; basılı tutarken alttan dolan çizgi (550 ms). */
+.w-button.has-hold:before {
+  content: "";
+  position: absolute;
+  bottom: 0.45em;
+  left: 50%;
+  width: 0.9em;
+  height: 0.14em;
+  margin-left: -0.45em;
+  border-radius: 0.14em;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.w-button.has-hold:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: 0.2em;
+  background: currentColor;
+  opacity: 0.85;
+}
+
+.w-button.has-hold.is-holding:after {
+  width: 100%;
+  -webkit-transition: width 0.55s linear;
+  transition: width 0.55s linear;
+}
+
 /* SVG ikonlar (arayüz seti) yazı boyutuyla ölçeklenir, rengi currentColor. */
 .ui-svg {
   display: block;
@@ -3267,4 +3307,620 @@ body {
 .w-procs.is-narrow.is-double.sort-ram .w-proc-meta-ram,
 .w-procs.is-narrow.is-double.sort-gpu .w-proc-meta-gpu {
   display: inline;
+}
+
+/* ------------------------------------------------------------------ ses karıştırıcı (program başına kanal) */
+
+.w-mix-list {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-height: 0;
+  margin: 0.55em -0.3em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.w-mixer.is-empty .w-mix-list {
+  -webkit-box-flex: 0;
+  -webkit-flex: none;
+  flex: none;
+}
+
+.w-mix-empty {
+  margin-top: 0.8em;
+}
+
+.w-mix-strip {
+  position: relative;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+  width: 4.6em;
+  margin: 0 0.3em;
+  padding: 0.5em 0.3em 0.45em;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.75em;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.w-mix-strip.is-master {
+  background: rgba(62, 207, 142, 0.06);
+  border-color: rgba(62, 207, 142, 0.16);
+}
+
+.w-mix-value {
+  color: #f3f6fb;
+  font-size: 0.95em;
+  font-weight: 500;
+  line-height: 1.2;
+  -webkit-font-feature-settings: "tnum";
+  font-feature-settings: "tnum";
+  font-variant-numeric: tabular-nums;
+}
+
+.w-mix-strip.is-muted .w-mix-value {
+  color: #ff5c6c;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.w-mix-track {
+  position: relative;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  width: 0.5em;
+  min-height: 2.5em;
+  margin: 0.55em 0 0.65em;
+  border-radius: 0.5em;
+  background: rgba(255, 255, 255, 0.09);
+  cursor: pointer;
+}
+
+/* Parmak için geniş dokunma alanı. */
+.w-mix-track:before {
+  content: "";
+  position: absolute;
+  top: -0.6em;
+  right: -1.6em;
+  bottom: -0.6em;
+  left: -1.6em;
+}
+
+.w-mix-fill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 0;
+  border-radius: 0.5em;
+  background: #3ecf8e;
+}
+
+.w-mix-strip.is-muted .w-mix-fill {
+  background: #4a5162;
+}
+
+.w-mix-knob {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1.35em;
+  height: 0.7em;
+  margin: 0 0 -0.35em -0.675em;
+  border-radius: 0.35em;
+  background: #f3f6fb;
+  box-shadow: 0 0.1em 0.4em rgba(0, 0, 0, 0.55);
+  -webkit-transition: -webkit-transform 0.12s;
+  transition: transform 0.12s;
+}
+
+.w-mix-strip.is-dragging .w-mix-knob {
+  -webkit-transform: scale(1.18);
+  transform: scale(1.18);
+}
+
+.w-mix-icon {
+  position: relative;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 0.5em;
+  color: #3ecf8e;
+}
+
+.w-mix-icon svg {
+  width: 1.4em;
+  height: 1.4em;
+}
+
+.w-mix-img {
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+
+.w-mix-icon.has-img .w-mix-img {
+  display: block;
+}
+
+.w-mix-initial {
+  color: #ffffff;
+  font-size: 0.95em;
+  font-weight: 700;
+}
+
+.w-mix-icon.has-img .w-mix-initial {
+  display: none;
+}
+
+/* Şu an ses çıkaran program: ikonun köşesinde yeşil nokta. */
+.w-mix-playing {
+  position: absolute;
+  top: -0.2em;
+  right: -0.2em;
+  display: none;
+  width: 0.55em;
+  height: 0.55em;
+  border: 0.12em solid #11151d;
+  border-radius: 50%;
+  background: #3ecf8e;
+}
+
+.w-mix-strip.is-playing .w-mix-playing {
+  display: block;
+}
+
+.w-mix-name {
+  width: 100%;
+  margin-top: 0.35em;
+  overflow: hidden;
+  color: #aab2c2;
+  font-size: 0.68em;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.w-mix-mute {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  width: 100%;
+  height: 1.8em;
+  margin-top: 0.4em;
+  border-radius: 0.5em;
+  background: rgba(255, 255, 255, 0.06);
+  color: #c4cad6;
+  cursor: pointer;
+}
+
+.w-mix-mute svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.w-mix-mute.is-pressed {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.w-mix-strip.is-muted .w-mix-mute {
+  background: rgba(255, 92, 108, 0.16);
+  color: #ff5c6c;
+}
+
+/* ------------------------------------------------------------------ zamanlayıcı / kronometre */
+
+.w-timer-mode {
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 0.35em 0.8em;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1em;
+  color: #a9b1c2;
+  font-size: 0.72em;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.w-timer-mode.is-pressed {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.w-timer-time {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  min-height: 0;
+  color: #f3f6fb;
+  font-size: 2.6em;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  -webkit-font-feature-settings: "tnum";
+  font-feature-settings: "tnum";
+  font-variant-numeric: tabular-nums;
+}
+
+.w-timer-bar {
+  height: 0.25em;
+  margin: 0 0 0.6em;
+  overflow: hidden;
+  border-radius: 0.25em;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.w-timer-fill {
+  width: 0;
+  height: 100%;
+  border-radius: 0.25em;
+}
+
+.w-timer-presets {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  margin: 0 -0.2em 0.55em;
+}
+
+.w-timer-chip {
+  margin: 0 0.2em;
+  padding: 0.35em 0.7em;
+  border-radius: 1em;
+  background: rgba(255, 255, 255, 0.06);
+  color: #c4cad6;
+  font-size: 0.75em;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.w-timer-chip.is-pressed {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.w-timer-controls {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+}
+
+.w-timer-btn {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  width: 2.6em;
+  height: 2.6em;
+  margin: 0 0.35em;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  color: #c4cad6;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+
+.w-timer-btn svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.w-timer-main {
+  width: 3.2em;
+  height: 3.2em;
+  color: #11151d;
+}
+
+.w-timer-btn.is-pressed {
+  -webkit-transform: scale(0.92);
+  transform: scale(0.92);
+}
+
+/* Süre bitti: kart yanıp söner. */
+.w-timer.is-done {
+  -webkit-animation: w-timer-blink 0.8s ease-in-out infinite;
+  animation: w-timer-blink 0.8s ease-in-out infinite;
+}
+
+.w-timer.is-done .w-timer-time {
+  color: #f5c542;
+}
+
+@-webkit-keyframes w-timer-blink {
+  50% { border-color: rgba(245, 197, 66, 0.9); box-shadow: 0 0 1.4em rgba(245, 197, 66, 0.35); }
+}
+
+@keyframes w-timer-blink {
+  50% { border-color: rgba(245, 197, 66, 0.9); box-shadow: 0 0 1.4em rgba(245, 197, 66, 0.35); }
+}
+
+/* ------------------------------------------------------------------ OBS */
+
+.w-obs .w-sub.is-live {
+  color: #ff5c6c;
+  font-weight: 700;
+}
+
+.w-obs-bar {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  margin: 0.6em -0.2em 0;
+}
+
+.w-obs.is-off .w-obs-bar,
+.w-obs.is-off .w-obs-inputs {
+  display: none;
+}
+
+.w-obs-pill {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  min-width: 0;
+  margin: 0 0.2em;
+  padding: 0.55em 0.6em;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 0.6em;
+  background: rgba(255, 255, 255, 0.04);
+  color: #c4cad6;
+  font-size: 0.8em;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.w-obs-pill.is-on {
+  border-color: rgba(255, 92, 108, 0.7);
+  background: rgba(255, 92, 108, 0.16);
+  color: #ff8b97;
+}
+
+.w-obs-pause.is-on {
+  border-color: rgba(245, 197, 66, 0.6);
+  background: rgba(245, 197, 66, 0.14);
+  color: #f5c542;
+}
+
+.w-obs-pill.is-pressed,
+.w-obs-scene.is-pressed,
+.w-obs-input.is-pressed {
+  -webkit-transform: scale(0.96);
+  transform: scale(0.96);
+}
+
+.w-obs-pill-icon {
+  margin-right: 0.45em;
+  line-height: 0;
+}
+
+.w-obs-pill-icon svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.w-obs-pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w-obs-scenes {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-height: 0;
+  margin: 0.55em -0.2em 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.w-obs-scene {
+  display: inline-block;
+  width: 31.33%;
+  width: -webkit-calc(33.33% - 0.4em);
+  width: calc(33.33% - 0.4em);
+  margin: 0 0.2em 0.4em;
+  padding: 0.85em 0.5em;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 0.6em;
+  background: rgba(255, 255, 255, 0.04);
+  color: #d6dbe5;
+  font-size: 0.8em;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: top;
+  cursor: pointer;
+}
+
+.w-obs-scene.is-active {
+  border-color: rgba(167, 139, 250, 0.75);
+  background: rgba(167, 139, 250, 0.2);
+  color: #ffffff;
+}
+
+.w-obs-inputs {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  margin: 0.2em -0.2em 0;
+}
+
+.w-obs-input {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  min-width: 0;
+  margin: 0 0.2em;
+  padding: 0.45em 0.6em;
+  border-radius: 0.6em;
+  background: rgba(255, 255, 255, 0.05);
+  color: #3ecf8e;
+  font-size: 0.75em;
+  cursor: pointer;
+}
+
+.w-obs-input.is-muted {
+  background: rgba(255, 92, 108, 0.14);
+  color: #ff5c6c;
+}
+
+.w-obs-input-icon {
+  margin-right: 0.45em;
+  line-height: 0;
+}
+
+.w-obs-input-icon svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.w-obs-input-name {
+  overflow: hidden;
+  color: #c4cad6;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.w-obs-note {
+  margin-top: 0.6em;
+}
+
+/* ------------------------------------------------------------------ FPS */
+
+.w-fps-main {
+  margin-top: 0.3em;
+  line-height: 1;
+}
+
+.w-fps-value {
+  color: #f3f6fb;
+  font-size: 2.6em;
+  font-weight: 300;
+  -webkit-font-feature-settings: "tnum";
+  font-feature-settings: "tnum";
+  font-variant-numeric: tabular-nums;
+}
+
+.w-fps.is-idle .w-fps-value {
+  color: #4a5162;
+}
+
+.w-fps-unit {
+  margin-left: 0.35em;
+  color: #6f788b;
+  font-size: 0.75em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.w-fps-chart {
+  position: relative;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  -webkit-box-align: end;
+  -webkit-align-items: flex-end;
+  align-items: flex-end;
+  min-height: 1.5em;
+  margin-top: 0.5em;
+}
+
+.w-fps-bar {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  height: 0;
+  margin: 0 1px;
+  border-radius: 0.15em 0.15em 0 0;
+  opacity: 0.85;
+}
+
+/* Hedef FPS çizgisi. */
+.w-fps-target {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 1px dashed rgba(255, 255, 255, 0.18);
+}
+
+.w-fps-note {
+  margin-top: 0.4em;
 }

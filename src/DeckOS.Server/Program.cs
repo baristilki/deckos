@@ -80,6 +80,7 @@ builder.Services.AddSingleton<CommandRouter>();
 builder.Services.AddSingleton<WebSocketHub>();
 builder.Services.AddSingleton<WebVersion>();
 builder.Services.AddSingleton<ICommandHandler, ServerCommandHandler>();
+builder.Services.AddSingleton<ICommandHandler, DeckOS.Server.Desktop.PowerCommandHandler>();
 
 // Ayarlar ilk sırada: sonra başlayan modüller settings.json'u okunmuş bulur.
 builder.Services.AddSingleton<SettingsService>();
@@ -88,6 +89,8 @@ builder.Services.AddSingleton<IStateStore, StateStore>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SettingsService>());
 builder.Services.AddSingleton<LayoutService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<LayoutService>());
+builder.Services.AddHostedService<DeckOS.Server.Layout.AutoPageService>();
+builder.Services.AddHostedService<DeckOS.Server.Desktop.FpsMonitor>();
 builder.Services.AddSingleton<SecurityPolicy>();
 builder.Services.AddSingleton<DeviceRegistry>();
 builder.Services.AddSingleton<PairingService>();

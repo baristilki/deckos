@@ -18,6 +18,9 @@ public static class ShortcutsModule
         services.AddSingleton<GameService>();
         services.AddHostedService(sp => sp.GetRequiredService<GameService>());
         services.AddSingleton<ICommandHandler, GameCommandHandler>();
+        services.AddSingleton<ObsService>();
+        services.AddHostedService(sp => sp.GetRequiredService<ObsService>());
+        services.AddSingleton<ICommandHandler, ObsCommandHandler>();
         return services;
     }
 }

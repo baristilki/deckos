@@ -58,6 +58,14 @@
     "names": {}
   },
 
+  "obs": {
+    // OBS Studio denetimi (OBS → Araçlar → WebSocket Sunucu Ayarları'nda sunucu açık olmalı).
+    "enabled": true,
+    "host": "127.0.0.1",
+    // 0 ve boş şifre: OBS'in kendi WebSocket ayarı kullanılır (aynı bilgisayardaysa ek ayar gerekmez).
+    "port": 0,
+    "password": ""
+  },
   "games": {
     // Oyunlar widget'ı: kurulu Steam ve Riot oyunları otomatik bulunur (afişler Steam'in yerel önbelleğinden).
     "steam": true,

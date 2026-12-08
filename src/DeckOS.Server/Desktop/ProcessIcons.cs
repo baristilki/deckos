@@ -235,11 +235,25 @@ internal readonly record struct PackageInfo(string Folder, string Dir, string Ma
 
 public static class ProcessEndpoints
 {
+    private static readonly ConcurrentDictionary<string, byte[]?> MixerIcons = new(StringComparer.OrdinalIgnoreCase);
+
     public static IEndpointRouteBuilder MapProcessEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/processes/icon/{key}", (string key, ProcessIcons icons, HttpContext context) =>
         {
             if (icons.Get(key) is not { } png)
+            {
+                return Results.NotFound();
+            }
+
+            context.Response.Headers.CacheControl = "public, max-age=86400";
+            return Results.Bytes(png, "image/png");
+        });
+
+        // Ses karıştırıcıdaki programın ikonu (app: işlem adı, ör. "chrome").
+        app.MapGet("/api/mixer/icon/{name}", (string name, DeckOS.Audio.AudioService audio, HttpContext context) =>
+        {
+            if (audio.AppPath(name) is not { } path || MixerIcons.GetOrAdd(path, p => ProcessIcons.ExeIcon(p)) is not { } png)
             {
                 return Results.NotFound();
             }

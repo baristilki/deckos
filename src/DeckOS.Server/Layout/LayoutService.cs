@@ -17,6 +17,9 @@ public sealed class LayoutService : IHostedService, IDisposable
     private readonly ILogger<LayoutService> _logger;
     private readonly JsonFileWatcher _file;
 
+    /// <summary>"Bu program açılınca bu sayfaya geç" kuralları (sayfa sırasıyla): sayfa kimliği → işlem adları.</summary>
+    public IReadOnlyList<(string PageId, string[] Apps)> AutoPages { get; private set; } = [];
+
     public LayoutService(IEventBus bus, AppPaths paths, ILogger<LayoutService> logger)
     {
         _bus = bus;
@@ -44,8 +47,49 @@ public sealed class LayoutService : IHostedService, IDisposable
         }
 
         _bus.PublishState(Topic, root);
+        AutoPages = ReadAutoPages(root);
         _logger.LogInformation("Düzen yayınlandı: {Pages} sayfa, {Widgets} widget",
             root.GetProperty("pages").GetArrayLength(), CountWidgets(root));
+    }
+
+    /// <summary>pages[].autoApps: ["League of Legends", "cs2.exe"] → küçük harf, .exe'siz. Gizli sayfalar atlanır.</summary>
+    private static List<(string, string[])> ReadAutoPages(JsonElement root)
+    {
+        var list = new List<(string, string[])>();
+        var index = 0;
+        foreach (var page in root.GetProperty("pages").EnumerateArray())
+        {
+            var id = page.TryGetProperty("id", out var idEl) && idEl.ValueKind == JsonValueKind.String ? idEl.GetString()! : index.ToString();
+            index++;
+            if (page.TryGetProperty("hidden", out var hidden) && hidden.ValueKind == JsonValueKind.True)
+            {
+                continue;
+            }
+
+            if (!page.TryGetProperty("autoApps", out var apps) || apps.ValueKind != JsonValueKind.Array)
+            {
+                continue;
+            }
+
+            var names = apps.EnumerateArray()
+                .Where(a => a.ValueKind == JsonValueKind.String)
+                .Select(a => NormalizeApp(a.GetString()!))
+                .Where(a => a.Length > 0)
+                .Distinct()
+                .ToArray();
+            if (names.Length > 0)
+            {
+                list.Add((id, names));
+            }
+        }
+
+        return list;
+    }
+
+    public static string NormalizeApp(string name)
+    {
+        var n = name.Trim().ToLowerInvariant();
+        return n.EndsWith(".exe", StringComparison.Ordinal) ? n[..^4] : n;
     }
 
     /// <summary>İstemcinin çökmeden çizebilmesi için gereken asgari yapı. Hata yoksa null.</summary>

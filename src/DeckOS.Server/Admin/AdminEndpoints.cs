@@ -128,6 +128,114 @@ public static partial class AdminEndpoints
             return Results.Json(new { ok = true });
         });
 
+        // Yedek: düzen + ayarlar + yüklenen resimler tek dosyada (eşleşmiş cihazlar hariç: onlar bu PC'ye özel).
+        admin.MapGet("/backup", (AppPaths paths) =>
+        {
+            var backup = new JsonObject
+            {
+                ["deckosBackup"] = 1,
+                ["created"] = DateTimeOffset.Now.ToString("O"),
+            };
+            foreach (var (key, file) in new[] { ("layout", "layout.json"), ("settings", "settings.json") })
+            {
+                var path = Path.Combine(paths.ConfigDir, file);
+                if (File.Exists(path))
+                {
+                    backup[key] = JsonNode.Parse(File.ReadAllText(path), documentOptions: JsonFileWatcher.ParseOptions);
+                }
+            }
+
+            var icons = new JsonObject();
+            var dir = IconDir(paths);
+            if (Directory.Exists(dir))
+            {
+                foreach (var file in new DirectoryInfo(dir).EnumerateFiles().Where(f => IconName().IsMatch(f.Name)))
+                {
+                    icons[file.Name] = Convert.ToBase64String(File.ReadAllBytes(file.FullName));
+                }
+            }
+
+            backup["icons"] = icons;
+            return Results.Text(backup.ToJsonString(WriteOptions), "application/json", Encoding.UTF8);
+        });
+
+        // Geri yükleme: önce hepsi denetlenir, sonra yazılır. Eski dosyalar .bak olarak kalır.
+        admin.MapPost("/restore", async (HttpContext context, AppPaths paths, ILoggerFactory loggers) =>
+        {
+            var bytes = await ReadBytesAsync(context, 64 * 1024 * 1024);
+            JsonObject? backup = null;
+            try
+            {
+                backup = bytes is null ? null : JsonNode.Parse(bytes, documentOptions: JsonFileWatcher.ParseOptions) as JsonObject;
+            }
+            catch (JsonException)
+            {
+            }
+
+            if (backup is null || backup["deckosBackup"] is null)
+            {
+                return Problem("Bu bir DeckOS yedek dosyası değil");
+            }
+
+            if (backup["layout"] is not JsonObject layoutNode)
+            {
+                return Problem("Yedekte düzen yok");
+            }
+
+            using (var doc = JsonDocument.Parse(layoutNode.ToJsonString()))
+            {
+                if (LayoutService.Validate(doc.RootElement) is { } problem)
+                {
+                    return Problem("Yedekteki düzen geçersiz: " + problem);
+                }
+            }
+
+            var icons = new List<(string Name, byte[] Data)>();
+            if (backup["icons"] is JsonObject iconNodes)
+            {
+                foreach (var (name, value) in iconNodes)
+                {
+                    if (!IconName().IsMatch(name) || value?.GetValueKind() != JsonValueKind.String)
+                    {
+                        continue;
+                    }
+
+                    byte[] data;
+                    try
+                    {
+                        data = Convert.FromBase64String(value.GetValue<string>());
+                    }
+                    catch (FormatException)
+                    {
+                        continue;
+                    }
+
+                    if (data.Length > 2 * 1024 * 1024 || (name.EndsWith(".svg", StringComparison.Ordinal) && UnsafeSvg(Encoding.UTF8.GetString(data))))
+                    {
+                        continue;
+                    }
+
+                    icons.Add((name, data));
+                }
+            }
+
+            var dir = IconDir(paths);
+            Directory.CreateDirectory(dir);
+            foreach (var (name, data) in icons)
+            {
+                File.WriteAllBytes(Path.Combine(dir, name), data);
+            }
+
+            if (backup["settings"] is JsonObject settingsNode)
+            {
+                WriteJsonFile(Path.Combine(paths.ConfigDir, "settings.json"), settingsNode.DeepClone());
+            }
+
+            WriteJsonFile(Path.Combine(paths.ConfigDir, "layout.json"), layoutNode.DeepClone());
+            loggers.CreateLogger("Admin").LogInformation("Yedek geri yüklendi ({Icons} resim)", icons.Count);
+            return Results.Json(new { ok = true, icons = icons.Count, settings = backup["settings"] is JsonObject });
+        });
+
         admin.MapGet("/icons", (AppPaths paths) =>
         {
             var dir = IconDir(paths);
@@ -231,7 +339,53 @@ public static partial class AdminEndpoints
         });
 
         // Buton → "Program aç": kurulu programlar, ikonları ve Windows'un dosya seçme penceresi.
-        admin.MapGet("/apps", () =>Results.Json(AppPicker.InstalledApps(), DeckOS.Core.Messaging.ProtocolJson.Options));
+        // Tasarımcı → sayfa ayarı "Bu program açılınca bu sayfaya geç": şu an pencereli çalışan programlar.
+        admin.MapGet("/running", () =>
+        {
+            var list = new List<(string Name, string Title, string? Path)>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var process in System.Diagnostics.Process.GetProcesses())
+            {
+                using (process)
+                {
+                    try
+                    {
+                        if (process.MainWindowHandle == IntPtr.Zero || string.IsNullOrWhiteSpace(process.MainWindowTitle))
+                        {
+                            continue;
+                        }
+
+                        var name = process.ProcessName.ToLowerInvariant();
+                        if (!seen.Add(name))
+                        {
+                            continue;
+                        }
+
+                        string? path = null;
+                        string? description = null;
+                        try
+                        {
+                            path = process.MainModule?.FileName;
+                            description = path is null ? null : System.Diagnostics.FileVersionInfo.GetVersionInfo(path).FileDescription?.Trim();
+                        }
+                        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+                        {
+                        }
+
+                        list.Add((name, string.IsNullOrWhiteSpace(description) ? process.ProcessName : description, path));
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // İşlem bu arada kapandı.
+                    }
+                }
+            }
+
+            return Results.Json(list.OrderBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase)
+                .Select(x => new { name = x.Name, title = x.Title, path = x.Path }));
+        });
+
+        admin.MapGet("/apps", () => Results.Json(AppPicker.InstalledApps(), DeckOS.Core.Messaging.ProtocolJson.Options));
         admin.MapGet("/apps/icon", (string path, HttpContext context) =>
         {
             if (AppPicker.Icon(path) is not { } png)
