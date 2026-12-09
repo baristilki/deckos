@@ -178,6 +178,33 @@ PC.Layout = (function () {
         util.onTap(tab, function () { self.show(index); });
       })(i);
     }
+    this.fitTabs();
+  };
+
+  /**
+   * Sekmeler ekrana sığmıyorsa (telefonda 7-8 sayfa) çubuk yatay kaydırılır: ortalama kalkar (yoksa baştaki
+   * sekmeler ekranın solundan taşar ve ulaşılamaz) ve açık sekme görünür alana getirilir.
+   */
+  Layout.prototype.fitTabs = function () {
+    var bar = this.tabbarEl;
+    if (!bar) { return; }
+    util.toggleClass(bar, 'is-scroll', false);
+    var over = bar.scrollWidth > bar.clientWidth + 1;
+    util.toggleClass(bar, 'is-scroll', over);
+    this.revealTab();
+  };
+
+  Layout.prototype.revealTab = function () {
+    var bar = this.tabbarEl;
+    var page = this.pages[this.active];
+    if (!bar || !page || !page.tab || bar.className.indexOf('is-scroll') < 0) { return; }
+    var tab = page.tab;
+    var left = tab.offsetLeft;   // çubuk position:absolute: sekmelerin offsetParent'ı
+    if (left < bar.scrollLeft + 8) {
+      bar.scrollLeft = Math.max(0, left - 24);
+    } else if (left + tab.offsetWidth > bar.scrollLeft + bar.clientWidth - 8) {
+      bar.scrollLeft = left + tab.offsetWidth - bar.clientWidth + 24;
+    }
   };
 
   Layout.prototype.show = function (index, auto) {
@@ -192,6 +219,7 @@ PC.Layout = (function () {
     this.active = index;
     // Otomatik (programa göre) açılan sayfa kalıcı tercih sayılmaz.
     if (!auto) { util.storageSet(PAGE_KEY, this.pages[index].id); }
+    this.revealTab();
     this.resizePage(this.pages[index]);
   };
 
@@ -219,6 +247,7 @@ PC.Layout = (function () {
     var base = Math.max(9, Math.min(30, Math.min(cellW, cellH * 1.15) * 0.13));
     this.pagesEl.style.fontSize = base.toFixed(2) + 'px';
 
+    this.fitTabs();
     if (this.active >= 0) { this.resizePage(this.pages[this.active]); }
   };
 

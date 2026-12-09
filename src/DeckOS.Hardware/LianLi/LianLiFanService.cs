@@ -254,7 +254,7 @@ public sealed class LianLiFanService(
         catch (Exception ex)
         {
             Close();
-            _reason = "Lian Li alıcısı bulunamadı";
+            _reason = "Lian Li USB alıcısı bulunamadı (takılı mı?)";
             if (ex.Message != _lastError)
             {
                 _lastError = ex.Message;

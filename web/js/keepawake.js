@@ -49,6 +49,32 @@
     return !!timer;
   }
 
+  /**
+   * iOS 9 gidişi. Sunucu o an yanıt vermezse (yeniden başlıyor, güncelleniyor, Wi-Fi koptu) Safari sayfayı
+   * bırakıp hata sayfasına geçer; ana ekrana eklenmiş uygulamada bu bembeyaz ekrandır ve yenilemeden dönmez.
+   * Bu yüzden yalnız bağlantı açıkken ve sunucu az önce 204 ile yanıt vermişse gidilir.
+   */
+  function awakeTick() {
+    var conn = PC.app && PC.app.conn;
+    if (document.hidden || !conn || conn.state !== 'open') { return; }
+    var url = util.httpBase() + '/api/awake';
+    var xhr = new XMLHttpRequest();
+    var done = false;
+    var guard = setTimeout(function () { done = true; try { xhr.abort(); } catch (e) { /* yok say */ } }, 1500);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4 || done) { return; }
+      done = true;
+      clearTimeout(guard);
+      if (xhr.status === 204 && !document.hidden && conn.state === 'open') {
+        window.location.href = url + '?t=' + util.now();
+      }
+    };
+    try {
+      xhr.open('GET', url + '?p=' + util.now(), true);
+      xhr.send();
+    } catch (e) { clearTimeout(guard); }
+  }
+
   function started() {
     if (reported) { return; }
     reported = true;
@@ -68,10 +94,7 @@
         var result = video.play();
         if (result && result.then) { result.then(started, function () { /* sonraki dokunuşta */ }); } else { started(); }
       } else {
-        var url = util.httpBase() + '/api/awake';
-        timer = setInterval(function () {
-          if (!document.hidden) { window.location.href = url; }
-        }, 15000);
+        timer = setInterval(awakeTick, 15000);
         started();
       }
     } catch (e) { /* desteklenmiyor: sessiz */ }
