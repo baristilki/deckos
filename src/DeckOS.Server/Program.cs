@@ -91,6 +91,9 @@ builder.Services.AddSingleton<LayoutService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<LayoutService>());
 builder.Services.AddHostedService<DeckOS.Server.Layout.AutoPageService>();
 builder.Services.AddHostedService<DeckOS.Server.Desktop.FpsMonitor>();
+builder.Services.AddSingleton<DeckOS.Server.Desktop.ProgramsService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<DeckOS.Server.Desktop.ProgramsService>());
+builder.Services.AddSingleton<ICommandHandler, DeckOS.Server.Desktop.ProgramCommandHandler>();
 builder.Services.AddSingleton<SecurityPolicy>();
 builder.Services.AddSingleton<DeviceRegistry>();
 builder.Services.AddSingleton<PairingService>();
@@ -179,6 +182,7 @@ app.MapGet("/api/topics/{topic}", (string topic, IEventBus bus) =>
 app.MapMediaEndpoints();
 app.MapGameEndpoints();
 app.MapProcessEndpoints();
+DeckOS.Server.Desktop.ProgramEndpoints.MapProgramEndpoints(app);
 app.MapClientLog();
 app.MapAdmin();
 

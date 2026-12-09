@@ -3946,3 +3946,107 @@ body {
   -webkit-flex-shrink: 0;
   flex-shrink: 0;
 }
+
+/* ------------------------------------------------------------------ programlar (ikon ızgarası) */
+
+.w-frame .w-programs {
+  padding-bottom: 0.5em;
+}
+
+.w-prog-list {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-height: 0;
+  margin: 0.5em -0.2em 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  font-size: 0;
+}
+
+.w-programs.is-strip .w-prog-list {
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+}
+
+.w-programs.is-strip .w-head {
+  display: none;
+}
+
+.w-programs.is-strip .w-prog-list {
+  margin-top: 0;
+}
+
+.w-prog {
+  position: relative;
+  display: inline-block;
+  padding: 4px;
+  vertical-align: top;
+  cursor: pointer;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+}
+
+.w-prog-icon {
+  position: absolute;
+  top: 10%;
+  right: 26%;
+  bottom: 36%;
+  left: 26%;
+  background-position: center;
+  background-repeat: no-repeat;
+  -webkit-background-size: contain;
+  background-size: contain;
+  -webkit-transition: -webkit-transform 0.12s, opacity 0.2s;
+  transition: transform 0.12s, opacity 0.2s;
+}
+
+/* Basılınca ve açılırken kutunun zemini belirir. */
+.w-prog::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  bottom: 3px;
+  left: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0);
+  -webkit-transition: background-color 0.15s, box-shadow 0.2s;
+  transition: background-color 0.15s, box-shadow 0.2s;
+}
+
+.w-prog.is-pressed::before {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.w-prog.is-pressed .w-prog-icon {
+  -webkit-transform: scale(0.9);
+  transform: scale(0.9);
+}
+
+.w-prog.is-busy .w-prog-icon {
+  opacity: 0.5;
+}
+
+.w-prog.is-ok::before {
+  box-shadow: inset 0 0 0 2px #3ecf8e;
+  background: rgba(62, 207, 142, 0.1);
+}
+
+.w-prog-name {
+  position: absolute;
+  right: 4px;
+  bottom: 6%;
+  left: 4px;
+  height: 2.3em;
+  overflow: hidden;
+  color: #c9d1e0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  word-wrap: break-word;
+}

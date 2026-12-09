@@ -267,15 +267,40 @@
       return false;
     }
 
+    /**
+     * Çalan programın mikserdeki kaydı (ör. YouTube açık Chrome): varsa ses çubuğu bilgisayarın genel sesini
+     * değil yalnız o programın sesini gösterir ve değiştirir. Program o an ses çalmıyorsa (oturumu yoksa)
+     * çubuk genel sese döner.
+     */
+    var mixerState = null;
+    function appEntry() {
+      var app = mediaApp();
+      var apps = mixerState && mixerState.apps;
+      if (!app || !apps) { return null; }
+      for (var i = 0; i < apps.length; i++) { if (apps[i].key === app) { return apps[i]; } }
+      return null;
+    }
+
     function renderVolume() {
       if (!audioState || dragging || util.now() < holdUntil) { return; }
-      showVolume(audioState.volume, audioState.muted || appMuted());
+      var entry = appEntry();
+      showVolume(entry ? entry.volume : audioState.volume, audioState.muted || appMuted());
+    }
+
+    function applyMixer(data) {
+      mixerState = data;
+      renderVolume();
     }
 
     function applyAudio(data) {
       audioState = data;
       appMuteGuess = null;
       renderVolume();
+    }
+
+    function sendLevel(value) {
+      var entry = appEntry();
+      if (entry) { command('audio.setAppVolume', { app: entry.key, value: value }); } else { command('audio.setVolume', { value: value }); }
     }
 
     /** Sürüklerken en fazla 100 ms'de bir gönder; son değer her zaman gider. */
@@ -285,12 +310,12 @@
       if (final || wait <= 0) {
         if (sendTimer) { clearTimeout(sendTimer); sendTimer = null; }
         lastSent = util.now();
-        command('audio.setVolume', { value: pendingValue });
+        sendLevel(pendingValue);
       } else if (!sendTimer) {
         sendTimer = setTimeout(function () {
           sendTimer = null;
           lastSent = util.now();
-          command('audio.setVolume', { value: pendingValue });
+          sendLevel(pendingValue);
         }, wait);
       }
     }
@@ -393,16 +418,21 @@
 
     var offMedia = store.on('state:media', applyMedia);
     var offAudio = store.on('state:audio', applyAudio);
+    // Program sesi için mikser listesi (yalnız "tüm ses" seçilmemişse; mikser yalnız izlenirken çalışır).
+    var perApp = props.muteAll !== true && props.volume !== false;
+    var offMixer = perApp ? store.on('state:mixer', applyMixer) : h.noop;
     if (store.states.hasOwnProperty('media')) { applyMedia(store.states.media); }
     if (store.states.hasOwnProperty('audio')) { applyAudio(store.states.audio); }
+    if (perApp && store.states.hasOwnProperty('mixer')) { applyMixer(store.states.mixer); }
 
     return {
-      topics: ['media', 'audio'],
+      topics: perApp ? ['media', 'audio', 'mixer'] : ['media', 'audio'],
       resize: resize,
       setVisible: h.noop,
       destroy: function () {
         offMedia();
         offAudio();
+        offMixer();
         if (tickTimer) { clearInterval(tickTimer); }
         if (sendTimer) { clearTimeout(sendTimer); }
         util.off(document, 'mousemove', onMouseMove);

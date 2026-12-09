@@ -58,6 +58,45 @@ public static class AppPicker
         return list.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
+    private static readonly string[] ProgramExt = [".exe", ".com", ".bat", ".cmd", ".msc", ".appref-ms"];
+    // Windows'un yönetim araçları (Olay Görüntüleyicisi, Bilgisayar Yönetimi...): widget'ta kalabalık eder.
+    private static readonly string[] ToolFolders = ["Administrative Tools", "Windows Tools", "Yönetimsel Araçlar", "Windows Araçları", "System Tools", "Sistem Araçları"];
+    private static readonly string[] NotPrograms = ["manual", "kılavuz", "guide", "release notes", "what's new", "application verifier", "administrative tools"];
+
+    /// <summary>
+    /// Programlar widget'ı için: kısayol gerçekten bir program mı (doküman, klasör, kılavuz değil).
+    /// .lnk hedefi .exe vb. olmalı; hedefi okunamayan kısayollar (Mağaza uygulamaları) ve .url (Steam oyunları) kalır.
+    /// </summary>
+    public static bool IsProgram(AppEntry app)
+    {
+        if (NotPrograms.Any(n => app.Name.Contains(n, StringComparison.CurrentCultureIgnoreCase))
+            || ToolFolders.Any(n => app.Folder.Contains(n, StringComparison.CurrentCultureIgnoreCase)))
+        {
+            return false;
+        }
+
+        if (!app.Path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        try
+        {
+            var target = ResolveLink(app.Path)?.Target;
+            if (string.IsNullOrWhiteSpace(target))
+            {
+                return true;
+            }
+
+            return !Directory.Exists(target)
+                   && ProgramExt.Any(e => target.EndsWith(e, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception ex) when (ex is ExternalException or InvalidCastException or ArgumentException)
+        {
+            return true;
+        }
+    }
+
     /// <summary>Programın ikonu, 64 px PNG. .lnk ise kısayolun gösterdiği ikon (yoksa hedef exe'ninki).</summary>
     public static byte[]? Icon(string path)
     {

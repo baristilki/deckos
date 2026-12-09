@@ -1,10 +1,10 @@
-﻿<Project>
+<Project>
   <!-- TÃ¼m projeler iÃ§in ortak ayarlar. Hedef framework her csproj iÃ§inde. -->
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.3.10</Version>
+    <Version>0.3.11</Version>
     <Product>DeckOS</Product>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>

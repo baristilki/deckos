@@ -135,6 +135,7 @@
     rgb: { icon: 'sparkle', name: 'Işıklar', desc: 'RGB kontrolü', w: 4, h: 4, props: () => ({}) },
     ai: { icon: 'bolt', name: 'AI kota', desc: 'Claude / Codex', w: 3, h: 2, props: () => ({ provider: 'claude' }) },
     games: { icon: 'gamepad', name: 'Oyunlar', desc: 'Afişli oyun başlatıcı', w: 4, h: 1, props: () => ({}) },
+    programs: { icon: 'desktop', name: 'Programlar', desc: 'Bilgisayardaki programları aç', w: 4, h: 2, props: () => ({}) },
     processes: { icon: 'cpu', name: 'İşlemler', desc: 'Programların CPU / RAM / GPU kullanımı', w: 4, h: 4, props: () => ({}) },
     fps: { icon: 'gamepad', name: 'FPS', desc: 'Oyunun saniyedeki kare sayısı', w: 2, h: 2, props: () => ({}) },
     obs: { icon: 'video', name: 'OBS', desc: 'Sahneler, yayın, kayıt', w: 4, h: 2, props: () => ({}) },
@@ -1709,8 +1710,8 @@
     media(body, def, props) {
       body.appendChild(h('div', { class: 'ad-section-title' }, 'Medya'));
       body.appendChild(checkField(props, 'volume', 'Ses kaydırıcısını göster'));
-      body.appendChild(checkField(props, 'muteAll', 'Ses ikonu bilgisayarın tüm sesini kapatsın', false));
-      body.appendChild(h('small', { class: 'ad-help' }, 'Kapalıyken ikon yalnız videoyu / müziği çalan programı (ör. YouTube açık Chrome) susturur; oyun ve Discord duyulmaya devam eder. Kaydırıcı her zaman genel sestir. En az 3×2 önerilir.'));
+      body.appendChild(checkField(props, 'muteAll', 'Ses kaydırıcısı ve ikonu bilgisayarın tüm sesini değiştirsin', false));
+      body.appendChild(h('small', { class: 'ad-help' }, 'Kapalıyken kaydırıcı ve ikon yalnız videoyu / müziği çalan programın (ör. YouTube açık Chrome) sesini kısar ve susturur; oyun ve Discord aynı seste kalır. Program o an ses çalmıyorsa genel ses değişir. En az 3×2 önerilir.'));
     },
 
     fans(body, def, props) {
@@ -1734,6 +1735,30 @@
       body.appendChild(selectField(props, 'source', 'Kaynak', [['', 'Hepsi'], ['steam', 'Yalnız Steam'], ['riot', 'Yalnız Riot'], ['custom', 'Yalnız elle eklenenler']]));
       body.appendChild(numberField(props, 'columns', 'Sütun sayısı', 'Boşsa genişliğe göre. Tek satır yüksekliğinde yatay şerit olur.'));
       body.appendChild(h('small', { class: 'ad-help' }, 'Oyun gizleme ve elle ekleme: Ayarlar → Oyunlar.'));
+    },
+
+    programs(body, def, props) {
+      body.appendChild(h('div', { class: 'ad-section-title' }, 'Programlar'));
+      body.appendChild(textField(props, 'label', 'Başlık'));
+      body.appendChild(numberField(props, 'columns', 'Sütun sayısı', 'Boşsa genişliğe göre. Çok geniş ve alçak kartta yatay şerit olur.'));
+      const apps = Array.isArray(props.apps) ? props.apps : [];
+      const setApps = (next) => setProp(props, 'apps', next.length ? next : null, true);
+      body.appendChild(h('div', { class: 'ad-section-title' }, 'Gösterilecek programlar'));
+      const chips = h('div', { class: 'ad-chips' });
+      apps.forEach((name, i) => {
+        chips.appendChild(h('span', { class: 'ad-app-chip' }, name,
+          i > 0 ? h('button', { type: 'button', title: 'Öne al', html: GLYPH.up, onclick: () => { const n = apps.slice(); n.splice(i - 1, 0, n.splice(i, 1)[0]); setApps(n); } }) : null,
+          h('button', { type: 'button', title: 'Kaldır', html: GLYPH.close, onclick: () => setApps(apps.filter((x) => x !== name)) })));
+      });
+      if (!apps.length) chips.appendChild(h('span', { class: 'ad-help' }, 'Seçim yok: kurulu programların hepsi görünür.'));
+      body.appendChild(chips);
+      body.appendChild(h('div', { class: 'ad-inline' },
+        h('button', { type: 'button', class: 'ad-btn', onclick: () => pickInstalledApp((a) => {
+          if (apps.some((x) => x.toLowerCase() === a.name.toLowerCase())) { toast('Zaten listede', 'err'); return; }
+          setApps([...apps, a.name]);
+        }) }, '+ Program ekle'),
+        apps.length ? h('button', { type: 'button', class: 'ad-btn ad-btn-ghost', onclick: () => setApps([]) }, 'Hepsini göster') : null));
+      body.appendChild(h('small', { class: 'ad-help' }, 'Liste Başlat menüsündeki kurulu programlardan gelir. Tablette dokununca program bu bilgisayarda açılır.'));
     },
 
     fps(body, def, props) {
