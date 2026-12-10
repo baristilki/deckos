@@ -82,22 +82,23 @@
       }
     }
 
-    /** Geniş-alçak kartta yatay şerit, diğerlerinde ızgara. Kutular kare; ad ikonun altında. */
+    /**
+     * Izgara (dikey kayar); kutular kare, ad ikonun altında. Yalnız ızgaraya iki satır bile sığmıyorsa
+     * (ör. 4×1, 6×1) tek satırlık yatay şerit. 6×2 gibi geniş kartlar da ızgaradır: şerit yapınca kutular kart
+     * yüksekliğinde büyüyüp ekrana ancak 6 program sığıyordu.
+     */
     function resize() {
-      var cw = root.offsetWidth;
-      var ch = root.offsetHeight;
-      if (!cw || !ch) { return; }
-      var strip = cw >= ch * 2.2;
-      util.toggleClass(root, 'is-strip', strip);
+      if (!root.offsetWidth || !root.offsetHeight) { return; }
+      util.toggleClass(root, 'is-strip', false);
       var w = list.clientWidth;
       var hgt = list.clientHeight;
       if (!w || !hgt || !tiles.length) { return; }
-      var size;
-      if (strip) {
-        size = Math.max(56, Math.min(hgt, 130));
-      } else {
-        var columns = props.columns || Math.max(3, Math.round(w / 96));
-        size = Math.floor(w / columns);
+      var columns = props.columns || Math.max(3, Math.round(w / 96));
+      var size = Math.floor(w / columns);
+      if (hgt < size * 1.6) {
+        util.toggleClass(root, 'is-strip', true);
+        hgt = list.clientHeight;
+        size = Math.max(56, Math.min(hgt, 110));
       }
       for (var i = 0; i < tiles.length; i++) {
         tiles[i].style.width = size + 'px';
