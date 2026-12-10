@@ -19,6 +19,7 @@ internal sealed class OpenRgbModeWriter(string host, int port) : IDisposable
     private const uint PacketSetClientName = 50;
     private const uint PacketControllerCount = 0;
     private const uint PacketUpdateMode = 1101;
+    private const uint PacketRescanDevices = 140;
     private const uint OurProtocol = 4;
 
     private TcpClient? _tcp;
@@ -36,6 +37,26 @@ internal sealed class OpenRgbModeWriter(string host, int port) : IDisposable
             // Bağlantı kopmuş olabilir (OpenRGB yeniden başladı): bir kez yeniden bağlanıp dene.
             Close();
             Send(deviceIndex, mode, colors);
+        }
+    }
+
+    /// <summary>
+    /// OpenRGB'ye cihazları yeniden taratır (NET_PACKET_ID_REQUEST_RESCAN_DEVICES). OpenRGB yalnız açılışta tarar;
+    /// G HUB gibi bir program cihazı (ör. Logitech fare) tutarken açıldıysa, program kapatılınca cihaz ancak böyle
+    /// görünür. Yanıt yok: tarama arka planda sürer, yeni liste bir sonraki cihaz yenilemesinde gelir.
+    /// </summary>
+    public void RequestRescan()
+    {
+        try
+        {
+            EnsureConnected();
+            Write(0, PacketRescanDevices, []);
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
+        {
+            Close();
+            EnsureConnected();
+            Write(0, PacketRescanDevices, []);
         }
     }
 

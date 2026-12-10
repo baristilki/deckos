@@ -294,6 +294,12 @@ public sealed class RgbService(
                 continue;
             }
 
+            if (_rescanAt is { } rescan && DateTime.UtcNow >= rescan && _client is { Connected: true })
+            {
+                _rescanAt = null;
+                await RescanAsync();
+            }
+
             if (_reapplyAt is { } due && DateTime.UtcNow >= due)
             {
                 _reapplyAt = null;
@@ -458,7 +464,32 @@ public sealed class RgbService(
             return;
         }
 
-        takeover.StopProcesses(options.ConflictingApps, "ayar: rgb.stopConflictingApps");
+        if (takeover.StopProcesses(options.ConflictingApps, "ayar: rgb.stopConflictingApps") > 0 && _client is { Connected: true })
+        {
+            // Kapatılan program bir cihazı (ör. G HUB → Logitech fare) tutuyor olabilir: bırakması için biraz bekleyip
+            // OpenRGB'ye yeniden taratılır; yoksa cihaz OpenRGB yeniden başlayana kadar görünmez.
+            _rescanAt = DateTime.UtcNow.AddSeconds(4);
+        }
+    }
+
+    private DateTime? _rescanAt;
+
+    private async Task RescanAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            Modes.RequestRescan();
+            logger.LogInformation("OpenRGB cihazları yeniden tarıyor (ışığı tutan program kapatıldı)");
+        }
+        catch (Exception ex) when (ex is IOException or System.Net.Sockets.SocketException or ObjectDisposedException)
+        {
+            logger.LogInformation("OpenRGB yeniden taraması istenemedi: {Message}", ex.Message);
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)

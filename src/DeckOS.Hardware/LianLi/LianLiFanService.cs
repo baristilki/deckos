@@ -238,6 +238,7 @@ public sealed class LianLiFanService(
             _rx.Drain();
             _tx.Drain();
             logger.LogInformation("Lian Li kablosuz alıcıları açıldı");
+            _recoveries = 0;
             return true;
         }
         catch (UnauthorizedAccessException)
@@ -261,7 +262,39 @@ public sealed class LianLiFanService(
                 logger.LogDebug("Lian Li alıcısı açılamadı: {Message}", ex.Message);
             }
 
+            TryRecoverUsb();
             return false;
+        }
+    }
+
+    private DateTime _nextRecovery = DateTime.MinValue;
+    private int _recoveries;
+
+    /// <summary>
+    /// Alıcı yokken Windows'ta "Bağlantı Noktası Sıfırlanamadı" hatalı tanınmamış USB aygıtı varsa (açılışta hub'da
+    /// takılan Lian Li alıcısı) onu yeniden başlatır. En fazla 2 dakikada bir, oturum başına 3 kez.
+    /// </summary>
+    private void TryRecoverUsb()
+    {
+        if (_recoveries >= 3 || DateTime.UtcNow < _nextRecovery)
+        {
+            return;
+        }
+
+        _nextRecovery = DateTime.UtcNow.AddMinutes(2);
+        try
+        {
+            foreach (var id in UsbRecovery.FailedUnknownDevices())
+            {
+                _recoveries++;
+                var ok = UsbRecovery.Restart(id);
+                logger.LogInformation("Lian Li alıcısı aranırken takılı USB aygıtı yeniden başlatıldı: {Id} ({Result})",
+                    id, ok ? "başarılı" : "başarısız");
+            }
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or DllNotFoundException)
+        {
+            logger.LogDebug("USB aygıtı yeniden başlatılamadı: {Message}", ex.Message);
         }
     }
 
